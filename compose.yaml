@@ -10,6 +10,8 @@ x-app-env: &app-env # Node
   SESSION_DRIVER: ${SESSION_DRIVER:-cookie}
   # Database (path inside container, persisted via the `database` volume)
   DB_DATABASE: ${DB_DATABASE:-/data/db.sqlite3}
+  # Limiter
+  LIMITER_STORE: ${LIMITER_STORE:-database}
 
 services:
   migrate:
