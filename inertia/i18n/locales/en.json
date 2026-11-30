@@ -1,0 +1,135 @@
+{
+  "meta": {
+    "description": "One photo, one poem. It lasts 24 hours."
+  },
+  "localeSwitcher": {
+    "label": "Language"
+  },
+  "home": {
+    "fileInputAria": "Choose a photo",
+    "cameraInputAria": "Take a photo",
+    "uploadAreaAria": "Photo upload area",
+    "fieldStateEmpty": "no photo, no mood yet",
+    "navAria": "Site information",
+    "noAccount": "No account needed",
+    "about": "About",
+    "dropZoneAria": "Drop a photo here or choose a photo",
+    "dropTitleIdle": "Drop a photo here",
+    "dropTitleDragging": "Release to place photo",
+    "choosePhoto": "Choose a photo",
+    "takePhoto": "or take one now",
+    "formatsHint": "JPG, PNG or HEIC · up to 20 MB",
+    "errorInvalidType": "Please choose a JPG, PNG or HEIC image.",
+    "errorTooLarge": "Please choose a photo up to 20 MB.",
+    "selectedPhotoAlt": "Selected photograph",
+    "replacePhoto": "Replace photo",
+    "replacePhotoMobileAria": "Tap the photo to replace it",
+    "fieldHintDesktopWithPhoto": "or drop another photo anywhere on this side",
+    "fieldHintDesktopEmpty": "Your photo is deleted together with its poem, 24 hours later.",
+    "fieldHintMobileWithPhoto": "Tap the photo to replace it",
+    "fieldHintMobileEmpty": "Deleted with its poem, 24 hours later.",
+    "moodQuestionWithPhoto": "How should this photo feel?",
+    "moodQuestionEmpty": "Then, how should it feel?",
+    "writePoem": "Write the poem",
+    "writeHintDesktopWithPhoto": "One photo, one poem. It can’t be rewritten, and it disappears after 24 hours.",
+    "writeHintDesktopEmpty": "Start with a photo. It gets one poem, and the poem lasts 24 hours.",
+    "writeHintMobileWithPhotoLine1": "One photo, one poem. It can’t be rewritten,",
+    "writeHintMobileWithPhotoLine2": "and it disappears after 24 hours.",
+    "writeHintMobileEmptyLine1": "No account needed. One photo gets one poem,",
+    "writeHintMobileEmptyLine2": "and the poem lasts 24 hours."
+  },
+  "about": {
+    "closeAria": "Close about dialog",
+    "p1": "Drop a photograph, choose how it should feel, and receive a single poem written for that frame.",
+    "p2": "No account needed. One photo gets one poem, it can’t be rewritten, and both the photo and its poem disappear 24 hours later.",
+    "action": "Back to the field"
+  },
+  "poem": {
+    "fieldAria": "Photograph and mood",
+    "newPhotoMobile": "New photo",
+    "newPhotoDesktop": "A poem for another photo",
+    "sampleMonthLong": "November",
+    "sampleMonthShort": "Nov",
+    "writtenDesktop": "Written {day} {month} {year}, {time}",
+    "writtenMobile": "Written {day} {month}, {time}",
+    "countdown": "Disappears in {hours} h {minutes} min",
+    "expiresDetail": "Tomorrow at {time}, with the photo. It can’t be rewritten.",
+    "cantBeRewrittenMobile": "can’t be rewritten",
+    "progressAria": "Time remaining before this poem disappears",
+    "copyText": "Copy text",
+    "copyTextMobile": "Text",
+    "copied": "Copied",
+    "saveImage": "Save as image",
+    "saveImageMobile": "Image",
+    "saving": "Saving…",
+    "copyLink": "Copy link · {url}",
+    "copyLinkMobile": "Copy link",
+    "linkCopied": "Link copied"
+  },
+  "moods": {
+    "romantic": {
+      "label": "Romantic",
+      "fieldState": "photo palette · romantic silk",
+      "poem": {
+        "title": "Where the evening leaned in",
+        "body": "We stood where the light stayed warm\na little past its promised hour,\nas if the sky had heard your name.\n\nEverything ordinary softened at the edge:\nthe salt on the rail, the hush of the tide,\nthe coat you folded over my shoulder.\n\nIf tomorrow asks what we kept,\nI will point to this small frame\nand say: the whole world held its breath."
+      }
+    },
+    "erotic": {
+      "label": "Erotic",
+      "fieldState": "photo palette · erotic velvet",
+      "poem": {
+        "title": "Low fever at dusk",
+        "body": "The dark comes in slowly, collar undone,\nleaving amber along the glass\nwhere your palm still warms the sill.\n\nNothing here asks to be explained —\nonly the quiet pull of breath,\nthe rustle of linen against the floor.\n\nStay until the horizon cools to ash\nand the last lamp gives up\ntrying to keep us polite."
+      }
+    },
+    "sad": {
+      "label": "Sad",
+      "fieldState": "photo palette · sad rain",
+      "poem": {
+        "title": "After the last ferry",
+        "body": "The water settles back to slate\nwith the patience of a room\nnobody plans to enter again.\n\nA single rope knocks on the pier,\nmarking time for two coats\nthat already took separate trains.\n\nEven the clouds drift out of frame\nas if polite enough not to stare\nat what stays behind."
+      }
+    },
+    "nostalgic": {
+      "label": "Nostalgic",
+      "fieldState": "photo palette · nostalgic wash",
+      "poem": {
+        "title": "What the water kept",
+        "body": "The boats have not moved\nsince you last counted them —\nfour, and the one with no name.\n\nEvening lays its copper down\nthe way she laid the table:\nslowly, for people already late.\n\nI was nine here. I am nine here still,\nsomewhere under the reflection\nwhere the light keeps its old address."
+      }
+    },
+    "tender": {
+      "label": "Tender",
+      "fieldState": "photo palette · tender halo",
+      "poem": {
+        "title": "Small mercies in late light",
+        "body": "Nothing needed to be grand today —\nonly the pale warmth on the wall\nand the quiet hum of the kettle.\n\nYou left your keys beside the bowl\nthe way people leave a lantern lit\nfor someone almost home.\n\nHow gently a single second holds\nwhen nobody tries to hurry it\ninto becoming a memory."
+      }
+    },
+    "restless": {
+      "label": "Restless",
+      "fieldState": "photo palette · restless ripples",
+      "poem": {
+        "title": "Engine still ticking",
+        "body": "The frame barely holds the wind —\nevery shadow pulling at its anchor\nlike a train bored of the platform.\n\nWe packed too fast, forgot the map,\nand still the road ahead tastes sharp\nas rain on warm asphalt.\n\nDon’t ask me to stay still for the shot;\nthe best part of this hour\nis already two miles down the coast."
+      }
+    },
+    "hopeful": {
+      "label": "Hopeful",
+      "fieldState": "photo palette · hopeful sun-shafts",
+      "poem": {
+        "title": "Clear weather ahead",
+        "body": "Look how the cloud line lifts at last,\nopening a clean band of blue\nwide enough for a new beginning.\n\nEvery window catches its share of gold,\nas if the morning decided early\nto forgive whatever yesterday weighed.\n\nStep out before the dew has dried —\nthe day is still unwritten\nand already on our side."
+      }
+    },
+    "wry": {
+      "label": "Wry",
+      "fieldState": "photo palette · wry offset",
+      "poem": {
+        "title": "Postcard from the minor leagues",
+        "body": "Nature put on its finest sunset\nfor an audience of four parked boats\nand one photographer missing dinner.\n\nEveryone swears the horizon means something,\nthough mostly it means the bar closes\nin forty-five minutes.\n\nStill, I kept the picture —\neven irony likes a good reflection\nwhen nobody is looking."
+      }
+    }
+  }
+}

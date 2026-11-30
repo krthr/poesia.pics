@@ -21,6 +21,9 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
         encoded: false,
       }) ?? 'light'
 
+    const url = request?.url() ?? '/'
+    const locale: 'es' | 'en' = url === '/en' || url.startsWith('/en/') ? 'en' : 'es'
+
     /**
      * Data shared with all Inertia pages. Make sure you are using
      * transformers for rich data-types like Models.
@@ -29,6 +32,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
       user: ctx.inertia.always(auth?.user ? UserTransformer.transform(auth.user) : undefined),
       preferences: ctx.inertia.always({ theme }),
+      locale: ctx.inertia.always(locale),
     }
   }
 

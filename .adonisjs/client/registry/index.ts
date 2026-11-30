@@ -14,6 +14,36 @@ const routes = {
     tokens: [[0,"/"]],
     types: placeholder as Registry['home']['types'],
   },
+  'poem.sample': {
+    methods: ["GET","HEAD"],
+    pattern: '/poem',
+    tokens: [[0,"poem"]],
+    types: placeholder as Registry['poem.sample']['types'],
+  },
+  'poem.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/p/:id',
+    tokens: [[0,"p"],[1,"id"]],
+    types: placeholder as Registry['poem.show']['types'],
+  },
+  'en.home': {
+    methods: ["GET","HEAD"],
+    pattern: '/en',
+    tokens: [[0,"en"]],
+    types: placeholder as Registry['en.home']['types'],
+  },
+  'en.poem.sample': {
+    methods: ["GET","HEAD"],
+    pattern: '/en/poem',
+    tokens: [[0,"en"],[0,"poem"]],
+    types: placeholder as Registry['en.poem.sample']['types'],
+  },
+  'en.poem.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/en/p/:id',
+    tokens: [[0,"en"],[0,"p"],[1,"id"]],
+    types: placeholder as Registry['en.poem.show']['types'],
+  },
   'new_account.create': {
     methods: ["GET","HEAD"],
     pattern: '/signup',
@@ -49,6 +79,18 @@ const routes = {
     pattern: '/logout',
     tokens: [[0,"logout"]],
     types: placeholder as Registry['session.destroy']['types'],
+  },
+  'health_checks.live': {
+    methods: ["GET","HEAD"],
+    pattern: '/health/live',
+    tokens: [[0,"health"],[0,"live"]],
+    types: placeholder as Registry['health_checks.live']['types'],
+  },
+  'health_checks.ready': {
+    methods: ["GET","HEAD"],
+    pattern: '/health/ready',
+    tokens: [[0,"health"],[0,"ready"]],
+    types: placeholder as Registry['health_checks.ready']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 
