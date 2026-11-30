@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import env from '#start/env'
 import app from '@adonisjs/core/services/app'
 import { defineConfig, services } from '@adonisjs/drive'
@@ -11,7 +12,7 @@ const driveConfig = defineConfig({
    */
   services: {
     fs: services.fs({
-      location: app.makePath('storage'),
+      location: resolve(app.makePath(), env.get('DRIVE_LOCATION', 'storage')),
       serveFiles: true,
       routeBasePath: '/uploads',
       visibility: 'public',
