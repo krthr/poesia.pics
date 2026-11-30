@@ -12,6 +12,8 @@ x-app-env: &app-env # Node
   DB_DATABASE: ${DB_DATABASE:-/data/db.sqlite3}
   # Limiter
   LIMITER_STORE: ${LIMITER_STORE:-database}
+  # Drive (files stored in `/app/storage`, persisted via the `storage` volume)
+  DRIVE_DISK: ${DRIVE_DISK:-fs}
 
 services:
   migrate:
@@ -41,6 +43,7 @@ services:
       APP_URL: ${SERVICE_URL_APP_3333}
     volumes:
       - database:/data
+      - storage:/app/storage
     healthcheck:
       test:
         ['CMD', 'curl', '--fail', '--silent', '--show-error', 'http://127.0.0.1:3333/health/ready']
@@ -51,3 +54,4 @@ services:
 
 volumes:
   database:
+  storage:
