@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Link, router } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
+import { Link } from '@adonisjs/inertia/vue'
 import AboutModal from '~/components/about_modal.vue'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
@@ -9,8 +10,8 @@ import MoodSwatch from '~/components/mood_swatch.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
-import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER, type MoodId } from '~/data/moods'
-import { modulatePaletteForMood } from '~/utils/photo_palette'
+import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER, type MoodId } from '#shared/moods'
+import { modulatePaletteForMood } from '#shared/photo_palette'
 
 const { locale, localePath, t } = useI18n()
 const { draft, setPhotoFile, setMood, finalizeDraft } = usePoemDraft()
@@ -164,7 +165,7 @@ function writePoem() {
 <template>
   <PoesiaHead title="poesia.pics" />
 
-  <div class="home-page poesia-shell">
+  <div class="home-page">
     <input
       ref="fileInputRef"
       type="file"

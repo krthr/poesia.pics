@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref } from 'vue'
-import { Link, router } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
+import { Link } from '@adonisjs/inertia/vue'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
 import MoodFieldCanvas from '~/components/mood_field_canvas.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
-import { DEFAULT_SAMPLE_PHOTO, MOODS_BY_ID } from '~/data/moods'
-import { modulatePaletteForMood } from '~/utils/photo_palette'
+import { DEFAULT_SAMPLE_PHOTO, MOODS_BY_ID } from '#shared/moods'
+import { modulatePaletteForMood } from '#shared/photo_palette'
 
 const props = withDefaults(
   defineProps<{
@@ -57,7 +58,7 @@ const formattedDates = computed(() => {
         time: '18:42',
       }),
       countdown: t('poem.countdown', { hours: 23, minutes: 41 }),
-      expiresDetail: t('poem.expiresDetail', { time: '18:42' }, 2),
+      expiresDetail: t('poem.expiresDetail', { time: '18:42', count: 2 }),
       remainingRatio: 0.9868,
     }
   }
@@ -86,7 +87,7 @@ const formattedDates = computed(() => {
       time: timeStr,
     }),
     countdown: t('poem.countdown', { hours: 23, minutes: 59 }),
-    expiresDetail: t('poem.expiresDetail', { time: timeStr }, hour === 1 ? 1 : 2),
+    expiresDetail: t('poem.expiresDetail', { time: timeStr, count: hour === 1 ? 1 : 2 }),
     remainingRatio: 0.999,
   }
 })
@@ -312,7 +313,7 @@ onBeforeUnmount(() => {
 <template>
   <PoesiaHead :title="pageTitle" />
 
-  <div class="poem-page poesia-shell">
+  <div class="poem-page">
     <!-- Left (Desktop) / Top (Mobile) Mood Field -->
     <aside class="poem-field" :class="fieldInkClass" :aria-label="t('poem.fieldAria')">
       <MoodFieldCanvas

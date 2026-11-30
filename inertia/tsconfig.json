@@ -6,12 +6,14 @@
     "jsxImportSource": "vue",
     "paths": {
       "~/*": ["./*"],
+      "#shared/*": ["../shared/*"],
       "@generated/*": ["../.adonisjs/client/*"]
     }
   },
   "include": [
     "./**/*.ts",
     "./**/*.vue",
+    "../shared/**/*.ts",
     "../.adonisjs/client/**/*.ts",
     "../.adonisjs/server/**/*.ts"
   ]

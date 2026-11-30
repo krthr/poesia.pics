@@ -1,9 +1,5 @@
 <!DOCTYPE html>
-<html
-  lang="{{ request.url() === '/en' || request.url().startsWith('/en/') ? 'en' : 'es' }}"
-  dir="ltr"
-  data-theme="{{ request.plainCookie('app_theme', { defaultValue: 'light', encoded: false }) }}"
->
+<html lang="{{ i18n.locale }}" dir="ltr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />

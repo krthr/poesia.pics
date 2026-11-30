@@ -53,7 +53,7 @@
     "writtenDesktop": "Escrito el {day} de {month} de {year}, {time}",
     "writtenMobile": "Escrito el {day} {month}, {time}",
     "countdown": "Desaparece en {hours} h {minutes} min",
-    "expiresDetail": "Mañana a la {time}, junto con la foto. No se puede reescribir. | Mañana a las {time}, junto con la foto. No se puede reescribir.",
+    "expiresDetail": "{count, plural, =1 {Mañana a la {time}, junto con la foto. No se puede reescribir.} other {Mañana a las {time}, junto con la foto. No se puede reescribir.}}",
     "cantBeRewrittenMobile": "no se puede reescribir",
     "progressAria": "Tiempo restante antes de que desaparezca este poema",
     "copyText": "Copiar texto",

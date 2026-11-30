@@ -1,26 +1,38 @@
 import { computed, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
+import { IntlMessageFormat } from 'intl-messageformat'
 import {
   buildLocalePath,
   buildSwitchLocalePath,
+  getLocaleFromUrl,
   LOCALES,
-  resolveMessage,
   SITE_BASE_URL,
   stripLocalePrefix,
   type LocaleCode,
   type LocaleTarget,
-} from '~/i18n/messages'
+} from '#shared/locale'
 
-export type { LocaleCode, LocaleMeta, LocaleTarget } from '~/i18n/messages'
-export {
-  buildLocalePath,
-  buildSwitchLocalePath,
-  DEFAULT_LOCALE,
-  LOCALES,
-  resolveMessage,
-  SITE_BASE_URL,
-  stripLocalePrefix,
-} from '~/i18n/messages'
+const icuCache = new Map<string, IntlMessageFormat>()
+
+function formatIcu(
+  locale: LocaleCode,
+  template: string,
+  data?: Record<string, string | number>
+): string {
+  if (!data && !template.includes('{')) {
+    return template
+  }
+
+  const cacheKey = `${locale}|${template}`
+  let formatter = icuCache.get(cacheKey)
+  if (!formatter) {
+    formatter = new IntlMessageFormat(template, locale)
+    icuCache.set(cacheKey, formatter)
+  }
+
+  const formatted = formatter.format(data)
+  return Array.isArray(formatted) ? formatted.join('') : String(formatted)
+}
 
 export function useI18n() {
   const page = usePage()
@@ -30,8 +42,10 @@ export function useI18n() {
     if (sharedLocale === 'en' || sharedLocale === 'es') {
       return sharedLocale
     }
-    return page.url === '/en' || page.url.startsWith('/en/') ? 'en' : 'es'
+    return getLocaleFromUrl(page.url)
   })
+
+  const translations = computed<Record<string, string>>(() => page.props.translations ?? {})
 
   if (typeof document !== 'undefined') {
     watch(
@@ -46,8 +60,12 @@ export function useI18n() {
 
   const locales = computed(() => LOCALES)
 
-  function t(key: string, params?: Record<string, string | number>, plural?: number): string {
-    return resolveMessage(locale.value, key, params, plural)
+  function t(key: string, data?: Record<string, string | number>): string {
+    const template = translations.value[key]
+    if (template === undefined) {
+      return key
+    }
+    return formatIcu(locale.value, template, data)
   }
 
   function localePath(target: LocaleTarget): string {

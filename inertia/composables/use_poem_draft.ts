@@ -1,10 +1,7 @@
 import { ref, type Ref } from 'vue'
-import type { MoodId } from '~/data/moods'
-import {
-  DEFAULT_PHOTO_PALETTE,
-  extractPaletteFromImageUrl,
-  type PhotoPalette,
-} from '~/utils/photo_palette'
+import type { MoodId } from '#shared/moods'
+import { DEFAULT_PHOTO_PALETTE, type PhotoPalette } from '#shared/photo_palette'
+import { extractPaletteFromImageUrl } from '~/utils/photo_palette_browser'
 
 export interface PoemDraftState {
   photoUrl: string | null

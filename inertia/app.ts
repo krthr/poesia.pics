@@ -1,6 +1,4 @@
 import './css/app.css'
-import './css/poesia.css'
-import 'vue-sonner/style.css'
 import { client } from '~/client'
 import { createInertiaApp } from '@inertiajs/vue3'
 import { TuyauProvider } from '@adonisjs/inertia/vue'
@@ -23,6 +21,6 @@ createInertiaApp({
       .mount(el)
   },
   progress: {
-    color: '#4B5563',
+    color: '#141414',
   },
 })
