@@ -1,0 +1,10 @@
+.git
+.gitignore
+node_modules
+build
+tmp
+public/assets
+.env
+.env.*
+!.env.example
+.DS_Store
