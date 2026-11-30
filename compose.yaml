@@ -1,0 +1,51 @@
+x-app-env: &app-env
+  # Node
+  NODE_ENV: production
+  HOST: 0.0.0.0
+  PORT: 3333
+  TZ: ${TZ:-UTC}
+  # App
+  APP_KEY: ${SERVICE_BASE64_APPKEY}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  # Session
+  SESSION_DRIVER: ${SESSION_DRIVER:-cookie}
+  # Database (path inside container, persisted via the `database` volume)
+  DB_DATABASE: ${DB_DATABASE:-/data/db.sqlite3}
+
+services:
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: ["node", "ace.js", "migration:run", "--force"]
+    restart: "no"
+    exclude_from_hc: true
+    environment:
+      <<: *app-env
+    volumes:
+      - database:/data
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    expose:
+      - "3333"
+    environment:
+      <<: *app-env
+      APP_URL: ${SERVICE_URL_APP_3333}
+    volumes:
+      - database:/data
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:3333/health/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
+volumes:
+  database:
