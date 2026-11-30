@@ -14,41 +14,47 @@ const routes = {
     tokens: [[0,"/"]],
     types: placeholder as Registry['home']['types'],
   },
-  'new_account.create': {
+  'poem.sample': {
     methods: ["GET","HEAD"],
-    pattern: '/signup',
-    tokens: [[0,"signup"]],
-    types: placeholder as Registry['new_account.create']['types'],
+    pattern: '/poem',
+    tokens: [[0,"poem"]],
+    types: placeholder as Registry['poem.sample']['types'],
   },
-  'new_account.store': {
-    methods: ["POST"],
-    pattern: '/signup',
-    tokens: [[0,"signup"]],
-    types: placeholder as Registry['new_account.store']['types'],
-  },
-  'session.create': {
+  'poem.show': {
     methods: ["GET","HEAD"],
-    pattern: '/login',
-    tokens: [[0,"login"]],
-    types: placeholder as Registry['session.create']['types'],
+    pattern: '/p/:id',
+    tokens: [[0,"p"],[1,"id"]],
+    types: placeholder as Registry['poem.show']['types'],
   },
-  'session.store': {
-    methods: ["POST"],
-    pattern: '/login',
-    tokens: [[0,"login"]],
-    types: placeholder as Registry['session.store']['types'],
-  },
-  'dashboard': {
+  'en.home': {
     methods: ["GET","HEAD"],
-    pattern: '/dashboard',
-    tokens: [[0,"dashboard"]],
-    types: placeholder as Registry['dashboard']['types'],
+    pattern: '/en',
+    tokens: [[0,"en"]],
+    types: placeholder as Registry['en.home']['types'],
   },
-  'session.destroy': {
-    methods: ["POST"],
-    pattern: '/logout',
-    tokens: [[0,"logout"]],
-    types: placeholder as Registry['session.destroy']['types'],
+  'en.poem.sample': {
+    methods: ["GET","HEAD"],
+    pattern: '/en/poem',
+    tokens: [[0,"en"],[0,"poem"]],
+    types: placeholder as Registry['en.poem.sample']['types'],
+  },
+  'en.poem.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/en/p/:id',
+    tokens: [[0,"en"],[0,"p"],[1,"id"]],
+    types: placeholder as Registry['en.poem.show']['types'],
+  },
+  'health_checks.live': {
+    methods: ["GET","HEAD"],
+    pattern: '/health/live',
+    tokens: [[0,"health"],[0,"live"]],
+    types: placeholder as Registry['health_checks.live']['types'],
+  },
+  'health_checks.ready': {
+    methods: ["GET","HEAD"],
+    pattern: '/health/ready',
+    tokens: [[0,"health"],[0,"ready"]],
+    types: placeholder as Registry['health_checks.ready']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 

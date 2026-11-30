@@ -1,0 +1,926 @@
+<script setup lang="ts">
+import { computed, onBeforeUnmount, ref } from 'vue'
+import { router } from '@inertiajs/vue3'
+import { Link } from '@adonisjs/inertia/vue'
+import LocaleSwitcher from '~/components/locale_switcher.vue'
+import LucideIcon from '~/components/lucide_icon.vue'
+import MoodFieldCanvas from '~/components/mood_field_canvas.vue'
+import PoesiaHead from '~/components/poesia_head.vue'
+import { useI18n } from '~/composables/use_i18n'
+import { usePoemDraft } from '~/composables/use_poem_draft'
+import { DEFAULT_SAMPLE_PHOTO, MOODS_BY_ID } from '#shared/moods'
+import { modulatePaletteForMood } from '#shared/photo_palette'
+
+const props = withDefaults(
+  defineProps<{
+    poemId?: string
+  }>(),
+  {
+    poemId: 'k3v9',
+  }
+)
+
+const { locale, localePath, t } = useI18n()
+const { draft, resetDraft } = usePoemDraft()
+const fieldCanvasRef = ref<{ getCanvas: () => HTMLCanvasElement | null } | null>(null)
+
+const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId] ?? MOODS_BY_ID.nostalgic)
+const activeMoodLabel = computed(() => t(`moods.${activeMood.value.id}.label`))
+const activePalette = computed(() =>
+  modulatePaletteForMood(draft.value.photoPalette, activeMood.value.id)
+)
+const photoUrl = computed(() => draft.value.photoUrl || DEFAULT_SAMPLE_PHOTO.url)
+const poem = computed(() => ({
+  title: t(`moods.${activeMood.value.id}.poem.title`),
+  stanzas: t(`moods.${activeMood.value.id}.poem.body`).split('\n\n'),
+}))
+const displaySlug = computed(() => props.poemId || draft.value.poemId || 'k3v9')
+const poemPath = computed(() => localePath({ name: 'p-id', params: { id: displaySlug.value } }))
+const poemDisplayUrl = computed(() => `poesia.pics${poemPath.value}`)
+const pageTitle = computed(() => `${poem.value.title} — poesia.pics`)
+
+const fieldInkClass = computed(() =>
+  activePalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
+)
+
+const formattedDates = computed(() => {
+  if (!draft.value.createdAtIso) {
+    return {
+      desktopWritten: t('poem.writtenDesktop', {
+        day: 30,
+        month: t('poem.sampleMonthLong'),
+        year: 2026,
+        time: '18:42',
+      }),
+      mobileWritten: t('poem.writtenMobile', {
+        day: 30,
+        month: t('poem.sampleMonthShort'),
+        time: '18:42',
+      }),
+      countdown: t('poem.countdown', { hours: 23, minutes: 41 }),
+      expiresDetail: t('poem.expiresDetail', { time: '18:42', count: 2 }),
+      remainingRatio: 0.9868,
+    }
+  }
+
+  const created = new Date(draft.value.createdAtIso)
+  const intlLocale = locale.value === 'es' ? 'es' : 'en-GB'
+  const day = created.getDate()
+  const monthLong = created.toLocaleString(intlLocale, { month: 'long' })
+  const monthShort = created.toLocaleString(intlLocale, { month: 'short' }).replace(/\.$/, '')
+  const year = created.getFullYear()
+  const hour = created.getHours()
+  const hh = String(hour).padStart(2, '0')
+  const mm = String(created.getMinutes()).padStart(2, '0')
+  const timeStr = `${hh}:${mm}`
+
+  return {
+    desktopWritten: t('poem.writtenDesktop', {
+      day,
+      month: monthLong,
+      year,
+      time: timeStr,
+    }),
+    mobileWritten: t('poem.writtenMobile', {
+      day,
+      month: monthShort,
+      time: timeStr,
+    }),
+    countdown: t('poem.countdown', { hours: 23, minutes: 59 }),
+    expiresDetail: t('poem.expiresDetail', { time: timeStr, count: hour === 1 ? 1 : 2 }),
+    remainingRatio: 0.999,
+  }
+})
+
+const copiedText = ref(false)
+const copiedLink = ref(false)
+const savingImage = ref(false)
+
+let textTimer: ReturnType<typeof setTimeout> | null = null
+let linkTimer: ReturnType<typeof setTimeout> | null = null
+
+async function writeClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text)
+      return true
+    } catch {
+      // Fall through to legacy textarea copy
+    }
+  }
+
+  if (typeof document === 'undefined') return false
+  try {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.setAttribute('readonly', '')
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    const ok = document.execCommand('copy')
+    document.body.removeChild(textarea)
+    return ok
+  } catch {
+    return false
+  }
+}
+
+async function copyPoemText() {
+  const fullText = `${poem.value.title}\n\n${poem.value.stanzas.join('\n\n')}\n\n— ${poemDisplayUrl.value}`
+  if (!(await writeClipboard(fullText))) return
+  copiedText.value = true
+  if (textTimer) clearTimeout(textTimer)
+  textTimer = setTimeout(() => {
+    copiedText.value = false
+  }, 2000)
+}
+
+async function copyPoemLink() {
+  const url =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${poemPath.value}`
+      : `https://${poemDisplayUrl.value}`
+  if (!(await writeClipboard(url))) return
+  copiedLink.value = true
+  if (linkTimer) clearTimeout(linkTimer)
+  linkTimer = setTimeout(() => {
+    copiedLink.value = false
+  }, 2000)
+}
+
+function loadImage(src: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const img = new Image()
+    if (!src.startsWith('blob:') && !src.startsWith('data:')) {
+      img.crossOrigin = 'anonymous'
+    }
+    img.onload = () => resolve(img)
+    img.onerror = () => resolve(null)
+    img.src = src
+  })
+}
+
+function drawCover(
+  ctx: CanvasRenderingContext2D,
+  source: HTMLImageElement | HTMLCanvasElement,
+  srcW: number,
+  srcH: number,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number
+) {
+  const srcRatio = srcW / srcH
+  const dstRatio = dw / dh
+  let sx = 0
+  let sy = 0
+  let sw = srcW
+  let sh = srcH
+  if (srcRatio > dstRatio) {
+    sw = srcH * dstRatio
+    sx = (srcW - sw) / 2
+  } else {
+    sh = srcW / dstRatio
+    sy = (srcH - sh) / 2
+  }
+  ctx.drawImage(source, sx, sy, sw, sh, dx, dy, dw, dh)
+}
+
+async function saveAsImage() {
+  if (savingImage.value || typeof document === 'undefined') return
+  savingImage.value = true
+
+  try {
+    const width = 1440
+    const height = 900
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    // Right white surface
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fillRect(0, 0, width, height)
+
+    // Left mood field panel (aspect-cropped so mobile landscape canvas never stretches)
+    const fieldW = 480
+    const liveShaderCanvas = fieldCanvasRef.value?.getCanvas()
+    if (liveShaderCanvas && liveShaderCanvas.width > 0 && liveShaderCanvas.height > 0) {
+      drawCover(
+        ctx,
+        liveShaderCanvas,
+        liveShaderCanvas.width,
+        liveShaderCanvas.height,
+        0,
+        0,
+        fieldW,
+        height
+      )
+    } else {
+      const grad = ctx.createLinearGradient(0, 0, fieldW, height)
+      grad.addColorStop(0, activePalette.value.colorA)
+      grad.addColorStop(0.55, activePalette.value.colorB)
+      grad.addColorStop(1, activePalette.value.colorC)
+      ctx.fillStyle = grad
+      ctx.fillRect(0, 0, fieldW, height)
+    }
+
+    const fieldInk = activePalette.value.inkTone === 'dark' ? '#141414' : '#FFFFFF'
+    const fieldSecondaryInk = activePalette.value.inkTone === 'dark' ? '#4A5560' : '#FFFFFF'
+    ctx.fillStyle = fieldInk
+    ctx.font = 'italic 500 28px "EB Garamond", Georgia, serif'
+    ctx.fillText('poesia.pics', 48, 66)
+
+    // White print frame
+    const frameX = 48
+    const frameY = 230
+    const framePad = 12
+    const photoW = 300
+    const photoH = 375
+    ctx.save()
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.25)'
+    ctx.shadowBlur = 40
+    ctx.shadowOffsetY = 18
+    ctx.fillStyle = '#FFFFFF'
+    ctx.fillRect(frameX, frameY, photoW + framePad * 2, photoH + framePad * 2)
+    ctx.restore()
+
+    const img = await loadImage(photoUrl.value)
+    if (img) {
+      drawCover(
+        ctx,
+        img,
+        img.naturalWidth || img.width,
+        img.naturalHeight || img.height,
+        frameX + framePad,
+        frameY + framePad,
+        photoW,
+        photoH
+      )
+    }
+
+    ctx.fillStyle = fieldInk
+    ctx.font = 'italic 500 28px "EB Garamond", Georgia, serif'
+    ctx.fillText(activeMoodLabel.value, 48, height - 66)
+    ctx.fillStyle = fieldSecondaryInk
+    ctx.font = '400 13px "Geist", sans-serif'
+    ctx.fillText(formattedDates.value.desktopWritten, 48, height - 42)
+
+    // Poem text column
+    const textX = fieldW + 112
+    let y = 216
+    ctx.fillStyle = '#141414'
+    ctx.font = '400 48px "EB Garamond", Georgia, serif'
+    ctx.fillText(poem.value.title, textX, y)
+
+    y += 64
+    ctx.font = '400 24px "EB Garamond", Georgia, serif'
+    for (const stanza of poem.value.stanzas) {
+      for (const line of stanza.split('\n')) {
+        ctx.fillText(line, textX, y)
+        y += 36
+      }
+      y += 26
+    }
+
+    // Subtle footer signature
+    ctx.fillStyle = '#8C8C8C'
+    ctx.font = '400 13px "Geist", sans-serif'
+    ctx.fillText(poemDisplayUrl.value, textX, height - 44)
+
+    const link = document.createElement('a')
+    link.download = `poesia-${displaySlug.value}.png`
+    link.href = canvas.toDataURL('image/png')
+    link.click()
+  } finally {
+    savingImage.value = false
+  }
+}
+
+function startNewPhoto() {
+  resetDraft()
+  router.visit(localePath('/'))
+}
+
+onBeforeUnmount(() => {
+  if (textTimer) clearTimeout(textTimer)
+  if (linkTimer) clearTimeout(linkTimer)
+})
+</script>
+
+<template>
+  <PoesiaHead :title="pageTitle" />
+
+  <div class="poem-page">
+    <!-- Left (Desktop) / Top (Mobile) Mood Field -->
+    <aside class="poem-field" :class="fieldInkClass" :aria-label="t('poem.fieldAria')">
+      <MoodFieldCanvas
+        ref="fieldCanvasRef"
+        :color-a="activePalette.colorA"
+        :color-b="activePalette.colorB"
+        :color-c="activePalette.colorC"
+        :scale="activeMood.textureScale"
+        :seed="activePalette.seed"
+        :grain="activeMood.textureGrain"
+        :speed="activeMood.textureSpeed"
+        :texture-mode="activeMood.textureMode"
+      />
+
+      <!-- Top Bar -->
+      <header class="poem-field-top">
+        <Link :href="localePath('/')" class="wordmark">poesia.pics</Link>
+        <div class="mobile-field-actions mobile-only">
+          <LocaleSwitcher tone="field" />
+          <button type="button" class="mobile-new-photo" @click="startNewPhoto">
+            <LucideIcon name="image-plus" :size="16" :stroke-width="1.8" />
+            <span>{{ t('poem.newPhotoMobile') }}</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Desktop Photo Print -->
+      <div class="poem-photo-print desktop-only">
+        <img
+          :src="photoUrl"
+          :crossorigin="
+            photoUrl.startsWith('blob:') || photoUrl.startsWith('data:') ? undefined : 'anonymous'
+          "
+          :alt="poem.title"
+          class="poem-photo"
+        />
+      </div>
+
+      <!-- Desktop Meta -->
+      <div class="poem-meta desktop-only">
+        <p class="meta-mood">{{ activeMoodLabel }}</p>
+        <p class="meta-date">{{ formattedDates.desktopWritten }}</p>
+      </div>
+
+      <!-- Mobile Photo + Meta Row -->
+      <div class="mobile-photo-row mobile-only">
+        <div class="mobile-photo-print">
+          <img
+            :src="photoUrl"
+            :crossorigin="
+              photoUrl.startsWith('blob:') || photoUrl.startsWith('data:') ? undefined : 'anonymous'
+            "
+            :alt="poem.title"
+            class="mobile-poem-photo"
+          />
+        </div>
+        <div class="mobile-poem-meta">
+          <p class="meta-mood">{{ activeMoodLabel }}</p>
+          <p class="meta-date">{{ formattedDates.mobileWritten }}</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right (Desktop) / Bottom (Mobile) Poem Column -->
+    <main class="poem-column">
+      <div class="poem-top-bar desktop-only">
+        <LocaleSwitcher tone="surface" />
+        <button type="button" class="new-photo-link" @click="startNewPhoto">
+          <LucideIcon name="image-plus" :size="16" :stroke-width="1.8" />
+          <span>{{ t('poem.newPhotoDesktop') }}</span>
+        </button>
+      </div>
+
+      <article class="poem-text">
+        <h1 class="poem-title">{{ poem.title }}</h1>
+        <p v-for="(stanza, idx) in poem.stanzas" :key="idx" class="poem-stanza">
+          {{ stanza }}
+        </p>
+      </article>
+
+      <footer class="poem-footer">
+        <div class="lifespan">
+          <div class="lifespan-head">
+            <p class="lifespan-title">{{ formattedDates.countdown }}</p>
+            <span class="lifespan-mobile-detail mobile-only">
+              {{ t('poem.cantBeRewrittenMobile') }}
+            </span>
+          </div>
+
+          <div
+            class="lifespan-track"
+            role="progressbar"
+            :aria-label="t('poem.progressAria')"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            :aria-valuenow="Math.round(formattedDates.remainingRatio * 100)"
+          >
+            <div
+              class="lifespan-fill"
+              :style="{ width: `${formattedDates.remainingRatio * 100}%` }"
+            >
+              <MoodFieldCanvas
+                :color-a="activePalette.lifespanColorA"
+                :color-b="activePalette.lifespanColorB"
+                :color-c="activePalette.lifespanColorC"
+                :scale="6"
+                :seed="activePalette.seed"
+                :grain="activeMood.textureGrain"
+                :speed="activeMood.textureSpeed"
+              />
+            </div>
+          </div>
+
+          <p class="lifespan-detail desktop-only">
+            {{ formattedDates.expiresDetail }}
+          </p>
+        </div>
+
+        <div class="poem-actions">
+          <button type="button" class="action-link desktop-order-1" @click="copyPoemText">
+            <LucideIcon :name="copiedText ? 'check' : 'copy'" :size="16" :stroke-width="1.75" />
+            <span class="desktop-only">{{
+              copiedText ? t('poem.copied') : t('poem.copyText')
+            }}</span>
+            <span class="mobile-only">{{
+              copiedText ? t('poem.copied') : t('poem.copyTextMobile')
+            }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="action-link desktop-order-2"
+            :disabled="savingImage"
+            @click="saveAsImage"
+          >
+            <LucideIcon name="download" :size="16" :stroke-width="1.75" />
+            <span class="desktop-only">{{
+              savingImage ? t('poem.saving') : t('poem.saveImage')
+            }}</span>
+            <span class="mobile-only">{{
+              savingImage ? t('poem.saving') : t('poem.saveImageMobile')
+            }}</span>
+          </button>
+
+          <button type="button" class="copy-link-btn desktop-order-3" @click="copyPoemLink">
+            <LucideIcon :name="copiedLink ? 'check' : 'link'" :size="16" :stroke-width="1.8" />
+            <span class="desktop-only">
+              {{ copiedLink ? t('poem.linkCopied') : t('poem.copyLink', { url: poemDisplayUrl }) }}
+            </span>
+            <span class="mobile-only">
+              {{ copiedLink ? t('poem.copied') : t('poem.copyLinkMobile') }}
+            </span>
+          </button>
+        </div>
+      </footer>
+    </main>
+  </div>
+</template>
+
+<style scoped>
+.poem-page {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--surface);
+}
+
+.mobile-only {
+  display: none !important;
+}
+
+/* ===========================
+   LEFT MOOD FIELD (DESKTOP)
+   =========================== */
+.poem-field {
+  position: relative;
+  width: 33.333%;
+  flex-shrink: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: calc(36 * var(--u)) calc(48 * var(--u));
+  overflow: hidden;
+}
+
+.poem-field > *:not(.mood-field-canvas-wrap) {
+  position: relative;
+  z-index: 1;
+}
+
+.poem-field.is-light-ink {
+  color: #ffffff;
+}
+
+.poem-field.is-dark-ink {
+  color: var(--ink);
+}
+
+.poem-field.is-light-ink .wordmark,
+.poem-field.is-light-ink .mobile-field-actions,
+.poem-field.is-light-ink .meta-mood,
+.poem-field.is-light-ink .meta-date {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.16);
+}
+
+.poem-field.is-dark-ink .meta-date {
+  color: #4a5560;
+}
+
+.poem-field-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.wordmark {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: calc(28 * var(--u));
+  line-height: 1;
+  color: inherit;
+}
+
+.poem-photo-print {
+  background: #ffffff;
+  padding: calc(12 * var(--u));
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+  max-width: 100%;
+}
+
+.poem-photo {
+  display: block;
+  width: min(100%, calc(300 * var(--u)));
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  background: #f2f2f2;
+}
+
+.poem-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.meta-mood {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: calc(28 * var(--u));
+  line-height: 1.05;
+  color: inherit;
+}
+
+.meta-date {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  line-height: 1.35;
+  color: inherit;
+}
+
+/* ===========================
+   RIGHT POEM COLUMN (DESKTOP)
+   =========================== */
+.poem-column {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(36 * var(--u)) calc(88 * var(--u)) calc(44 * var(--u)) calc(112 * var(--u));
+  gap: calc(32 * var(--u));
+}
+
+.poem-top-bar {
+  width: 100%;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: calc(28 * var(--u));
+}
+
+.new-photo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: calc(14 * var(--u));
+  font-weight: 500;
+  color: var(--ink);
+  transition: opacity 150ms ease;
+}
+
+.new-photo-link:hover {
+  opacity: 0.65;
+}
+
+.poem-text {
+  width: 100%;
+  max-width: calc(560 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(28 * var(--u));
+}
+
+.poem-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: calc(48 * var(--u));
+  line-height: 1.08;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.poem-stanza {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: calc(24 * var(--u));
+  line-height: 1.48;
+  color: var(--ink);
+  white-space: pre-line;
+}
+
+/* Footer */
+.poem-footer {
+  width: 100%;
+  padding-top: calc(22 * var(--u));
+  border-top: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 24px 32px;
+  flex-wrap: wrap;
+}
+
+.lifespan {
+  flex: 1 1 240px;
+  max-width: calc(360 * var(--u));
+  min-width: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lifespan-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.lifespan-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: calc(23 * var(--u));
+  line-height: 1.1;
+  color: var(--ink);
+}
+
+.lifespan-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.lifespan-fill {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+}
+
+.lifespan-detail {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  line-height: 1.35;
+  color: var(--ink-soft);
+}
+
+.poem-actions {
+  display: flex;
+  align-items: center;
+  gap: calc(24 * var(--u));
+  flex-wrap: wrap;
+}
+
+.action-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: calc(15 * var(--u));
+  font-weight: 400;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: opacity 150ms ease;
+}
+
+.action-link:hover {
+  opacity: 0.65;
+}
+
+.copy-link-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: calc(14 * var(--u)) calc(22 * var(--u));
+  border-radius: 4px;
+  background: var(--ink);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: calc(15 * var(--u));
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.copy-link-btn:hover {
+  opacity: 0.88;
+}
+
+.copy-link-btn:active {
+  transform: translateY(1px);
+}
+
+/* ===========================
+   COMPACT DESKTOP (960–1280px)
+   =========================== */
+@media (max-width: 1280px) and (min-width: 960px) {
+  .poem-field {
+    padding: 32px 32px;
+  }
+
+  .poem-column {
+    padding: 32px 48px 36px 56px;
+  }
+}
+
+/* ===========================
+   MOBILE (< 960px)
+   =========================== */
+@media (max-width: 959px) {
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: inline-flex !important;
+  }
+
+  .mobile-photo-row.mobile-only {
+    display: flex !important;
+  }
+
+  .poem-page {
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .poem-field {
+    width: 100%;
+    min-height: 0;
+    height: 236px;
+    padding: 20px 24px;
+    align-items: stretch;
+  }
+
+  .wordmark {
+    font-size: 23px;
+  }
+
+  .mobile-field-actions {
+    align-items: center;
+    gap: 14px;
+    color: inherit;
+  }
+
+  .mobile-new-photo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 500;
+    color: inherit;
+  }
+
+  .mobile-photo-row {
+    width: 100%;
+    align-items: flex-end;
+    gap: 16px;
+  }
+
+  .mobile-photo-print {
+    background: #ffffff;
+    padding: 6px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+    flex-shrink: 0;
+  }
+
+  .mobile-poem-photo {
+    display: block;
+    width: 100px;
+    height: 125px;
+    object-fit: cover;
+  }
+
+  .mobile-poem-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .meta-mood {
+    font-size: 26px;
+  }
+
+  .meta-date {
+    font-size: 13px;
+  }
+
+  .poem-column {
+    flex: 1;
+    padding: 26px 24px 24px 24px;
+    gap: 28px;
+  }
+
+  .poem-text {
+    max-width: none;
+    gap: 18px;
+  }
+
+  .poem-title {
+    font-size: 34px;
+    line-height: 1.08;
+  }
+
+  .poem-stanza {
+    font-size: 18px;
+    line-height: 1.48;
+  }
+
+  .poem-footer {
+    border-top: 0;
+    padding-top: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .lifespan {
+    flex: none;
+    max-width: none;
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .lifespan-title {
+    font-size: 20px;
+  }
+
+  .lifespan-mobile-detail {
+    font-family: var(--font-sans);
+    font-size: 13px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+  }
+
+  .poem-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+    gap: 18px;
+  }
+
+  .copy-link-btn {
+    order: 1;
+    flex: 1;
+    padding: 15px 14px;
+    font-size: 15px;
+    gap: 8px;
+  }
+
+  .action-link.desktop-order-1 {
+    order: 2;
+    gap: 6px;
+    font-size: 15px;
+  }
+
+  .action-link.desktop-order-2 {
+    order: 3;
+    gap: 6px;
+    font-size: 15px;
+  }
+}
+</style>

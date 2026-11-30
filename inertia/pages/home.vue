@@ -1,141 +1,1027 @@
 <script setup lang="ts">
-import { ArrowUpRight } from '@lucide/vue'
-import MarketingLayout from '~/layouts/marketing.vue'
+import { computed, ref } from 'vue'
+import { router } from '@inertiajs/vue3'
+import { Link } from '@adonisjs/inertia/vue'
+import AboutModal from '~/components/about_modal.vue'
+import LocaleSwitcher from '~/components/locale_switcher.vue'
+import LucideIcon from '~/components/lucide_icon.vue'
+import MoodFieldCanvas from '~/components/mood_field_canvas.vue'
+import MoodSwatch from '~/components/mood_swatch.vue'
+import PoesiaHead from '~/components/poesia_head.vue'
+import { useI18n } from '~/composables/use_i18n'
+import { usePoemDraft } from '~/composables/use_poem_draft'
+import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER, type MoodId } from '#shared/moods'
+import { modulatePaletteForMood } from '#shared/photo_palette'
 
-defineOptions({ layout: MarketingLayout })
+const { locale, localePath, t } = useI18n()
+const { draft, setPhotoFile, setMood, finalizeDraft } = usePoemDraft()
+
+const fileInputRef = ref<HTMLInputElement | null>(null)
+const cameraInputRef = ref<HTMLInputElement | null>(null)
+const aboutOpen = ref(false)
+const isDragging = ref(false)
+const fileErrorKey = ref<'invalidType' | 'tooLarge' | null>(null)
+
+const fileError = computed(() => {
+  if (fileErrorKey.value === 'invalidType') return t('home.errorInvalidType')
+  if (fileErrorKey.value === 'tooLarge') return t('home.errorTooLarge')
+  return null
+})
+
+let dragDepth = 0
+
+const hasPhoto = computed(() => Boolean(draft.value.photoUrl))
+const hasPhotoPalette = computed(() => hasPhoto.value && draft.value.paletteReady)
+const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId])
+const photoPalette = computed(() => draft.value.photoPalette)
+const activePalette = computed(() =>
+  modulatePaletteForMood(photoPalette.value, activeMood.value.id)
+)
+
+const fieldShader = computed(() => {
+  if (!hasPhotoPalette.value) {
+    return NEUTRAL_SHADER
+  }
+  const mood = activeMood.value
+  const palette = activePalette.value
+  return {
+    colorA: palette.colorA,
+    colorB: palette.colorB,
+    colorC: palette.colorC,
+    scale: mood.textureScale,
+    seed: palette.seed,
+    grain: mood.textureGrain,
+    speed: mood.textureSpeed,
+    textureMode: mood.textureMode,
+  }
+})
+
+const fieldInkClass = computed(() => {
+  if (!hasPhotoPalette.value) return 'is-neutral'
+  return activePalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
+})
+
+const moodSwatches = computed(() => {
+  const basePalette = photoPalette.value
+  return MOODS.map((mood) => {
+    if (!hasPhotoPalette.value) {
+      return {
+        mood,
+        colorA: mood.colorA,
+        colorB: mood.colorB,
+        colorC: mood.colorC,
+        scale: 3,
+        grain: 0.06,
+      }
+    }
+    const modulated = modulatePaletteForMood(basePalette, mood.id)
+    return {
+      mood,
+      colorA: modulated.colorA,
+      colorB: modulated.colorB,
+      colorC: modulated.colorC,
+      scale: 2.2,
+      grain: 0.05,
+    }
+  })
+})
+
+function openFilePicker() {
+  fileErrorKey.value = null
+  fileInputRef.value?.click()
+}
+
+function openCameraPicker() {
+  fileErrorKey.value = null
+  cameraInputRef.value?.click()
+}
+
+function acceptFile(file: File | undefined) {
+  if (!file) return
+  fileErrorKey.value = null
+
+  const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)
+
+  if (!isImage) {
+    fileErrorKey.value = 'invalidType'
+    return
+  }
+
+  if (file.size > 20 * 1024 * 1024) {
+    fileErrorKey.value = 'tooLarge'
+    return
+  }
+
+  setPhotoFile(file)
+}
+
+function onFileChange(event: Event) {
+  const input = event.target as HTMLInputElement
+  acceptFile(input.files?.[0])
+  input.value = ''
+}
+
+function onDragEnter(event: DragEvent) {
+  event.preventDefault()
+  dragDepth++
+  isDragging.value = true
+}
+
+function onDragOver(event: DragEvent) {
+  event.preventDefault()
+  if (event.dataTransfer) {
+    event.dataTransfer.dropEffect = 'copy'
+  }
+}
+
+function onDragLeave(event: DragEvent) {
+  event.preventDefault()
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) {
+    isDragging.value = false
+  }
+}
+
+function onDrop(event: DragEvent) {
+  event.preventDefault()
+  dragDepth = 0
+  isDragging.value = false
+  acceptFile(event.dataTransfer?.files?.[0])
+}
+
+function selectMood(moodId: MoodId) {
+  if (!hasPhoto.value) return
+  setMood(moodId)
+}
+
+function writePoem() {
+  if (!hasPhoto.value) return
+  const id = finalizeDraft()
+  router.visit(localePath({ name: 'p-id', params: { id } }))
+}
 </script>
 
 <template>
-  <div class="home">
-    <article class="prose-card">
-      <div class="pc-top">
-        <span class="pc-status mono tag" :style="{ color: 'var(--ok)' }">
-          <span class="dot" /> Server ready
+  <PoesiaHead title="poesia.pics" />
+
+  <div class="home-page">
+    <input
+      ref="fileInputRef"
+      type="file"
+      accept="image/jpeg,image/png,image/heic,image/heif,image/webp,image/*"
+      class="sr-only"
+      :aria-label="t('home.fileInputAria')"
+      @change="onFileChange"
+    />
+    <input
+      ref="cameraInputRef"
+      type="file"
+      accept="image/*"
+      capture="environment"
+      class="sr-only"
+      :aria-label="t('home.cameraInputAria')"
+      @change="onFileChange"
+    />
+
+    <!-- Left (Desktop) / Top (Mobile) Mood Field -->
+    <section
+      class="mood-field"
+      :class="[fieldInkClass, { 'is-dragging': isDragging, 'has-photo': hasPhoto }]"
+      :aria-label="t('home.uploadAreaAria')"
+      @dragenter="onDragEnter"
+      @dragover="onDragOver"
+      @dragleave="onDragLeave"
+      @drop="onDrop"
+    >
+      <MoodFieldCanvas
+        :color-a="fieldShader.colorA"
+        :color-b="fieldShader.colorB"
+        :color-c="fieldShader.colorC"
+        :scale="fieldShader.scale"
+        :seed="fieldShader.seed"
+        :grain="fieldShader.grain"
+        :speed="fieldShader.speed"
+        :texture-mode="fieldShader.textureMode"
+      />
+
+      <header class="field-top">
+        <Link :href="localePath('/')" class="wordmark">poesia.pics</Link>
+        <span class="field-state desktop-only">
+          {{ hasPhoto ? t(`moods.${activeMood.id}.fieldState`) : t('home.fieldStateEmpty') }}
         </span>
-      </div>
+        <div class="mobile-header-actions mobile-only">
+          <LocaleSwitcher tone="field" />
+          <button type="button" class="mobile-about" @click="aboutOpen = true">
+            {{ t('home.about') }}
+          </button>
+        </div>
+      </header>
 
-      <div class="pc-lead">Welcome to the power of a full-stack Vue app.</div>
+      <!-- Center: Drop Zone (No Photo) OR Photo Print (Photo Chosen) -->
+      <div class="field-center">
+        <div
+          v-if="!hasPhoto"
+          class="drop-zone"
+          :class="{ 'is-dragging': isDragging }"
+          role="button"
+          tabindex="0"
+          :aria-label="t('home.dropZoneAria')"
+          @click="openFilePicker"
+          @keydown.enter.prevent="openFilePicker"
+          @keydown.space.prevent="openFilePicker"
+        >
+          <LucideIcon
+            name="image-plus"
+            class="drop-icon desktop-only"
+            :size="34"
+            :stroke-width="1.6"
+          />
+          <LucideIcon
+            name="image-plus"
+            class="drop-icon mobile-only"
+            :size="28"
+            :stroke-width="1.6"
+          />
 
-      <p class="pc-para">
-        Powered by Inertia and Vue, this setup blends server-driven routing with rich client-side
-        interactivity that feels seamless, fast, and cohesive.
-      </p>
+          <p class="drop-title desktop-only">
+            {{ isDragging ? t('home.dropTitleDragging') : t('home.dropTitleIdle') }}
+          </p>
 
-      <p class="pc-para">
-        This page is simply proof the engine started. Everything from here is yours to build.
-      </p>
+          <button type="button" class="choose-btn" @click.stop="openFilePicker">
+            {{ t('home.choosePhoto') }}
+          </button>
 
-      <ul class="links">
-        <li>
-          <a class="lrow" href="https://docs.adonisjs.com" target="_blank" rel="noreferrer">
-            <span class="lrow__bullet" />
-            <span class="lrow__title">Documentation</span>
-            <span class="lrow__desc">Guides & API reference</span>
-            <span class="lrow__arrow"><ArrowUpRight :size="16" /></span>
-          </a>
-        </li>
-        <li>
-          <a class="lrow" href="https://plus.adonisjs.com" target="_blank" rel="noreferrer">
-            <span class="lrow__bullet" />
-            <span class="lrow__title">AdonisJS Plus</span>
-            <span class="lrow__desc">Feature packs and Flow AI</span>
-            <span class="lrow__arrow"><ArrowUpRight :size="16" /></span>
-          </a>
-        </li>
-        <li>
-          <a
-            class="lrow"
-            href="https://discord.com/invite/vDcEjq6"
-            target="_blank"
-            rel="noreferrer"
+          <button type="button" class="camera-link mobile-only" @click.stop="openCameraPicker">
+            {{ t('home.takePhoto') }}
+          </button>
+
+          <p class="drop-formats desktop-only">
+            {{ fileError || t('home.formatsHint') }}
+          </p>
+          <p v-if="fileError" class="drop-error mobile-only">
+            {{ fileError }}
+          </p>
+        </div>
+
+        <div v-else class="photo-print-wrap">
+          <!-- Desktop Print Card -->
+          <figure class="photo-print desktop-only">
+            <div class="photo-frame">
+              <img
+                :src="draft.photoUrl!"
+                :alt="draft.photoFileName || t('home.selectedPhotoAlt')"
+                class="chosen-photo"
+              />
+            </div>
+            <figcaption class="print-caption">
+              <span class="file-name" :title="draft.photoFileName || ''">
+                {{ draft.photoFileName }}
+              </span>
+              <button type="button" class="replace-btn" @click="openFilePicker">
+                <LucideIcon name="image-up" :size="15" :stroke-width="1.8" />
+                <span>{{ t('home.replacePhoto') }}</span>
+              </button>
+            </figcaption>
+          </figure>
+
+          <!-- Mobile Print Card (tap to replace) -->
+          <button
+            type="button"
+            class="photo-print-mobile mobile-only"
+            :aria-label="t('home.replacePhotoMobileAria')"
+            @click="openFilePicker"
           >
-            <span class="lrow__bullet" />
-            <span class="lrow__title">Discord</span>
-            <span class="lrow__desc">Meet fellow AdonisJS developers</span>
-            <span class="lrow__arrow"><ArrowUpRight :size="16" /></span>
-          </a>
-        </li>
-      </ul>
-
-      <div class="stack">
-        <span class="tag">Built with</span>
-        <div class="pile" role="list" aria-label="Tech stack">
-          <span class="tile" role="listitem" title="AdonisJS" :style="{ background: '#5A45FF' }">
-            <svg viewBox="0 0 160 160" fill="#fff" aria-hidden="true">
-              <path
-                fill-rule="evenodd"
-                clip-rule="evenodd"
-                d="M0 80.0001C0 144.521 15.4786 160 79.9999 160 144.521 160 160 144.521 160 80.0001 160 15.4786 144.521 0 79.9999 0 15.4786 0 0 15.4786 0 80.0001zm32.2607 16.6191l25.0918-57.0266c4.2361-9.613 12.3825-14.8268 22.6474-14.8268 10.265 0 18.4113 5.2138 22.6481 14.8268l25.091 57.0266c1.141 2.77 2.118 6.3538 2.118 9.4498 0 14.175-9.939 24.114-24.114 24.114-4.828 0-8.6629-1.232-12.5444-2.479-3.9771-1.278-8.0036-2.572-13.1987-2.572-5.1349 0-9.2597 1.306-13.3154 2.589-3.9233 1.241-7.7814 2.462-12.4279 2.462-14.1752 0-24.1141-9.939-24.1141-24.114 0-3.096.9776-6.6798 2.1182-9.4498zm47.7392-47.0871L55.2344 105.581c7.332-3.422 15.8043-5.051 24.7655-5.051 8.6358 0 17.434 1.629 24.4401 5.051L79.9999 49.5321z"
-              />
-            </svg>
-          </span>
-          <span class="tile" role="listitem" title="Inertia" :style="{ background: '#9061F9' }">
-            <svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true">
-              <path d="M12.5 8l4 4l-4 4h4.5l4 -4l-4 -4z" />
-              <path d="M3.5 8l4 4l-4 4h4.5l4 -4l-4 -4z" />
-            </svg>
-          </span>
-          <span class="tile" role="listitem" title="Vue" :style="{ background: '#1F2937' }">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 21.35L0.5 2.65h4.5L12 13.85 19 2.65h4.5z" fill="#41B883" />
-              <path d="M12 21.35L4.65 9.05h3.7L12 14.85l3.65-5.8h3.7z" fill="#34495E" />
-            </svg>
-          </span>
-          <span class="tile" role="listitem" title="TypeScript" :style="{ background: '#3178C6' }">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <text
-                x="12"
-                y="17"
-                text-anchor="middle"
-                font-family="ui-monospace, SFMono-Regular, Menlo, monospace"
-                font-weight="700"
-                font-size="10"
-                fill="#fff"
-                letter-spacing="-0.5"
-              >
-                TS
-              </text>
-            </svg>
-          </span>
-          <span class="tile" role="listitem" title="Vite" :style="{ background: '#1E1B2E' }">
-            <svg viewBox="0 0 410 404" aria-hidden="true">
-              <defs>
-                <linearGradient
-                  id="viteA"
-                  x1="6"
-                  y1="33"
-                  x2="235"
-                  y2="344"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop stop-color="#41D1FF" />
-                  <stop offset="1" stop-color="#BD34FE" />
-                </linearGradient>
-                <linearGradient
-                  id="viteB"
-                  x1="194"
-                  y1="8"
-                  x2="236"
-                  y2="292"
-                  gradientUnits="userSpaceOnUse"
-                >
-                  <stop stop-color="#FFEA83" />
-                  <stop offset=".083" stop-color="#FFDD35" />
-                  <stop offset="1" stop-color="#FFA800" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M399.641 59.5246L215.643 388.545C211.844 395.338 202.084 395.378 198.228 388.618L10.5817 59.5563C6.38087 52.1896 12.6802 43.2665 21.0281 44.7586L205.223 77.6824C206.398 77.8924 207.601 77.8904 208.776 77.6763L389.119 44.8058C397.439 43.2894 403.768 52.1434 399.641 59.5246Z"
-                fill="url(#viteA)"
-              />
-              <path
-                d="M292.965 1.5744L156.801 28.2552C154.563 28.6937 152.906 30.5903 152.771 32.8664L144.395 174.33C144.198 177.662 147.258 180.248 150.51 179.498L188.42 170.749C191.967 169.931 195.172 173.055 194.443 176.622L183.18 231.775C182.422 235.487 185.907 238.661 189.532 237.56L212.947 230.446C216.577 229.344 220.065 232.527 219.297 236.242L201.398 322.875C200.278 328.294 207.486 331.249 210.492 326.603L212.5 323.5L323.454 102.072C325.312 98.3645 322.108 94.137 318.036 94.9233L279.014 102.452C275.347 103.159 272.227 99.7398 273.262 96.1457L298.731 7.66608C299.767 4.06956 296.642 0.649737 292.965 1.5744Z"
-                fill="url(#viteB)"
-              />
-            </svg>
-          </span>
+            <img
+              :src="draft.photoUrl!"
+              :alt="draft.photoFileName || t('home.selectedPhotoAlt')"
+              class="chosen-photo-mobile"
+            />
+          </button>
         </div>
       </div>
-    </article>
+
+      <p
+        class="field-hint desktop-only"
+        :class="{ 'is-error': hasPhoto && fileError }"
+        :role="hasPhoto && fileError ? 'alert' : undefined"
+      >
+        {{
+          hasPhoto
+            ? fileError || t('home.fieldHintDesktopWithPhoto')
+            : t('home.fieldHintDesktopEmpty')
+        }}
+      </p>
+      <p
+        class="field-hint mobile-only"
+        :class="{ 'is-error': hasPhoto && fileError }"
+        :role="hasPhoto && fileError ? 'alert' : undefined"
+      >
+        {{
+          hasPhoto
+            ? fileError || t('home.fieldHintMobileWithPhoto')
+            : t('home.fieldHintMobileEmpty')
+        }}
+      </p>
+    </section>
+
+    <!-- Right (Desktop) / Bottom (Mobile) Compose Column -->
+    <main class="compose">
+      <nav class="compose-nav desktop-only" :aria-label="t('home.navAria')">
+        <span class="nav-note">{{ t('home.noAccount') }}</span>
+        <LocaleSwitcher tone="surface" />
+        <button type="button" class="nav-about" @click="aboutOpen = true">
+          {{ t('home.about') }}
+        </button>
+      </nav>
+
+      <div class="compose-body">
+        <section class="mood-question" aria-labelledby="mood-heading">
+          <h1 id="mood-heading" class="question-label">
+            {{ hasPhoto ? t('home.moodQuestionWithPhoto') : t('home.moodQuestionEmpty') }}
+          </h1>
+
+          <!-- Single responsive editorial mood list: [3, 2, 3] desktop, [2, 2, 2, 2] mobile -->
+          <div
+            class="mood-list"
+            :class="{ 'is-es': locale === 'es' }"
+            role="radiogroup"
+            aria-labelledby="mood-heading"
+            :aria-disabled="!hasPhoto"
+          >
+            <template v-for="(item, idx) in moodSwatches" :key="item.mood.id">
+              <button
+                type="button"
+                role="radio"
+                class="mood-option"
+                :class="{
+                  'is-selected': hasPhoto && draft.moodId === item.mood.id,
+                  'is-disabled': !hasPhoto,
+                }"
+                :disabled="!hasPhoto"
+                :aria-checked="hasPhoto && draft.moodId === item.mood.id"
+                @click="selectMood(item.mood.id)"
+              >
+                <MoodSwatch
+                  :color-a="item.colorA"
+                  :color-b="item.colorB"
+                  :color-c="item.colorC"
+                  :seed="item.mood.swatchSeed"
+                  :scale="item.scale"
+                  :grain="item.grain"
+                  :texture-mode="item.mood.textureMode"
+                  :selected="hasPhoto && draft.moodId === item.mood.id"
+                  :muted="!hasPhoto"
+                />
+                <span class="mood-label">{{ t(`moods.${item.mood.id}.label`) }}</span>
+              </button>
+              <span
+                v-if="idx === 2 || idx === 4"
+                class="mood-break mood-break-desktop"
+                aria-hidden="true"
+              />
+              <span
+                v-if="idx === 1 || idx === 3 || idx === 5"
+                class="mood-break mood-break-mobile"
+                aria-hidden="true"
+              />
+            </template>
+          </div>
+        </section>
+
+        <div class="actions">
+          <button
+            type="button"
+            class="write-btn"
+            :class="{ 'is-ready': hasPhoto }"
+            :disabled="!hasPhoto"
+            @click="writePoem"
+          >
+            <span>{{ t('home.writePoem') }}</span>
+            <LucideIcon name="arrow-right" :size="18" :stroke-width="1.8" />
+          </button>
+
+          <p class="write-hint desktop-only" :class="{ 'is-active': hasPhoto }">
+            {{ hasPhoto ? t('home.writeHintDesktopWithPhoto') : t('home.writeHintDesktopEmpty') }}
+          </p>
+          <p class="write-hint mobile-only" :class="{ 'is-active': hasPhoto }">
+            <template v-if="hasPhoto">
+              {{ t('home.writeHintMobileWithPhotoLine1') }}<br />
+              {{ t('home.writeHintMobileWithPhotoLine2') }}
+            </template>
+            <template v-else>
+              {{ t('home.writeHintMobileEmptyLine1') }}<br />
+              {{ t('home.writeHintMobileEmptyLine2') }}
+            </template>
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <AboutModal :open="aboutOpen" @close="aboutOpen = false" />
   </div>
 </template>
+
+<style scoped>
+.home-page {
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  min-height: 100dvh;
+  background: var(--surface);
+}
+
+.mobile-only {
+  display: none !important;
+}
+
+/* ===========================
+   LEFT MOOD FIELD (DESKTOP)
+   =========================== */
+.mood-field {
+  position: relative;
+  width: 44.444%;
+  flex-shrink: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: calc(36 * var(--u)) calc(48 * var(--u));
+  overflow: hidden;
+  transition: color 240ms ease;
+}
+
+.mood-field > *:not(.mood-field-canvas-wrap) {
+  position: relative;
+  z-index: 1;
+}
+
+.mood-field.is-neutral {
+  color: var(--ink);
+}
+
+.mood-field.is-light-ink {
+  color: #ffffff;
+}
+
+.mood-field.is-dark-ink {
+  color: var(--ink);
+}
+
+.field-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.wordmark {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: calc(28 * var(--u));
+  line-height: 1;
+  color: inherit;
+}
+
+.field-state {
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  line-height: 1.3;
+  color: var(--ink-muted);
+}
+
+.mood-field.is-light-ink .field-state,
+.mood-field.is-light-ink .field-hint {
+  color: #ffffff;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.16);
+}
+
+.mood-field.is-light-ink .wordmark,
+.mood-field.is-light-ink .mobile-header-actions {
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.16);
+}
+
+.mood-field.is-dark-ink .field-state,
+.mood-field.is-dark-ink .field-hint {
+  color: #4a5560;
+}
+
+.field-center {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: calc(20 * var(--u)) 0;
+}
+
+/* Drop Zone (No Photo) */
+.drop-zone {
+  width: min(100%, calc(428 * var(--u)));
+  height: calc(560 * var(--u));
+  background: rgba(255, 255, 255, 0.6);
+  border: 1.5px dashed var(--ink);
+  border-radius: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: calc(20 * var(--u));
+  padding: calc(24 * var(--u));
+  cursor: pointer;
+  color: var(--ink);
+  transition:
+    background-color 180ms ease,
+    transform 180ms ease,
+    border-color 180ms ease;
+}
+
+.drop-zone:hover {
+  background: rgba(255, 255, 255, 0.74);
+}
+
+.drop-zone.is-dragging {
+  background: rgba(255, 255, 255, 0.88);
+  transform: scale(1.01);
+}
+
+.drop-icon {
+  color: var(--ink);
+}
+
+.drop-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: calc(34 * var(--u));
+  line-height: 1.1;
+  color: var(--ink);
+  text-align: center;
+}
+
+.choose-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(14 * var(--u)) calc(22 * var(--u));
+  background: var(--ink);
+  color: #ffffff;
+  border-radius: 4px;
+  font-family: var(--font-sans);
+  font-size: calc(15 * var(--u));
+  font-weight: 500;
+  line-height: 1.2;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.choose-btn:hover {
+  opacity: 0.88;
+}
+
+.choose-btn:active {
+  transform: translateY(1px);
+}
+
+.drop-formats {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+/* Photo Print (Photo Chosen) */
+.photo-print-wrap {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}
+
+.photo-print {
+  margin: 0;
+  width: min(100%, calc(428 * var(--u)));
+  background: #ffffff;
+  padding: calc(14 * var(--u));
+  display: flex;
+  flex-direction: column;
+  gap: calc(12 * var(--u));
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.mood-field.is-dragging .photo-print {
+  transform: scale(0.985);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
+}
+
+.photo-frame {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: #f2f2f2;
+}
+
+.chosen-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.print-caption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.file-name {
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.replace-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  font-weight: 500;
+  color: var(--ink);
+  transition: opacity 150ms ease;
+}
+
+.replace-btn:hover {
+  opacity: 0.7;
+}
+
+.field-hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--u));
+  line-height: 1.4;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.field-hint.is-error {
+  padding: 6px 12px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.9);
+  color: #9e2a2b !important;
+  text-shadow: none !important;
+}
+
+/* ===========================
+   RIGHT COMPOSE COLUMN (DESKTOP)
+   =========================== */
+.compose {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(36 * var(--u)) calc(88 * var(--u)) calc(48 * var(--u)) calc(88 * var(--u));
+}
+
+.compose-nav {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(28 * var(--u));
+}
+
+.nav-note {
+  font-size: calc(14 * var(--u));
+  color: var(--ink-soft);
+}
+
+.nav-about {
+  font-size: calc(14 * var(--u));
+  color: var(--ink);
+  transition: opacity 150ms ease;
+}
+
+.nav-about:hover {
+  opacity: 0.65;
+}
+
+.compose-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(48 * var(--u));
+}
+
+.mood-question {
+  display: flex;
+  flex-direction: column;
+  gap: calc(20 * var(--u));
+}
+
+.question-label {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: calc(15 * var(--u));
+  line-height: 1.4;
+  color: var(--ink-soft);
+}
+
+.mood-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: calc(28 * var(--u));
+  row-gap: 2px;
+}
+
+.mood-list.is-es {
+  column-gap: calc(22 * var(--u));
+}
+
+.mood-break {
+  flex-basis: 100%;
+  height: 0;
+}
+
+.mood-break-mobile {
+  display: none;
+}
+
+.mood-option {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(10 * var(--u));
+  color: var(--ink-faint);
+  transition: color 180ms ease;
+}
+
+.mood-option.is-disabled {
+  color: var(--ink-disabled);
+}
+
+.mood-option:not(.is-disabled):not(.is-selected):hover {
+  color: var(--ink-muted);
+}
+
+.mood-option.is-selected {
+  color: var(--ink);
+}
+
+.mood-label {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-style: normal;
+  font-size: calc(50 * var(--u));
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+}
+
+.mood-list.is-es .mood-label {
+  font-size: calc(42 * var(--u));
+}
+
+.mood-option.is-selected .mood-label {
+  font-style: italic;
+}
+
+.actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(14 * var(--u));
+}
+
+.write-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(10 * var(--u));
+  padding: calc(16 * var(--u)) calc(26 * var(--u));
+  border-radius: 4px;
+  background: var(--btn-disabled);
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: calc(16 * var(--u));
+  font-weight: 500;
+  line-height: 1.2;
+  transition:
+    background-color 200ms ease,
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.write-btn.is-ready {
+  background: var(--ink);
+}
+
+.write-btn.is-ready:hover {
+  opacity: 0.88;
+}
+
+.write-btn.is-ready:active {
+  transform: translateY(1px);
+}
+
+.write-hint {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(14 * var(--u));
+  line-height: 1.45;
+  color: var(--ink-soft);
+  transition: color 200ms ease;
+}
+
+.write-hint.is-active {
+  color: var(--ink);
+}
+
+/* ===========================
+   COMPACT DESKTOP (960–1240px)
+   =========================== */
+@media (max-width: 1240px) and (min-width: 960px) {
+  .compose {
+    padding: 32px 48px 40px 48px;
+  }
+
+  .mood-field {
+    padding: 32px 32px;
+  }
+}
+
+/* ===========================
+   MOBILE (< 960px)
+   =========================== */
+@media (max-width: 959px) {
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-only {
+    display: inline-flex !important;
+  }
+
+  .field-hint.mobile-only,
+  .write-hint.mobile-only,
+  .drop-error.mobile-only {
+    display: block !important;
+  }
+
+  .home-page {
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .mood-field {
+    width: 100%;
+    min-height: 0;
+    height: 356px;
+    padding: 20px 24px;
+  }
+
+  .wordmark {
+    font-size: 23px;
+  }
+
+  .mobile-header-actions {
+    align-items: center;
+    gap: 14px;
+    color: inherit;
+  }
+
+  .mobile-about {
+    font-size: 14px;
+    font-weight: 400;
+    color: inherit;
+  }
+
+  .field-center {
+    margin: 0;
+  }
+
+  .drop-zone {
+    width: 100%;
+    height: 236px;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .choose-btn {
+    padding: 14px 22px;
+    font-size: 16px;
+  }
+
+  .camera-link {
+    font-size: 14px;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .drop-error {
+    margin: 0;
+    font-size: 12px;
+    color: #9e2a2b;
+    text-align: center;
+  }
+
+  .photo-print-mobile {
+    background: #ffffff;
+    padding: 8px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
+    display: inline-flex !important;
+  }
+
+  .chosen-photo-mobile {
+    display: block;
+    width: 168px;
+    height: 210px;
+    object-fit: cover;
+  }
+
+  .field-hint {
+    font-size: 13px;
+  }
+
+  .compose {
+    flex: 1;
+    padding: 26px 24px 24px 24px;
+  }
+
+  .compose-body {
+    flex: 1;
+    justify-content: space-between;
+    gap: 28px;
+  }
+
+  .mood-question {
+    gap: 14px;
+  }
+
+  .question-label {
+    font-size: 14px;
+  }
+
+  .mood-list {
+    column-gap: 20px;
+    row-gap: 2px;
+  }
+
+  .mood-list.is-es {
+    column-gap: 16px;
+  }
+
+  .mood-break-desktop {
+    display: none;
+  }
+
+  .mood-break-mobile {
+    display: block;
+  }
+
+  .mood-option {
+    gap: 8px;
+  }
+
+  .mood-label {
+    font-size: 35px;
+    line-height: 1.18;
+  }
+
+  .mood-list.is-es .mood-label {
+    font-size: 30px;
+  }
+
+  .actions {
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .write-btn {
+    width: 100%;
+    padding: 17px 20px;
+    font-size: 16px;
+    gap: 10px;
+  }
+
+  .write-hint {
+    font-size: 13px;
+    line-height: 1.45;
+    text-align: center;
+  }
+}
+</style>
