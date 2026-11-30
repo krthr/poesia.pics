@@ -1,8 +1,4 @@
-import {
-  analyzeImagePixels,
-  DEFAULT_PHOTO_PALETTE,
-  type PhotoPalette,
-} from '#shared/photo_palette'
+import { analyzeImagePixels, DEFAULT_PHOTO_PALETTE, type PhotoPalette } from '#shared/photo_palette'
 
 export function extractPaletteFromImageUrl(imageUrl: string): Promise<PhotoPalette> {
   if (typeof document === 'undefined') {

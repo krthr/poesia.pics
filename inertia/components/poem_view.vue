@@ -461,9 +461,7 @@ onBeforeUnmount(() => {
           <button type="button" class="copy-link-btn desktop-order-3" @click="copyPoemLink">
             <LucideIcon :name="copiedLink ? 'check' : 'link'" :size="16" :stroke-width="1.8" />
             <span class="desktop-only">
-              {{
-                copiedLink ? t('poem.linkCopied') : t('poem.copyLink', { url: poemDisplayUrl })
-              }}
+              {{ copiedLink ? t('poem.linkCopied') : t('poem.copyLink', { url: poemDisplayUrl }) }}
             </span>
             <span class="mobile-only">
               {{ copiedLink ? t('poem.copied') : t('poem.copyLinkMobile') }}

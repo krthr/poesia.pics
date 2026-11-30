@@ -10,12 +10,6 @@ export type ScannedRoutes = {
     'en.home': { paramsTuple?: []; params?: {} }
     'en.poem.sample': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'new_account.create': { paramsTuple?: []; params?: {} }
-    'new_account.store': { paramsTuple?: []; params?: {} }
-    'session.create': { paramsTuple?: []; params?: {} }
-    'session.store': { paramsTuple?: []; params?: {} }
-    'dashboard': { paramsTuple?: []; params?: {} }
-    'session.destroy': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
@@ -26,9 +20,6 @@ export type ScannedRoutes = {
     'en.home': { paramsTuple?: []; params?: {} }
     'en.poem.sample': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'new_account.create': { paramsTuple?: []; params?: {} }
-    'session.create': { paramsTuple?: []; params?: {} }
-    'dashboard': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
@@ -39,16 +30,8 @@ export type ScannedRoutes = {
     'en.home': { paramsTuple?: []; params?: {} }
     'en.poem.sample': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'new_account.create': { paramsTuple?: []; params?: {} }
-    'session.create': { paramsTuple?: []; params?: {} }
-    'dashboard': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
-  }
-  POST: {
-    'new_account.store': { paramsTuple?: []; params?: {} }
-    'session.store': { paramsTuple?: []; params?: {} }
-    'session.destroy': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

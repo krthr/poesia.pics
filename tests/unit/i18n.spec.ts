@@ -1,55 +1,32 @@
-import { readFileSync } from 'node:fs'
 import { test } from '@japa/runner'
-import { MOODS } from '../../inertia/data/moods.js'
-import {
-  buildLocalePath,
-  buildSwitchLocalePath,
-  resolveMessage,
-} from '../../inertia/i18n/messages.js'
-
-type MessageTree = { [key: string]: string | MessageTree }
-
-function loadLocale(code: 'es' | 'en'): MessageTree {
-  const url = new URL(`../../inertia/i18n/locales/${code}.json`, import.meta.url)
-  return JSON.parse(readFileSync(url, 'utf8')) as MessageTree
-}
-
-function flattenKeys(tree: MessageTree, prefix = ''): Record<string, string> {
-  const result: Record<string, string> = {}
-  for (const [key, value] of Object.entries(tree)) {
-    const fullKey = prefix ? `${prefix}.${key}` : key
-    if (typeof value === 'string') {
-      result[fullKey] = value
-    } else if (value && typeof value === 'object') {
-      Object.assign(result, flattenKeys(value, fullKey))
-    }
-  }
-  return result
-}
+import i18nManager from '@adonisjs/i18n/services/main'
+import { MOODS } from '#shared/moods'
+import { buildLocalePath, buildSwitchLocalePath, getLocaleFromUrl } from '#shared/locale'
 
 function extractPlaceholders(text: string): string[] {
-  const variants = text.split('|')
-  const first = Array.from(variants[0]!.matchAll(/\{(\w+)\}/g), (m) => m[1]!).sort()
-  for (const variant of variants.slice(1)) {
-    const next = Array.from(variant.matchAll(/\{(\w+)\}/g), (m) => m[1]!).sort()
-    if (JSON.stringify(next) !== JSON.stringify(first)) {
-      throw new Error(`Inconsistent placeholders across plural forms: ${text}`)
+  const placeholders = new Set<string>()
+  for (const match of text.matchAll(/\{(\w+)(?:,|\})/g)) {
+    const name = match[1]!
+    if (name !== 'count') {
+      placeholders.add(name)
     }
   }
-  return first
+  return Array.from(placeholders).sort()
 }
 
 test.group('i18n locale catalogues', () => {
-  const es = loadLocale('es')
-  const en = loadLocale('en')
-  const esFlat = flattenKeys(es)
-  const enFlat = flattenKeys(en)
-
   test('keeps identical key sets across Spanish and English', ({ assert }) => {
+    const esFlat = i18nManager.getTranslationsFor('es')
+    const enFlat = i18nManager.getTranslationsFor('en')
+
+    assert.isAbove(Object.keys(esFlat).length, 0)
     assert.deepEqual(Object.keys(esFlat).sort(), Object.keys(enFlat).sort())
   })
 
   test('has non-empty strings and matching placeholders for every key', ({ assert }) => {
+    const esFlat = i18nManager.getTranslationsFor('es')
+    const enFlat = i18nManager.getTranslationsFor('en')
+
     for (const key of Object.keys(esFlat)) {
       assert.isTrue(esFlat[key]!.trim().length > 0, `Empty es value for ${key}`)
       assert.isTrue(enFlat[key]!.trim().length > 0, `Empty en value for ${key}`)
@@ -62,6 +39,9 @@ test.group('i18n locale catalogues', () => {
   })
 
   test('provides localized labels and 3-stanza sample poems for every mood', ({ assert }) => {
+    const esFlat = i18nManager.getTranslationsFor('es')
+    const enFlat = i18nManager.getTranslationsFor('en')
+
     for (const mood of MOODS) {
       for (const [code, flat] of [
         ['es', esFlat],
@@ -83,17 +63,20 @@ test.group('i18n locale catalogues', () => {
     }
   })
 
-  test('resolves interpolation and plural choices', ({ assert }) => {
+  test('formats ICU interpolation and plurals via @adonisjs/i18n', ({ assert }) => {
+    const es = i18nManager.locale('es')
+    const en = i18nManager.locale('en')
+
     assert.equal(
-      resolveMessage('es', 'poem.expiresDetail', { time: '01:15' }, 1),
+      es.t('poem.expiresDetail', { time: '01:15', count: 1 }),
       'Mañana a la 01:15, junto con la foto. No se puede reescribir.'
     )
     assert.equal(
-      resolveMessage('es', 'poem.expiresDetail', { time: '18:42' }, 2),
+      es.t('poem.expiresDetail', { time: '18:42', count: 2 }),
       'Mañana a las 18:42, junto con la foto. No se puede reescribir.'
     )
     assert.equal(
-      resolveMessage('en', 'poem.expiresDetail', { time: '18:42' }, 2),
+      en.t('poem.expiresDetail', { time: '18:42', count: 2 }),
       'Tomorrow at 18:42, with the photo. It can’t be rewritten.'
     )
   })
@@ -101,6 +84,11 @@ test.group('i18n locale catalogues', () => {
   test('builds locale paths and switches locales with prefix_except_default strategy', ({
     assert,
   }) => {
+    assert.equal(getLocaleFromUrl('/'), 'es')
+    assert.equal(getLocaleFromUrl('/p/k3v9'), 'es')
+    assert.equal(getLocaleFromUrl('/en'), 'en')
+    assert.equal(getLocaleFromUrl('/en/p/k3v9'), 'en')
+
     assert.equal(buildLocalePath('es', '/'), '/')
     assert.equal(buildLocalePath('en', '/'), '/en')
     assert.equal(buildLocalePath('es', { name: 'p-id', params: { id: 'k3v9' } }), '/p/k3v9')

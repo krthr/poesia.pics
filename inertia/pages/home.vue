@@ -100,8 +100,7 @@ function acceptFile(file: File | undefined) {
   if (!file) return
   fileErrorKey.value = null
 
-  const isImage =
-    file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)
+  const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)
 
   if (!isImage) {
     fileErrorKey.value = 'invalidType'
@@ -402,11 +401,7 @@ function writePoem() {
           </button>
 
           <p class="write-hint desktop-only" :class="{ 'is-active': hasPhoto }">
-            {{
-              hasPhoto
-                ? t('home.writeHintDesktopWithPhoto')
-                : t('home.writeHintDesktopEmpty')
-            }}
+            {{ hasPhoto ? t('home.writeHintDesktopWithPhoto') : t('home.writeHintDesktopEmpty') }}
           </p>
           <p class="write-hint mobile-only" :class="{ 'is-active': hasPhoto }">
             <template v-if="hasPhoto">

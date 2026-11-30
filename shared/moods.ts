@@ -1,12 +1,5 @@
 export type MoodId =
-  | 'romantic'
-  | 'erotic'
-  | 'sad'
-  | 'nostalgic'
-  | 'tender'
-  | 'restless'
-  | 'hopeful'
-  | 'wry'
+  'romantic' | 'erotic' | 'sad' | 'nostalgic' | 'tender' | 'restless' | 'hopeful' | 'wry'
 
 export interface ShaderUniforms {
   colorA: string

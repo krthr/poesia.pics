@@ -1,13 +1,6 @@
 <script setup lang="ts">
 export type IconName =
-  | 'image-plus'
-  | 'image-up'
-  | 'arrow-right'
-  | 'copy'
-  | 'download'
-  | 'link'
-  | 'check'
-  | 'x'
+  'image-plus' | 'image-up' | 'arrow-right' | 'copy' | 'download' | 'link' | 'check' | 'x'
 
 withDefaults(
   defineProps<{

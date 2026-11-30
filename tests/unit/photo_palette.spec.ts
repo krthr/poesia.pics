@@ -4,8 +4,8 @@ import {
   DEFAULT_PHOTO_PALETTE,
   modulatePaletteForMood,
   type PhotoPalette,
-} from '../../inertia/utils/photo_palette.js'
-import type { MoodId } from '../../inertia/data/moods.js'
+} from '#shared/photo_palette'
+import type { MoodId } from '#shared/moods'
 
 function makePixels(
   stops: Array<{ r: number; g: number; b: number; a?: number; count: number }>
