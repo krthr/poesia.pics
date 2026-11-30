@@ -44,6 +44,40 @@
     "p2": "No account needed. One photo gets one poem, it can’t be rewritten, and both the photo and its poem disappear 24 hours later.",
     "action": "Back to the field"
   },
+  "error": {
+    "eyebrow": "Error {status}",
+    "backHome": "Back to poesia.pics",
+    "statuses": {
+      "403": {
+        "title": "Access denied",
+        "description": "You don’t have permission to view this page."
+      },
+      "404": {
+        "title": "This page isn’t here",
+        "description": "The link may have expired, or the address doesn’t exist."
+      },
+      "410": {
+        "title": "This poem has disappeared",
+        "description": "Every photo and its poem are deleted after 24 hours and can’t be recovered."
+      },
+      "429": {
+        "title": "Too many requests",
+        "description": "Please wait a moment before trying again."
+      },
+      "500": {
+        "title": "Something went wrong",
+        "description": "An unexpected error occurred. Please try again in a moment."
+      },
+      "503": {
+        "title": "Service temporarily unavailable",
+        "description": "We’re tending to something behind the scenes. Please check back soon."
+      },
+      "default": {
+        "title": "Couldn’t complete the request",
+        "description": "Something went wrong while loading this page. Head back home and try again."
+      }
+    }
+  },
   "poem": {
     "fieldAria": "Photograph and mood",
     "newPhotoMobile": "New photo",

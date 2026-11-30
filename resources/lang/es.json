@@ -44,6 +44,40 @@
     "p2": "No necesitas cuenta. Una foto recibe un poema, no se puede reescribir, y tanto la foto como su poema desaparecen 24 horas después.",
     "action": "Volver"
   },
+  "error": {
+    "eyebrow": "Error {status}",
+    "backHome": "Volver a poesia.pics",
+    "statuses": {
+      "403": {
+        "title": "Acceso no permitido",
+        "description": "No tienes permiso para ver esta página."
+      },
+      "404": {
+        "title": "Esta página no está aquí",
+        "description": "Es posible que el enlace haya caducado o que la dirección no exista."
+      },
+      "410": {
+        "title": "Este poema ya desapareció",
+        "description": "Cada foto y su poema se borran después de 24 horas y no se pueden recuperar."
+      },
+      "429": {
+        "title": "Demasiadas solicitudes",
+        "description": "Espera un momento antes de intentarlo de nuevo."
+      },
+      "500": {
+        "title": "Algo salió mal",
+        "description": "Ocurrió un error inesperado. Inténtalo de nuevo en unos instantes."
+      },
+      "503": {
+        "title": "Servicio temporalmente no disponible",
+        "description": "Estamos ajustando algo detrás del telón. Vuelve en unos minutos."
+      },
+      "default": {
+        "title": "No se pudo completar la solicitud",
+        "description": "Ocurrió un error al cargar esta página. Puedes volver al inicio e intentarlo de nuevo."
+      }
+    }
+  },
   "poem": {
     "fieldAria": "Fotografía y tono",
     "newPhotoMobile": "Nueva foto",
