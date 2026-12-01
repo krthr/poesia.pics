@@ -1,10 +1,4 @@
-export type LocaleCode = 'es' | 'en'
-
-export interface LocaleMeta {
-  code: LocaleCode
-  language: string
-  name: string
-}
+import type { LocaleCode, LocaleMeta, LocaleTarget } from '#types/locale'
 
 export const DEFAULT_LOCALE: LocaleCode = 'es'
 export const SITE_BASE_URL = 'https://poesia.pics'
@@ -14,40 +8,62 @@ export const LOCALES: readonly LocaleMeta[] = [
   { code: 'en', language: 'en', name: 'English' },
 ] as const
 
-export type LocaleTarget = string | { name: 'p-id'; params: { id: string } }
+/**
+ * One language of the site and the addresses its pages live at. The default
+ * locale sits at the root; every other locale sits under its own prefix.
+ */
+export class Locale {
+  readonly code: LocaleCode
 
-export function getLocaleFromUrl(url: string | undefined): LocaleCode {
-  if (!url) return DEFAULT_LOCALE
-  const path = url.split(/[?#]/, 1)[0] || '/'
-  return path === '/en' || path.startsWith('/en/') ? 'en' : 'es'
-}
-
-export function stripLocalePrefix(url: string): { path: string; suffix: string } {
-  const match = url.match(/^([^?#]*)(.*)$/)
-  const rawPath = match?.[1] || '/'
-  const suffix = match?.[2] || ''
-
-  if (rawPath === '/en' || rawPath === '/en/') {
-    return { path: '/', suffix }
+  constructor(code: LocaleCode) {
+    this.code = code
   }
-  if (rawPath.startsWith('/en/')) {
-    return { path: rawPath.slice(3), suffix }
+
+  /** The locale a site address is written in */
+  static fromUrl(url: string | undefined): Locale {
+    if (!url) {
+      return new Locale(DEFAULT_LOCALE)
+    }
+
+    const path = url.split(/[?#]/, 1)[0] || '/'
+    return new Locale(path === '/en' || path.startsWith('/en/') ? 'en' : 'es')
   }
-  return { path: rawPath || '/', suffix }
-}
 
-export function buildLocalePath(locale: LocaleCode, target: LocaleTarget): string {
-  const basePath =
-    typeof target === 'string' ? target : `/p/${encodeURIComponent(target.params.id)}`
-  const normalized = basePath.startsWith('/') ? basePath : `/${basePath}`
+  /** Path of a page in this locale */
+  pathTo(target: LocaleTarget): string {
+    const basePath =
+      typeof target === 'string' ? target : `/p/${encodeURIComponent(target.params.id)}`
+    const normalized = basePath.startsWith('/') ? basePath : `/${basePath}`
 
-  if (locale === DEFAULT_LOCALE) {
-    return normalized
+    if (this.code === DEFAULT_LOCALE) {
+      return normalized
+    }
+    return normalized === '/' ? `/${this.code}` : `/${this.code}${normalized}`
   }
-  return normalized === '/' ? `/${locale}` : `/${locale}${normalized}`
-}
 
-export function buildSwitchLocalePath(currentUrl: string, targetLocale: LocaleCode): string {
-  const { path, suffix } = stripLocalePrefix(currentUrl)
-  return `${buildLocalePath(targetLocale, path)}${suffix}`
+  /** The same address in this locale, query string and hash included */
+  localize(url: string): string {
+    const { path, suffix } = Locale.withoutPrefix(url)
+    return `${this.pathTo(path)}${suffix}`
+  }
+
+  /** Absolute address of the same page in this locale, without query string or hash */
+  canonicalUrl(url: string): string {
+    const { path } = Locale.withoutPrefix(url)
+    return `${SITE_BASE_URL}${this.pathTo(path)}`
+  }
+
+  private static withoutPrefix(url: string): { path: string; suffix: string } {
+    const match = url.match(/^([^?#]*)(.*)$/)
+    const rawPath = match?.[1] || '/'
+    const suffix = match?.[2] || ''
+
+    if (rawPath === '/en' || rawPath === '/en/') {
+      return { path: '/', suffix }
+    }
+    if (rawPath.startsWith('/en/')) {
+      return { path: rawPath.slice(3), suffix }
+    }
+    return { path: rawPath, suffix }
+  }
 }

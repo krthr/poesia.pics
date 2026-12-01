@@ -1,16 +1,8 @@
 import { computed, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { IntlMessageFormat } from 'intl-messageformat'
-import {
-  buildLocalePath,
-  buildSwitchLocalePath,
-  getLocaleFromUrl,
-  LOCALES,
-  SITE_BASE_URL,
-  stripLocalePrefix,
-  type LocaleCode,
-  type LocaleTarget,
-} from '#shared/locale'
+import { Locale, LOCALES } from '#shared/locale'
+import type { LocaleCode, LocaleTarget } from '#types/locale'
 
 const icuCache = new Map<string, IntlMessageFormat>()
 
@@ -42,7 +34,7 @@ export function useI18n() {
     if (sharedLocale === 'en' || sharedLocale === 'es') {
       return sharedLocale
     }
-    return getLocaleFromUrl(page.url)
+    return Locale.fromUrl(page.url).code
   })
 
   const translations = computed<Record<string, string>>(() => page.props.translations ?? {})
@@ -69,26 +61,22 @@ export function useI18n() {
   }
 
   function localePath(target: LocaleTarget): string {
-    return buildLocalePath(locale.value, target)
+    return new Locale(locale.value).pathTo(target)
   }
 
   function switchLocalePath(targetLocale: LocaleCode): string {
-    return buildSwitchLocalePath(page.url, targetLocale)
+    return new Locale(targetLocale).localize(page.url)
   }
 
-  const canonicalUrl = computed(() => {
-    const { path } = stripLocalePrefix(page.url)
-    return `${SITE_BASE_URL}${buildLocalePath(locale.value, path)}`
-  })
+  const canonicalUrl = computed(() => new Locale(locale.value).canonicalUrl(page.url))
 
-  const alternateLinks = computed(() => {
-    const { path } = stripLocalePrefix(page.url)
-    return LOCALES.map((item) => ({
+  const alternateLinks = computed(() =>
+    LOCALES.map((item) => ({
       code: item.code,
       hreflang: item.language,
-      href: `${SITE_BASE_URL}${buildLocalePath(item.code, path)}`,
+      href: new Locale(item.code).canonicalUrl(page.url),
     }))
-  })
+  )
 
   return {
     locale,

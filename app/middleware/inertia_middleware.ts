@@ -2,14 +2,15 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
 import i18nManager from '@adonisjs/i18n/services/main'
-import { getLocaleFromUrl, type LocaleCode } from '#shared/locale'
+import { Locale } from '#shared/locale'
+import type { LocaleCode } from '#types/locale'
 
 export default class InertiaMiddleware extends BaseInertiaMiddleware {
   share(ctx: HttpContext) {
     const locale: LocaleCode =
       ctx.i18n?.locale === 'en' || ctx.i18n?.locale === 'es'
         ? ctx.i18n.locale
-        : getLocaleFromUrl(ctx.request?.url())
+        : Locale.fromUrl(ctx.request?.url()).code
 
     const translations: Record<string, string> =
       ctx.i18n?.localeTranslations ?? i18nManager.getTranslationsFor(locale)

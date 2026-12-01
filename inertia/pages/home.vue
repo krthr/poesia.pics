@@ -10,8 +10,8 @@ import MoodSwatch from '~/components/mood_swatch.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
-import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER, type MoodId } from '#shared/moods'
-import { modulatePaletteForMood } from '#shared/photo_palette'
+import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER } from '#shared/moods'
+import type { MoodId } from '#types/moods'
 
 const { locale, localePath, t } = useI18n()
 const { draft, setPhotoFile, setMood, finalizeDraft } = usePoemDraft()
@@ -34,9 +34,7 @@ const hasPhoto = computed(() => Boolean(draft.value.photoUrl))
 const hasPhotoPalette = computed(() => hasPhoto.value && draft.value.paletteReady)
 const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId])
 const photoPalette = computed(() => draft.value.photoPalette)
-const activePalette = computed(() =>
-  modulatePaletteForMood(photoPalette.value, activeMood.value.id)
-)
+const activePalette = computed(() => photoPalette.value.forMood(activeMood.value.id))
 
 const fieldShader = computed(() => {
   if (!hasPhotoPalette.value) {
@@ -74,7 +72,7 @@ const moodSwatches = computed(() => {
         grain: 0.06,
       }
     }
-    const modulated = modulatePaletteForMood(basePalette, mood.id)
+    const modulated = basePalette.forMood(mood.id)
     return {
       mood,
       colorA: modulated.colorA,

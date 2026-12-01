@@ -2,7 +2,7 @@ import { I18n } from '@adonisjs/i18n'
 import i18nManager from '@adonisjs/i18n/services/main'
 import type { NextFn } from '@adonisjs/core/types/http'
 import { type HttpContext, RequestValidator } from '@adonisjs/core/http'
-import { getLocaleFromUrl } from '#shared/locale'
+import { Locale } from '#shared/locale'
 
 /**
  * The "DetectUserLocaleMiddleware" middleware uses the i18n service to share
@@ -20,7 +20,7 @@ export default class DetectUserLocaleMiddleware {
    * strategy (`es` on `/`, `en` on `/en/...`).
    */
   protected getRequestLocale(ctx: HttpContext) {
-    return getLocaleFromUrl(ctx.request.url())
+    return Locale.fromUrl(ctx.request.url()).code
   }
 
   async handle(ctx: HttpContext, next: NextFn) {

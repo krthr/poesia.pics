@@ -9,7 +9,6 @@ import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
 import { DEFAULT_SAMPLE_PHOTO, MOODS_BY_ID } from '#shared/moods'
-import { modulatePaletteForMood } from '#shared/photo_palette'
 
 const props = withDefaults(
   defineProps<{
@@ -26,9 +25,7 @@ const fieldCanvasRef = ref<{ getCanvas: () => HTMLCanvasElement | null } | null>
 
 const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId] ?? MOODS_BY_ID.nostalgic)
 const activeMoodLabel = computed(() => t(`moods.${activeMood.value.id}.label`))
-const activePalette = computed(() =>
-  modulatePaletteForMood(draft.value.photoPalette, activeMood.value.id)
-)
+const activePalette = computed(() => draft.value.photoPalette.forMood(activeMood.value.id))
 const photoUrl = computed(() => draft.value.photoUrl || DEFAULT_SAMPLE_PHOTO.url)
 const poem = computed(() => ({
   title: t(`moods.${activeMood.value.id}.poem.title`),

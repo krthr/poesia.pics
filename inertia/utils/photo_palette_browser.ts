@@ -1,8 +1,8 @@
-import { analyzeImagePixels, DEFAULT_PHOTO_PALETTE, type PhotoPalette } from '#shared/photo_palette'
+import { PhotoPalette } from '#shared/photo_palette'
 
 export function extractPaletteFromImageUrl(imageUrl: string): Promise<PhotoPalette> {
   if (typeof document === 'undefined') {
-    return Promise.resolve(DEFAULT_PHOTO_PALETTE)
+    return Promise.resolve(PhotoPalette.default())
   }
 
   return new Promise((resolve) => {
@@ -19,18 +19,18 @@ export function extractPaletteFromImageUrl(imageUrl: string): Promise<PhotoPalet
         canvas.height = size
         const ctx = canvas.getContext('2d', { willReadFrequently: true })
         if (!ctx) {
-          resolve(DEFAULT_PHOTO_PALETTE)
+          resolve(PhotoPalette.default())
           return
         }
         ctx.drawImage(img, 0, 0, size, size)
         const imageData = ctx.getImageData(0, 0, size, size)
-        resolve(analyzeImagePixels(imageData.data))
+        resolve(PhotoPalette.fromPixels(imageData.data))
       } catch {
-        resolve(DEFAULT_PHOTO_PALETTE)
+        resolve(PhotoPalette.default())
       }
     }
 
-    img.onerror = () => resolve(DEFAULT_PHOTO_PALETTE)
+    img.onerror = () => resolve(PhotoPalette.default())
     img.src = imageUrl
   })
 }
