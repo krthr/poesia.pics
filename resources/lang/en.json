@@ -12,12 +12,16 @@
     }
   },
   "meta": {
-    "description": "One photo, one poem. It lasts 24 hours."
+    "homeTitle": "Turn a Photo into a Poem — Free, No Account | poesia.pics",
+    "appName": "poesia.pics — Turn a photo into a poem",
+    "description": "Turn a photo into a unique poem for free, with no account needed. Drop an image, choose how it should feel, and get a poem that lasts 24 hours. Start now.",
+    "ogImageAlt": "poesia.pics — Turn a photo into a poem"
   },
   "localeSwitcher": {
     "label": "Language"
   },
   "home": {
+    "heroTitle": "Turn a photo into a poem",
     "fileInputAria": "Choose a photo",
     "cameraInputAria": "Take a photo",
     "uploadAreaAria": "Photo upload area",
@@ -123,11 +127,10 @@
       "rateLimitLabel": "Abuse-prevention counters:",
       "rateLimitBody": "short-lived IP-based rate-limit counters (10 poems per hour per IP) used strictly to prevent automated abuse."
     },
-    "aiHeading": "Third-party services and AI",
+    "aiHeading": "Third-party AI processing",
     "aiP1": "To write your poem, the resized photograph along with your chosen mood and language is sent to vision-capable language models routed through OpenRouter solely for the purpose of generating the poem text.",
     "aiP2": "poesia.pics does not sell photographs, serve ads, or build user profiles. Model requests are made strictly for inference to compose the poem you asked for. You can review how OpenRouter handles API requests in its privacy policy:",
     "aiLinkLabel": "OpenRouter Privacy Policy",
-    "fontsP": "To load the EB Garamond and Geist typefaces, your browser requests font files from Google Fonts (fonts.googleapis.com and fonts.gstatic.com), which receive your IP address and basic browser headers.",
     "deletionHeading": "Automatic 24-hour deletion (410 Gone)",
     "deletionP1": "Every poem is created with a strict 24-hour lifespan. A scheduled background sweep automatically deletes the stored photograph file and clears the poem title, text, dimensions, and color palette from our database.",
     "deletionP2": "If anyone visits an expired link before the next scheduled sweep runs, deletion happens on the spot and the server returns HTTP 410 Gone. Once deleted, neither the photo nor the poem can be recovered.",
@@ -176,6 +179,7 @@
     }
   },
   "poem": {
+    "metaDescription": "“{title}” — {moodId, select, erotic {an} other {a}} {mood} poem written for a photograph on poesia.pics. It disappears after 24 hours.",
     "fieldAria": "Photograph and mood",
     "newPhotoMobile": "New photo",
     "newPhotoDesktop": "A poem for another photo",

@@ -10,12 +10,44 @@ import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
 import DefaultLayout from '~/layouts/default.vue'
 import { getClampedPhotoRatio } from '~/utils/photo_frame'
+import { SITE_BASE_URL } from '#shared/locale'
 import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER } from '#shared/moods'
 import type { MoodId } from '#types/moods'
 
 defineOptions({ layout: DefaultLayout })
 
-const { locale, homeRoute, aboutRoute, privacyRoute, t } = useI18n()
+const { locale, homeRoute, aboutRoute, privacyRoute, canonicalUrl, t } = useI18n()
+
+const homeJsonLd = computed(() => ({
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_BASE_URL}/#website`,
+      'name': 'poesia.pics',
+      'url': canonicalUrl.value,
+      'description': t('meta.description'),
+      'inLanguage': locale.value,
+    },
+    {
+      '@type': 'WebApplication',
+      '@id': `${SITE_BASE_URL}/#webapp`,
+      'name': t('meta.appName'),
+      'alternateName': 'poesia.pics',
+      'url': canonicalUrl.value,
+      'description': t('meta.description'),
+      'inLanguage': locale.value,
+      'applicationCategory': 'EntertainmentApplication',
+      'operatingSystem': 'Any',
+      'isAccessibleForFree': true,
+      'offers': {
+        '@type': 'Offer',
+        'price': 0,
+        'priceCurrency': 'USD',
+      },
+    },
+  ],
+}))
 const router = useRouter()
 const { draft, setPhotoFile, setPhotoDimensions, markPreviewFailed, setMood, resetDraft } =
   usePoemDraft()
@@ -200,7 +232,7 @@ function writePoem() {
 </script>
 
 <template>
-  <PoesiaHead title="poesia.pics" />
+  <PoesiaHead :title="t('meta.homeTitle')" :json-ld="homeJsonLd" />
 
   <div class="home-page">
     <input
@@ -240,6 +272,7 @@ function writePoem() {
         :grain="fieldShader.grain"
         :speed="fieldShader.speed"
         :texture-mode="fieldShader.textureMode"
+        :animate="hasPhotoPalette"
       />
 
       <header class="field-top">
@@ -382,58 +415,62 @@ function writePoem() {
       </nav>
 
       <div class="compose-body">
-        <section class="mood-question" aria-labelledby="mood-heading">
-          <h1 id="mood-heading" class="question-label">
-            {{ hasPhoto ? t('home.moodQuestionWithPhoto') : t('home.moodQuestionEmpty') }}
-          </h1>
+        <div class="compose-main">
+          <h1 class="home-title">{{ t('home.heroTitle') }}</h1>
 
-          <!-- Single responsive editorial mood list: [3, 2, 3] desktop, [2, 2, 2, 2] mobile -->
-          <div
-            class="mood-list"
-            :class="{ 'is-es': locale === 'es' }"
-            role="radiogroup"
-            aria-labelledby="mood-heading"
-            :aria-disabled="!hasPhoto"
-          >
-            <template v-for="(item, idx) in moodSwatches" :key="item.mood.id">
-              <button
-                type="button"
-                role="radio"
-                class="mood-option"
-                :class="{
-                  'is-selected': hasPhoto && draft.moodId === item.mood.id,
-                  'is-disabled': !hasPhoto || isSubmitting,
-                }"
-                :disabled="!hasPhoto || isSubmitting"
-                :aria-checked="hasPhoto && draft.moodId === item.mood.id"
-                @click="selectMood(item.mood.id)"
-              >
-                <MoodSwatch
-                  :color-a="item.colorA"
-                  :color-b="item.colorB"
-                  :color-c="item.colorC"
-                  :seed="item.mood.swatchSeed"
-                  :scale="item.scale"
-                  :grain="item.grain"
-                  :texture-mode="item.mood.textureMode"
-                  :selected="hasPhoto && draft.moodId === item.mood.id"
-                  :muted="!hasPhoto"
+          <section class="mood-question" aria-labelledby="mood-heading">
+            <h2 id="mood-heading" class="question-label">
+              {{ hasPhoto ? t('home.moodQuestionWithPhoto') : t('home.moodQuestionEmpty') }}
+            </h2>
+
+            <!-- Single responsive editorial mood list: [3, 2, 3] desktop, [2, 2, 2, 2] mobile -->
+            <div
+              class="mood-list"
+              :class="{ 'is-es': locale === 'es' }"
+              role="radiogroup"
+              aria-labelledby="mood-heading"
+              :aria-disabled="!hasPhoto"
+            >
+              <template v-for="(item, idx) in moodSwatches" :key="item.mood.id">
+                <button
+                  type="button"
+                  role="radio"
+                  class="mood-option"
+                  :class="{
+                    'is-selected': hasPhoto && draft.moodId === item.mood.id,
+                    'is-disabled': !hasPhoto || isSubmitting,
+                  }"
+                  :disabled="!hasPhoto || isSubmitting"
+                  :aria-checked="hasPhoto && draft.moodId === item.mood.id"
+                  @click="selectMood(item.mood.id)"
+                >
+                  <MoodSwatch
+                    :color-a="item.colorA"
+                    :color-b="item.colorB"
+                    :color-c="item.colorC"
+                    :seed="item.mood.swatchSeed"
+                    :scale="item.scale"
+                    :grain="item.grain"
+                    :texture-mode="item.mood.textureMode"
+                    :selected="hasPhoto && draft.moodId === item.mood.id"
+                    :muted="!hasPhoto"
+                  />
+                  <span class="mood-label">{{ t(`moods.${item.mood.id}.label`) }}</span>
+                </button>
+                <span
+                  v-if="idx === 2 || idx === 4"
+                  class="mood-break mood-break-desktop"
+                  aria-hidden="true"
                 />
-                <span class="mood-label">{{ t(`moods.${item.mood.id}.label`) }}</span>
-              </button>
-              <span
-                v-if="idx === 2 || idx === 4"
-                class="mood-break mood-break-desktop"
-                aria-hidden="true"
-              />
-              <span
-                v-if="idx === 1 || idx === 3 || idx === 5"
-                class="mood-break mood-break-mobile"
-                aria-hidden="true"
-              />
-            </template>
-          </div>
-        </section>
+                <span
+                  v-if="idx === 1 || idx === 3 || idx === 5"
+                  class="mood-break mood-break-mobile"
+                  aria-hidden="true"
+                />
+              </template>
+            </div>
+          </section>
+        </div>
 
         <div class="actions">
           <button
@@ -830,7 +867,23 @@ function writePoem() {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: calc(48 * var(--u));
+  gap: calc(44 * var(--u));
+}
+
+.compose-main {
+  display: flex;
+  flex-direction: column;
+  gap: calc(28 * var(--u));
+}
+
+.home-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: calc(34 * var(--u));
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  color: var(--ink);
 }
 
 .mood-question {
@@ -1122,7 +1175,16 @@ function writePoem() {
   .compose-body {
     flex: 1;
     justify-content: space-between;
-    gap: 28px;
+    gap: 24px;
+  }
+
+  .compose-main {
+    gap: 14px;
+  }
+
+  .home-title {
+    font-size: 24px;
+    line-height: 1.15;
   }
 
   .mood-question {

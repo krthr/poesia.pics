@@ -36,11 +36,16 @@ const statusKey = computed(() => {
 
 const heading = computed(() => props.title || t(`error.statuses.${statusKey.value}.title`))
 const body = computed(() => props.description || t(`error.statuses.${statusKey.value}.description`))
-const pageTitle = computed(() => `${props.status} — poesia.pics`)
 </script>
 
 <template>
-  <PoesiaHead :title="pageTitle" :include-canonical="false" />
+  <PoesiaHead
+    :title="String(status)"
+    :description="body"
+    robots="noindex"
+    :include-canonical="false"
+    :include-alternates="false"
+  />
 
   <div class="error-page">
     <aside class="error-field">
@@ -53,6 +58,7 @@ const pageTitle = computed(() => `${props.status} — poesia.pics`)
         :grain="NEUTRAL_SHADER.grain"
         :speed="NEUTRAL_SHADER.speed"
         :texture-mode="NEUTRAL_SHADER.textureMode"
+        :animate="false"
       />
 
       <header class="error-field-top">

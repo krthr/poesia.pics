@@ -53,7 +53,6 @@ const dataItems = [
           class="inline-link"
           >{{ t('privacyPage.aiLinkLabel') }}</a>.
       </p>
-      <p class="section-body">{{ t('privacyPage.fontsP') }}</p>
     </section>
 
     <section class="editorial-section" aria-labelledby="privacy-deletion-heading">

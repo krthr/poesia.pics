@@ -12,12 +12,16 @@
     }
   },
   "meta": {
-    "description": "Una foto, un poema. Dura 24 horas."
+    "homeTitle": "Convierte una foto en un poema gratis | poesia.pics",
+    "appName": "poesia.pics — Convierte una foto en un poema",
+    "description": "Convierte una foto en un poema único, gratis y sin cuenta. Elige una imagen y su tono para recibir un poema que dura 24 horas. Empieza con una foto.",
+    "ogImageAlt": "poesia.pics — Convierte una foto en un poema"
   },
   "localeSwitcher": {
     "label": "Idioma"
   },
   "home": {
+    "heroTitle": "Convierte una foto en un poema",
     "fileInputAria": "Elegir una foto",
     "cameraInputAria": "Tomar una foto",
     "uploadAreaAria": "Área para subir una foto",
@@ -123,11 +127,10 @@
       "rateLimitLabel": "Control técnico de uso:",
       "rateLimitBody": "contadores temporales por dirección IP para limitar la creación a 10 poemas por hora y evitar abusos automatizados."
     },
-    "aiHeading": "Servicios de terceros e IA",
+    "aiHeading": "Procesamiento con IA de terceros",
     "aiP1": "Para escribir el poema, enviamos la copia redimensionada de tu fotografía junto con el tono y el idioma elegidos a un modelo multimodal de visión y lenguaje a través de OpenRouter, exclusivamente con el fin de generar el texto poético.",
     "aiP2": "poesia.pics no vende fotografías, no muestra publicidad ni crea perfiles de usuario. La llamada al proveedor de inferencia sirve únicamente para componer el poema solicitado. Puedes consultar cómo gestiona OpenRouter los datos en tránsito en su política de privacidad:",
     "aiLinkLabel": "Política de privacidad de OpenRouter",
-    "fontsP": "Para cargar las tipografías EB Garamond y Geist, tu navegador realiza peticiones a Google Fonts (fonts.googleapis.com y fonts.gstatic.com), que reciben tu dirección IP y los encabezados básicos del navegador.",
     "deletionHeading": "Borrado automático a las 24 horas (410 Gone)",
     "deletionP1": "Cada poema nace con una caducidad exacta de 24 horas. Un proceso programado elimina de forma automática el archivo de la fotografía almacenada y borra el título, el cuerpo del poema, las dimensiones y la paleta cromática de la base de datos.",
     "deletionP2": "Si alguien intenta abrir un enlace caducado antes del siguiente barrido programado, el borrado se ejecuta en ese mismo instante y el servidor responde con el código HTTP 410 Gone. Una vez borrados, ni la foto ni el poema pueden recuperarse.",
@@ -176,6 +179,7 @@
     }
   },
   "poem": {
+    "metaDescription": "«{title}» — un poema en tono {mood} escrito para una fotografía en poesia.pics. Desaparece después de 24 horas.",
     "fieldAria": "Fotografía y tono",
     "newPhotoMobile": "Nueva foto",
     "newPhotoDesktop": "Un poema para otra foto",

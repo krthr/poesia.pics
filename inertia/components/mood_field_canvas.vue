@@ -28,7 +28,16 @@ const canvasRef = ref<HTMLCanvasElement | null>(null)
 const webglReady = ref(false)
 
 defineExpose({
-  getCanvas: () => canvasRef.value,
+  getCanvas: () => {
+    if (isMounted && !gl) {
+      initWebGL()
+    }
+    if (!gl) {
+      return null
+    }
+    renderNow()
+    return canvasRef.value
+  },
 })
 
 const fallbackStyle = computed(() => ({
@@ -41,9 +50,15 @@ let buffer: WebGLBuffer | null = null
 let uniforms: MoodUniformLocations | null = null
 let rafId = 0
 let resizeObserver: ResizeObserver | null = null
+let intersectionObserver: IntersectionObserver | null = null
 let reducedMotionMedia: MediaQueryList | null = null
+let cancelScheduledInit: (() => void) | null = null
+let isIntersecting = true
+let isMounted = false
 let lastFrame = 0
 let accumulatedTime = 0
+
+const AMBIENT_FRAME_INTERVAL_MS = 33
 
 const current = {
   colorA: hexToVec3(props.colorA),
@@ -96,21 +111,64 @@ function isTransitioning(): boolean {
 
 function shouldKeepAnimating(): boolean {
   if (typeof document !== 'undefined' && document.hidden) return false
+  if (!isIntersecting) return false
   if (isTransitioning()) return true
   return props.animate && !(reducedMotionMedia?.matches ?? false)
 }
 
+function cancelPendingInit() {
+  if (!cancelScheduledInit) return
+  cancelScheduledInit()
+  cancelScheduledInit = null
+}
+
+function cancelFrame() {
+  if (!rafId) return
+  cancelAnimationFrame(rafId)
+  rafId = 0
+}
+
 function scheduleDraw() {
   if (rafId || !gl) return
+  if (typeof document !== 'undefined' && document.hidden) return
+  if (!isIntersecting && !isTransitioning()) return
   lastFrame = performance.now()
   rafId = requestAnimationFrame(draw)
+}
+
+function renderNow() {
+  if (!gl || !program || !uniforms || !canvasRef.value) return
+
+  const m = current.modeMix
+  const easedMix = m * m * (3 - 2 * m)
+
+  gl.viewport(0, 0, canvasRef.value.width, canvasRef.value.height)
+  gl.useProgram(program)
+  gl.uniform2f(uniforms.resolution, canvasRef.value.width, canvasRef.value.height)
+  gl.uniform1f(uniforms.time, accumulatedTime)
+  gl.uniform3fv(uniforms.colorA, current.colorA)
+  gl.uniform3fv(uniforms.colorB, current.colorB)
+  gl.uniform3fv(uniforms.colorC, current.colorC)
+  gl.uniform1f(uniforms.scale, current.scale)
+  gl.uniform1f(uniforms.grain, current.grain)
+  gl.uniform1f(uniforms.seed, current.seed)
+  gl.uniform1f(uniforms.prevMode, current.prevMode)
+  gl.uniform1f(uniforms.nextMode, current.nextMode)
+  gl.uniform1f(uniforms.modeMix, easedMix)
+  gl.drawArrays(gl.TRIANGLES, 0, 6)
 }
 
 function draw(now: number) {
   rafId = 0
   if (!gl || !program || !uniforms || !canvasRef.value) return
 
-  const dt = Math.min((now - lastFrame) / 1000, 0.05)
+  const transitioning = isTransitioning()
+  if (!transitioning && shouldKeepAnimating() && now - lastFrame < AMBIENT_FRAME_INTERVAL_MS) {
+    rafId = requestAnimationFrame(draw)
+    return
+  }
+
+  const dt = Math.min(Math.max((now - lastFrame) / 1000, 0), 0.05)
   lastFrame = now
 
   const reduced = reducedMotionMedia?.matches ?? false
@@ -132,97 +190,17 @@ function draw(now: number) {
     accumulatedTime += dt * current.speed
   }
 
-  const m = current.modeMix
-  const easedMix = m * m * (3 - 2 * m)
-
-  gl.viewport(0, 0, canvasRef.value.width, canvasRef.value.height)
-  gl.useProgram(program)
-  gl.uniform2f(uniforms.resolution, canvasRef.value.width, canvasRef.value.height)
-  gl.uniform1f(uniforms.time, accumulatedTime)
-  gl.uniform3fv(uniforms.colorA, current.colorA)
-  gl.uniform3fv(uniforms.colorB, current.colorB)
-  gl.uniform3fv(uniforms.colorC, current.colorC)
-  gl.uniform1f(uniforms.scale, current.scale)
-  gl.uniform1f(uniforms.grain, current.grain)
-  gl.uniform1f(uniforms.seed, current.seed)
-  gl.uniform1f(uniforms.prevMode, current.prevMode)
-  gl.uniform1f(uniforms.nextMode, current.nextMode)
-  gl.uniform1f(uniforms.modeMix, easedMix)
-  gl.drawArrays(gl.TRIANGLES, 0, 6)
+  renderNow()
 
   if (shouldKeepAnimating()) {
     rafId = requestAnimationFrame(draw)
   }
 }
 
-watch(
-  () =>
-    [
-      props.colorA,
-      props.colorB,
-      props.colorC,
-      props.scale,
-      props.seed,
-      props.grain,
-      props.speed,
-      props.animate,
-    ] as const,
-  ([colorA, colorB, colorC, scale, seed, grain, speed]) => {
-    target.colorA = hexToVec3(colorA)
-    target.colorB = hexToVec3(colorB)
-    target.colorC = hexToVec3(colorC)
-    target.scale = scale
-    target.seed = seed
-    target.grain = grain
-    target.speed = speed
-    scheduleDraw()
-  }
-)
+function initWebGL() {
+  cancelPendingInit()
+  if (!isMounted || gl) return
 
-watch(
-  () => props.textureMode,
-  (nextMode) => {
-    if (nextMode === current.nextMode) return
-    current.prevMode = current.modeMix > 0.5 ? current.nextMode : current.prevMode
-    current.nextMode = nextMode
-    current.modeMix = 0.0
-    scheduleDraw()
-  }
-)
-
-function resizeCanvas() {
-  const canvas = canvasRef.value
-  if (!canvas || !gl) return
-  const rect = canvas.getBoundingClientRect()
-  if (rect.width === 0 || rect.height === 0) return
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
-  const w = Math.max(1, Math.round(rect.width * dpr))
-  const h = Math.max(1, Math.round(rect.height * dpr))
-  if (canvas.width === w && canvas.height === h) {
-    return
-  }
-
-  canvas.width = w
-  canvas.height = h
-  scheduleDraw()
-}
-
-function onVisibilityChange() {
-  if (document.hidden) {
-    if (rafId) {
-      cancelAnimationFrame(rafId)
-      rafId = 0
-    }
-  } else {
-    scheduleDraw()
-  }
-}
-
-function onReducedMotionChange() {
-  scheduleDraw()
-}
-
-onMounted(() => {
   const canvas = canvasRef.value
   if (!canvas) return
 
@@ -231,7 +209,7 @@ onMounted(() => {
     alpha: false,
     depth: false,
     stencil: false,
-    preserveDrawingBuffer: true,
+    preserveDrawingBuffer: false,
     powerPreference: 'low-power',
   })
   if (!context) return
@@ -248,18 +226,149 @@ onMounted(() => {
   reducedMotionMedia.addEventListener('change', onReducedMotionChange)
   document.addEventListener('visibilitychange', onVisibilityChange)
 
-  resizeCanvas()
+  if (typeof IntersectionObserver !== 'undefined') {
+    intersectionObserver = new IntersectionObserver((entries) => {
+      const entry = entries[0]
+      if (!entry) return
+      isIntersecting = entry.isIntersecting
+      if (!isIntersecting) {
+        cancelFrame()
+        return
+      }
+      if (shouldKeepAnimating()) {
+        scheduleDraw()
+      }
+    })
+    intersectionObserver.observe(canvas)
+  }
+
+  syncCanvasSize()
+  renderNow()
   resizeObserver = new ResizeObserver(() => resizeCanvas())
   resizeObserver.observe(canvas)
   webglReady.value = true
 
+  if (shouldKeepAnimating()) {
+    scheduleDraw()
+  }
+}
+
+function scheduleWebGLInit() {
+  if (gl || cancelScheduledInit) return
+
+  if (props.animate) {
+    const frameId = requestAnimationFrame(initWebGL)
+    cancelScheduledInit = () => cancelAnimationFrame(frameId)
+    return
+  }
+
+  if (typeof window.requestIdleCallback === 'function') {
+    const idleId = window.requestIdleCallback(initWebGL, { timeout: 250 })
+    cancelScheduledInit = () => window.cancelIdleCallback(idleId)
+    return
+  }
+
+  const timerId = window.setTimeout(initWebGL, 100)
+  cancelScheduledInit = () => window.clearTimeout(timerId)
+}
+
+watch(
+  () =>
+    [
+      props.colorA,
+      props.colorB,
+      props.colorC,
+      props.scale,
+      props.seed,
+      props.grain,
+      props.speed,
+      props.animate,
+    ] as const,
+  ([colorA, colorB, colorC, scale, seed, grain, speed, animate]) => {
+    target.colorA = hexToVec3(colorA)
+    target.colorB = hexToVec3(colorB)
+    target.colorC = hexToVec3(colorC)
+    target.scale = scale
+    target.seed = seed
+    target.grain = grain
+    target.speed = speed
+    if (isMounted && !gl && animate) {
+      initWebGL()
+      return
+    }
+    scheduleDraw()
+  }
+)
+
+watch(
+  () => props.textureMode,
+  (nextMode) => {
+    if (nextMode === current.nextMode) return
+    current.prevMode = current.modeMix > 0.5 ? current.nextMode : current.prevMode
+    current.nextMode = nextMode
+    current.modeMix = 0.0
+    if (isMounted && !gl) {
+      initWebGL()
+      return
+    }
+    scheduleDraw()
+  }
+)
+
+function syncCanvasSize(): boolean {
+  const canvas = canvasRef.value
+  if (!canvas || !gl) return false
+  const rect = canvas.getBoundingClientRect()
+  if (rect.width === 0 || rect.height === 0) return false
+  const dpr = Math.min(window.devicePixelRatio || 1, 1)
+  const w = Math.max(1, Math.round(rect.width * dpr))
+  const h = Math.max(1, Math.round(rect.height * dpr))
+  if (canvas.width === w && canvas.height === h) {
+    return false
+  }
+
+  canvas.width = w
+  canvas.height = h
+  return true
+}
+
+function resizeCanvas() {
+  if (!syncCanvasSize()) return
+  renderNow()
+  if (shouldKeepAnimating()) {
+    scheduleDraw()
+  }
+}
+
+function onVisibilityChange() {
+  if (document.hidden) {
+    cancelFrame()
+    return
+  }
+  if (shouldKeepAnimating()) {
+    scheduleDraw()
+  }
+}
+
+function onReducedMotionChange() {
+  if (reducedMotionMedia?.matches && !isTransitioning()) {
+    cancelFrame()
+    return
+  }
   scheduleDraw()
+}
+
+onMounted(() => {
+  isMounted = true
+  scheduleWebGLInit()
 })
 
 onBeforeUnmount(() => {
-  if (rafId) cancelAnimationFrame(rafId)
-  rafId = 0
+  isMounted = false
+  cancelPendingInit()
+  cancelFrame()
   resizeObserver?.disconnect()
+  intersectionObserver?.disconnect()
   reducedMotionMedia?.removeEventListener('change', onReducedMotionChange)
   document.removeEventListener('visibilitychange', onVisibilityChange)
 

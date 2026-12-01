@@ -1,3 +1,5 @@
+import { resolve, sep } from 'node:path'
+import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/static'
 
 /**
@@ -18,7 +20,7 @@ const staticServerConfig = defineConfig({
    * skips the filesystem and goes to your routes. Add the path of each
    * file or folder that you put in the "public" directory.
    */
-  prefixes: ['/assets', '/favicon.ico', '/robots.txt'],
+  prefixes: ['/assets', '/favicon.ico', '/robots.txt', '/sitemap.xml', '/og-es.png', '/og-en.png'],
 
   /**
    * Generate ETag headers for client/proxy caching.
@@ -34,6 +36,28 @@ const staticServerConfig = defineConfig({
    * Policy for files starting with a dot.
    */
   dotFiles: 'ignore',
+
+  /**
+   * Enable Cache-Control headers with a short default lifetime for
+   * non-fingerprinted static files such as /favicon.ico and /robots.txt.
+   */
+  cacheControl: true,
+  maxAge: '1h',
+
+  /**
+   * Serve fingerprinted Vite bundles under /assets/* with long-lived
+   * immutable caching.
+   */
+  headers: (filePath) => {
+    const assetsDir = `${resolve(app.publicPath('assets'))}${sep}`
+    if (filePath.startsWith(assetsDir)) {
+      return {
+        'Cache-Control': 'public, max-age=31536000, immutable',
+      }
+    }
+
+    return {}
+  },
 })
 
 export default staticServerConfig

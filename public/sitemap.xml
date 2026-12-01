@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://poesia.pics/</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://poesia.pics/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://poesia.pics/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://poesia.pics/" />
+  </url>
+  <url>
+    <loc>https://poesia.pics/en</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://poesia.pics/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://poesia.pics/en" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://poesia.pics/" />
+  </url>
+  <url>
+    <loc>https://poesia.pics/acerca</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://poesia.pics/acerca" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://poesia.pics/en/about" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://poesia.pics/acerca" />
+  </url>
+  <url>
+    <loc>https://poesia.pics/en/about</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://poesia.pics/acerca" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://poesia.pics/en/about" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://poesia.pics/acerca" />
+  </url>
+  <url>
+    <loc>https://poesia.pics/privacidad</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://poesia.pics/privacidad" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://poesia.pics/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://poesia.pics/privacidad" />
+  </url>
+  <url>
+    <loc>https://poesia.pics/en/privacy</loc>
+    <xhtml:link rel="alternate" hreflang="es" href="https://poesia.pics/privacidad" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://poesia.pics/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://poesia.pics/privacidad" />
+  </url>
+</urlset>

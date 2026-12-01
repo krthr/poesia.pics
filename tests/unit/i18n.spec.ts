@@ -49,8 +49,16 @@ test.group('Locale', () => {
     .with([
       { code: 'en' as LocaleCode, url: '/', expected: '/en' },
       { code: 'es' as LocaleCode, url: '/en', expected: '/' },
+      { code: 'es' as LocaleCode, url: '/en/', expected: '/' },
       { code: 'en' as LocaleCode, url: '/p/k3v9', expected: '/en/p/k3v9' },
+      { code: 'en' as LocaleCode, url: '/p/k3v9/', expected: '/en/p/k3v9' },
       { code: 'es' as LocaleCode, url: '/en/p/k3v9', expected: '/p/k3v9' },
+      { code: 'es' as LocaleCode, url: '/en/p/k3v9/', expected: '/p/k3v9' },
+      {
+        code: 'en' as LocaleCode,
+        url: '/p/k3v9/?ref=share#top',
+        expected: '/en/p/k3v9?ref=share#top',
+      },
       { code: 'en' as LocaleCode, url: '/acerca', expected: '/en/about' },
       { code: 'es' as LocaleCode, url: '/en/about', expected: '/acerca' },
       { code: 'es' as LocaleCode, url: '/acerca', expected: '/acerca' },
@@ -68,10 +76,21 @@ test.group('Locale', () => {
       assert.equal(new Locale(code).localize(url), expected)
     })
 
-  test('builds canonical URL {expected} from {url} for {code}')
+  test('builds canonical URL {expected} for {url} in locale {code}')
     .with([
       { code: 'es' as LocaleCode, url: '/', expected: 'https://poesia.pics/' },
+      { code: 'es' as LocaleCode, url: '///', expected: 'https://poesia.pics/' },
       { code: 'en' as LocaleCode, url: '/', expected: 'https://poesia.pics/en' },
+      { code: 'en' as LocaleCode, url: '/en', expected: 'https://poesia.pics/en' },
+      { code: 'en' as LocaleCode, url: '/en/', expected: 'https://poesia.pics/en' },
+      { code: 'es' as LocaleCode, url: '/en/', expected: 'https://poesia.pics/' },
+      { code: 'es' as LocaleCode, url: '/p/k3v9/', expected: 'https://poesia.pics/p/k3v9' },
+      { code: 'en' as LocaleCode, url: '/en/p/k3v9/', expected: 'https://poesia.pics/en/p/k3v9' },
+      {
+        code: 'en' as LocaleCode,
+        url: '/en/p/k3v9/?utm_source=test#poem',
+        expected: 'https://poesia.pics/en/p/k3v9',
+      },
       { code: 'es' as LocaleCode, url: '/acerca', expected: 'https://poesia.pics/acerca' },
       { code: 'en' as LocaleCode, url: '/acerca', expected: 'https://poesia.pics/en/about' },
       {

@@ -30,6 +30,7 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
         :grain="NEUTRAL_SHADER.grain"
         :speed="NEUTRAL_SHADER.speed"
         :texture-mode="NEUTRAL_SHADER.textureMode"
+        :animate="false"
       />
 
       <header class="editorial-field-top">

@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import sharp from 'sharp'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
@@ -242,9 +243,7 @@ test.group('Poem page browser display', (group) => {
     await page.assertVisible(page.getByRole('heading', { name: 'Luz en la ventana', exact: true }))
     await page.assertVisible(page.getByText('Primera estrofa en el cristal.', { exact: true }))
     await page.assertVisible(page.getByText('Segunda estrofa junto al mar.', { exact: true }))
-    await page.assertVisible(
-      page.getByRole('img', { name: 'Luz en la ventana', exact: true }).first()
-    )
+    await page.assertVisible(page.getByRole('img', { name: 'Luz en la ventana', exact: true }))
     await page.assertVisible(
       page.getByText('Mañana a las 18:42, junto con la foto. No se puede reescribir.', {
         exact: true,
@@ -294,5 +293,74 @@ test.group('Poem page browser display', (group) => {
     await page.assertVisible(
       page.getByRole('heading', { name: 'Sin paleta guardada', exact: true })
     )
+  })
+
+  test('exports a PNG with a painted mood field when saving a poem image under reduced motion', async ({
+    visit,
+    route,
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupActivePoem({
+      slug: 'savepng123',
+      title: 'Campo en calma',
+    })
+
+    const page = await visit(route('poem.show', { id: poem.slug }))
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.reload()
+
+    await page.assertVisible(page.getByRole('heading', { name: 'Campo en calma', exact: true }))
+
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: 'Guardar imagen', exact: true }).click(),
+    ])
+
+    assert.equal(download.suggestedFilename(), `poesia-${poem.slug}.png`)
+    const filePath = await download.path()
+    assert.isString(filePath)
+
+    const metadata = await sharp(filePath!).metadata()
+    assert.equal(metadata.format, 'png')
+    assert.equal(metadata.width, 1440)
+    assert.equal(metadata.height, 900)
+
+    const pixel = await sharp(filePath!)
+      .extract({ left: 24, top: 200, width: 1, height: 1 })
+      .raw()
+      .toBuffer()
+    const channelSum = pixel[0] + pixel[1] + pixel[2]
+    assert.isAbove(channelSum, 0)
+    assert.isBelow(channelSum, 255 * 3)
+  })
+
+  test('navigates back to the localized home page via the new-photo anchor link', async ({
+    visit,
+    route,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupActivePoem({
+      slug: 'navhome001',
+      locale: 'es',
+      title: 'Brisa de otoño',
+    })
+
+    const page = await visit(route('poem.show', { id: poem.slug }))
+    await page.getByRole('link', { name: 'Un poema para otra foto', exact: true }).click()
+
+    const homeHeading = page.getByRole('heading', {
+      level: 1,
+      name: 'Convierte una foto en un poema',
+      exact: true,
+    })
+    await homeHeading.waitFor()
+    await page.assertPath(route('home'))
+    await page.assertTitle('Convierte una foto en un poema gratis | poesia.pics')
+    await page.assertVisible(homeHeading)
   })
 })

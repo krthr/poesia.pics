@@ -38,7 +38,8 @@ export class Locale {
   pathTo(target: LocaleTarget): string {
     const basePath =
       typeof target === 'string' ? target : `/p/${encodeURIComponent(target.params.id)}`
-    const normalized = basePath.startsWith('/') ? basePath : `/${basePath}`
+    const withLeadingSlash = basePath.startsWith('/') ? basePath : `/${basePath}`
+    const normalized = withLeadingSlash.replace(/\/+$/, '') || '/'
     const translated = Locale.translateSlug(normalized, this.code)
 
     if (this.code === DEFAULT_LOCALE) {
@@ -60,10 +61,9 @@ export class Locale {
   }
 
   private static translateSlug(path: string, targetLocale: LocaleCode): string {
-    const cleanPath = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path
-    const match = LOCALIZED_SLUGS.find((pair) => pair.es === cleanPath || pair.en === cleanPath)
+    const match = LOCALIZED_SLUGS.find((pair) => pair.es === path || pair.en === path)
     if (!match) {
-      return cleanPath
+      return path
     }
     return match[targetLocale]
   }
@@ -72,13 +72,14 @@ export class Locale {
     const match = url.match(/^([^?#]*)(.*)$/)
     const rawPath = match?.[1] || '/'
     const suffix = match?.[2] || ''
+    const trimmedPath = rawPath.replace(/\/+$/, '') || '/'
 
-    if (rawPath === '/en' || rawPath === '/en/') {
+    if (trimmedPath === '/en') {
       return { path: '/', suffix }
     }
-    if (rawPath.startsWith('/en/')) {
-      return { path: rawPath.slice(3), suffix }
+    if (trimmedPath.startsWith('/en/')) {
+      return { path: trimmedPath.slice(3), suffix }
     }
-    return { path: rawPath, suffix }
+    return { path: trimmedPath, suffix }
   }
 }
