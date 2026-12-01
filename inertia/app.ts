@@ -1,3 +1,4 @@
+import './css/fonts.css'
 import './css/app.css'
 import { client } from '~/client'
 import { createInertiaApp } from '@inertiajs/vue3'

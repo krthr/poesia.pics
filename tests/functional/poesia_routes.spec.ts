@@ -1,3 +1,6 @@
+import { access, mkdir, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import app from '@adonisjs/core/services/app'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
@@ -76,4 +79,79 @@ test.group('Poesia SSR routes', (group) => {
       const res = await fetch(`${baseUrl}${path}`)
       assert.equal(res.status, 404)
     })
+
+  test('GET / server-renders without external Google Fonts stylesheet or preconnect links', async ({
+    assert,
+  }) => {
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/`)
+
+    assert.equal(res.status, 200)
+    const html = await res.text()
+    assert.notInclude(html, 'fonts.googleapis.com')
+    assert.notInclude(html, 'fonts.gstatic.com')
+  })
+
+  test('GET /p/:id server-renders a single prioritized hero image with explicit dimensions', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupActivePoem({
+      slug: 'heroimg123',
+      title: 'Luz sobre piedra',
+    })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}`)
+
+    assert.equal(res.status, 200)
+    const html = await res.text()
+    const imgTags = html.match(/<img\b[^>]*>/g) ?? []
+    assert.lengthOf(imgTags, 1)
+    assert.include(imgTags[0], 'fetchpriority="high"')
+    assert.include(imgTags[0], 'decoding="async"')
+    assert.include(imgTags[0], `width="${poem.photoWidth}"`)
+    assert.include(imgTags[0], `height="${poem.photoHeight}"`)
+  })
+})
+
+test.group('Static asset caching', () => {
+  test('GET {$self} serves non-fingerprinted static files with a short Cache-Control lifetime')
+    .with(['/robots.txt', '/favicon.ico'])
+    .run(async ({ assert }, path) => {
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 200)
+      assert.equal(res.headers.get('cache-control'), 'public, max-age=3600')
+    })
+
+  test('GET /assets/* serves fingerprinted bundles with long-lived immutable Cache-Control', async ({
+    assert,
+    cleanup,
+  }) => {
+    const assetsDir = app.publicPath('assets')
+    const assetsDirExisted = await access(assetsDir)
+      .then(() => true)
+      .catch(() => false)
+    const probeFileName = '__cache-header-probe.txt'
+    const probePath = join(assetsDir, probeFileName)
+
+    await mkdir(assetsDir, { recursive: true })
+    await writeFile(probePath, 'ok')
+    cleanup(async () => {
+      await rm(probePath, { force: true })
+      if (!assetsDirExisted) {
+        await rm(assetsDir, { recursive: true, force: true })
+      }
+    })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/assets/${probeFileName}`)
+
+    assert.equal(res.status, 200)
+    assert.equal(res.headers.get('cache-control'), 'public, max-age=31536000, immutable')
+  })
 })

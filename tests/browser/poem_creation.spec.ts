@@ -242,9 +242,7 @@ test.group('Poem page browser display', (group) => {
     await page.assertVisible(page.getByRole('heading', { name: 'Luz en la ventana', exact: true }))
     await page.assertVisible(page.getByText('Primera estrofa en el cristal.', { exact: true }))
     await page.assertVisible(page.getByText('Segunda estrofa junto al mar.', { exact: true }))
-    await page.assertVisible(
-      page.getByRole('img', { name: 'Luz en la ventana', exact: true }).first()
-    )
+    await page.assertVisible(page.getByRole('img', { name: 'Luz en la ventana', exact: true }))
     await page.assertVisible(
       page.getByText('Mañana a las 18:42, junto con la foto. No se puede reescribir.', {
         exact: true,

@@ -242,6 +242,7 @@ function writePoem() {
         :grain="fieldShader.grain"
         :speed="fieldShader.speed"
         :texture-mode="fieldShader.textureMode"
+        :animate="hasPhotoPalette"
       />
 
       <header class="field-top">

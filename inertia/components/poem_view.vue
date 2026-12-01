@@ -479,36 +479,11 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
-      <!-- Desktop Photo Print -->
-      <div
-        v-if="photoUrl"
-        class="poem-photo-print desktop-only"
-        :class="{ 'has-ratio': Boolean(photoRatioStyle) }"
-        :style="photoRatioStyle"
-      >
-        <img
-          :src="photoUrl"
-          :width="photoWidth"
-          :height="photoHeight"
-          :crossorigin="
-            photoUrl.startsWith('blob:') || photoUrl.startsWith('data:') ? undefined : 'anonymous'
-          "
-          :alt="poem.title"
-          class="poem-photo"
-        />
-      </div>
-
-      <!-- Desktop Meta -->
-      <div class="poem-meta desktop-only">
-        <p class="meta-mood">{{ activeMoodLabel }}</p>
-        <p class="meta-date">{{ formattedDates.desktopWritten }}</p>
-      </div>
-
-      <!-- Mobile Photo + Meta Row -->
-      <div class="mobile-photo-row mobile-only">
+      <!-- Photo Print + Meta (direct column items on desktop via display: contents; row on mobile) -->
+      <div class="poem-field-body">
         <div
           v-if="photoUrl"
-          class="mobile-photo-print"
+          class="poem-photo-print"
           :class="{ 'has-ratio': Boolean(photoRatioStyle) }"
           :style="photoRatioStyle"
         >
@@ -520,12 +495,16 @@ onBeforeUnmount(() => {
               photoUrl.startsWith('blob:') || photoUrl.startsWith('data:') ? undefined : 'anonymous'
             "
             :alt="poem.title"
-            class="mobile-poem-photo"
+            fetchpriority="high"
+            decoding="async"
+            class="poem-photo"
           />
         </div>
-        <div class="mobile-poem-meta">
+
+        <div class="poem-meta">
           <p class="meta-mood">{{ activeMoodLabel }}</p>
-          <p class="meta-date">{{ formattedDates.mobileWritten }}</p>
+          <p class="meta-date desktop-only">{{ formattedDates.desktopWritten }}</p>
+          <p class="meta-date mobile-only">{{ formattedDates.mobileWritten }}</p>
         </div>
       </div>
     </aside>
@@ -576,6 +555,7 @@ onBeforeUnmount(() => {
                 :seed="activePalette.seed"
                 :grain="activeMood.textureGrain"
                 :speed="activeMood.textureSpeed"
+                :animate="false"
               />
             </div>
           </div>
@@ -659,9 +639,14 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-.poem-field > *:not(.mood-field-canvas-wrap) {
+.poem-field > *:not(.mood-field-canvas-wrap),
+.poem-field-body > * {
   position: relative;
   z-index: 1;
+}
+
+.poem-field-body {
+  display: contents;
 }
 
 .poem-field.is-light-ink {
@@ -1002,10 +987,6 @@ onBeforeUnmount(() => {
     display: inline-flex !important;
   }
 
-  .mobile-photo-row.mobile-only {
-    display: flex !important;
-  }
-
   .poem-page {
     flex-direction: column;
     min-height: 100dvh;
@@ -1039,45 +1020,42 @@ onBeforeUnmount(() => {
     color: inherit;
   }
 
-  .mobile-photo-row {
+  .poem-field-body {
+    display: flex;
     width: 100%;
     align-items: flex-end;
     gap: 16px;
   }
 
-  .mobile-photo-print {
+  .poem-photo-print {
+    width: auto;
+    max-width: none;
     background: #ffffff;
     padding: 6px;
     box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
     flex-shrink: 0;
   }
 
-  .mobile-photo-print.has-ratio {
+  .poem-photo-print.has-ratio {
     width: min(144px, calc(125px * var(--photo-ratio) + 12px));
   }
 
-  .mobile-poem-photo {
-    display: block;
-    width: auto;
-    height: auto;
+  .poem-photo {
     max-width: 132px;
     max-height: 125px;
-    background: #f2f2f2;
   }
 
-  .mobile-photo-print.has-ratio .mobile-poem-photo {
-    width: 100%;
-    aspect-ratio: var(--photo-ratio);
-    height: auto;
+  .poem-photo-print.has-ratio .poem-photo {
     max-width: none;
     max-height: none;
-    object-fit: cover;
   }
 
-  .mobile-poem-meta {
-    display: flex;
-    flex-direction: column;
+  .poem-meta {
     gap: 2px;
+  }
+
+  .meta-date.mobile-only {
+    display: block !important;
   }
 
   .meta-mood {

@@ -53,6 +53,7 @@ const pageTitle = computed(() => `${props.status} — poesia.pics`)
         :grain="NEUTRAL_SHADER.grain"
         :speed="NEUTRAL_SHADER.speed"
         :texture-mode="NEUTRAL_SHADER.textureMode"
+        :animate="false"
       />
 
       <header class="error-field-top">
