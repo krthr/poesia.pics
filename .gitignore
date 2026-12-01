@@ -26,3 +26,7 @@ yarn-error.log
 
 # Platform specific
 .DS_Store
+.claude/skills/flow-*
+.claude/agents/flow-*
+.agents/skills/flow-*
+.codex/agents/flow-*
