@@ -36,12 +36,11 @@ const statusKey = computed(() => {
 
 const heading = computed(() => props.title || t(`error.statuses.${statusKey.value}.title`))
 const body = computed(() => props.description || t(`error.statuses.${statusKey.value}.description`))
-const pageTitle = computed(() => `${props.status} — poesia.pics`)
 </script>
 
 <template>
   <PoesiaHead
-    :title="pageTitle"
+    :title="String(status)"
     :description="body"
     robots="noindex"
     :include-canonical="false"

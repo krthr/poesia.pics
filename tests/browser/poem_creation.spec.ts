@@ -295,4 +295,31 @@ test.group('Poem page browser display', (group) => {
       page.getByRole('heading', { name: 'Sin paleta guardada', exact: true })
     )
   })
+
+  test('navigates back to the localized home page via the new-photo anchor link', async ({
+    visit,
+    route,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupActivePoem({
+      slug: 'navhome001',
+      locale: 'es',
+      title: 'Brisa de otoño',
+    })
+
+    const page = await visit(route('poem.show', { id: poem.slug }))
+    await page.getByRole('link', { name: 'Un poema para otra foto', exact: true }).click()
+
+    const homeHeading = page.getByRole('heading', {
+      level: 1,
+      name: 'Convierte una foto en un poema',
+      exact: true,
+    })
+    await homeHeading.waitFor()
+    await page.assertPath(route('home'))
+    await page.assertTitle('Convierte una foto en un poema gratis | poesia.pics')
+    await page.assertVisible(homeHeading)
+  })
 })

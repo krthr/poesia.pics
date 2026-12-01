@@ -3,18 +3,34 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
 import { setupActivePoem, setupExpiredPoem } from '#tests/helpers/poem_fakes'
 import type { LocaleCode } from '#types/locale'
+import type { MoodId } from '#types/moods'
+
+const ES_HOME_TITLE = 'Convierte una foto en un poema gratis | poesia.pics'
+const EN_HOME_TITLE = 'Turn a Photo into a Poem — Free, No Account | poesia.pics'
+const ES_HOME_DESCRIPTION =
+  'Convierte una foto en un poema único, gratis y sin cuenta. Elige una imagen y su tono para recibir un poema que dura 24 horas. Empieza con una foto.'
+const EN_HOME_DESCRIPTION =
+  'Turn a photo into a unique poem for free, with no account needed. Drop an image, choose how it should feel, and get a poem that lasts 24 hours. Start now.'
 
 test.group('Poesia SSR routes', (group) => {
   group.each.setup(() => testUtils.db().truncate())
 
-  test('GET {path} server-renders HTML with lang="{locale}", title, and canonical URL')
+  test(
+    'GET {path} server-renders HTML with lang="{locale}", title, meta description, and social tags'
+  )
     .with([
       {
         path: '/',
         locale: 'es' as LocaleCode,
         seedSlug: undefined,
         seedTitle: undefined,
-        expectedTitle: '<title data-inertia="">poesia.pics</title>',
+        seedMood: undefined as MoodId | undefined,
+        expectedTitle: ES_HOME_TITLE,
+        expectedDescription: ES_HOME_DESCRIPTION,
+        expectedOgType: 'website',
+        expectedOgLocale: 'es_ES',
+        expectedOgLocaleAlternate: 'en_US',
+        expectedOgImage: 'https://poesia.pics/og-es.png',
         expectedCanonical: 'https://poesia.pics/',
       },
       {
@@ -22,7 +38,13 @@ test.group('Poesia SSR routes', (group) => {
         locale: 'en' as LocaleCode,
         seedSlug: undefined,
         seedTitle: undefined,
-        expectedTitle: '<title data-inertia="">poesia.pics</title>',
+        seedMood: undefined as MoodId | undefined,
+        expectedTitle: EN_HOME_TITLE,
+        expectedDescription: EN_HOME_DESCRIPTION,
+        expectedOgType: 'website',
+        expectedOgLocale: 'en_US',
+        expectedOgLocaleAlternate: 'es_ES',
+        expectedOgImage: 'https://poesia.pics/og-en.png',
         expectedCanonical: 'https://poesia.pics/en',
       },
       {
@@ -30,7 +52,14 @@ test.group('Poesia SSR routes', (group) => {
         locale: 'es' as LocaleCode,
         seedSlug: 'abc123',
         seedTitle: 'Lo que guardó el agua',
-        expectedTitle: 'Lo que guardó el agua — poesia.pics</title>',
+        seedMood: 'nostalgic' as MoodId,
+        expectedTitle: 'Lo que guardó el agua — poesia.pics',
+        expectedDescription:
+          '«Lo que guardó el agua» — un poema en tono nostálgico escrito para una fotografía en poesia.pics. Desaparece después de 24 horas.',
+        expectedOgType: 'article',
+        expectedOgLocale: 'es_ES',
+        expectedOgLocaleAlternate: 'en_US',
+        expectedOgImage: 'https://poesia.pics/og-es.png',
         expectedCanonical: 'https://poesia.pics/p/abc123',
       },
       {
@@ -38,20 +67,55 @@ test.group('Poesia SSR routes', (group) => {
         locale: 'en' as LocaleCode,
         seedSlug: 'abc123',
         seedTitle: 'What the water kept',
-        expectedTitle: 'What the water kept — poesia.pics</title>',
+        seedMood: 'nostalgic' as MoodId,
+        expectedTitle: 'What the water kept — poesia.pics',
+        expectedDescription:
+          '“What the water kept” — a nostalgic poem written for a photograph on poesia.pics. It disappears after 24 hours.',
+        expectedOgType: 'article',
+        expectedOgLocale: 'en_US',
+        expectedOgLocaleAlternate: 'es_ES',
+        expectedOgImage: 'https://poesia.pics/og-en.png',
         expectedCanonical: 'https://poesia.pics/en/p/abc123',
+      },
+      {
+        path: '/en/p/erotic1',
+        locale: 'en' as LocaleCode,
+        seedSlug: 'erotic1',
+        seedTitle: 'Salt on the glass',
+        seedMood: 'erotic' as MoodId,
+        expectedTitle: 'Salt on the glass — poesia.pics',
+        expectedDescription:
+          '“Salt on the glass” — an erotic poem written for a photograph on poesia.pics. It disappears after 24 hours.',
+        expectedOgType: 'article',
+        expectedOgLocale: 'en_US',
+        expectedOgLocaleAlternate: 'es_ES',
+        expectedOgImage: 'https://poesia.pics/og-en.png',
+        expectedCanonical: 'https://poesia.pics/en/p/erotic1',
       },
     ])
     .run(
       async (
         { assert },
-        { path, locale, seedSlug, seedTitle, expectedTitle, expectedCanonical }
+        {
+          path,
+          locale,
+          seedSlug,
+          seedTitle,
+          seedMood,
+          expectedTitle,
+          expectedDescription,
+          expectedOgType,
+          expectedOgLocale,
+          expectedOgLocaleAlternate,
+          expectedOgImage,
+          expectedCanonical,
+        }
       ) => {
         using fakeDisk = drive.fake('fs')
         void fakeDisk
 
         if (seedSlug) {
-          await setupActivePoem({ slug: seedSlug, locale, title: seedTitle })
+          await setupActivePoem({ slug: seedSlug, locale, title: seedTitle, mood: seedMood })
         }
 
         const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
@@ -61,13 +125,159 @@ test.group('Poesia SSR routes', (group) => {
         const html = await res.text()
         assert.include(html, `lang="${locale}"`)
         assert.include(html, 'data-server-rendered="true"')
-        assert.include(html, expectedTitle)
-        assert.include(html, `href="${expectedCanonical}"`)
+        assert.include(html, `<title data-inertia="">${expectedTitle}</title>`)
         assert.equal((html.match(/<title\b/g) ?? []).length, 1)
+        assert.include(html, `name="description" content="${expectedDescription}"`)
+        assert.include(html, `rel="canonical" href="${expectedCanonical}"`)
+
+        // Open Graph tags
+        assert.include(html, `property="og:title" content="${expectedTitle}"`)
+        assert.include(html, `property="og:description" content="${expectedDescription}"`)
+        assert.include(html, `property="og:type" content="${expectedOgType}"`)
+        assert.include(html, `property="og:url" content="${expectedCanonical}"`)
+        assert.include(html, `property="og:image" content="${expectedOgImage}"`)
+        assert.include(html, 'property="og:image:width" content="1200"')
+        assert.include(html, 'property="og:image:height" content="630"')
+        assert.include(html, `property="og:locale" content="${expectedOgLocale}"`)
+        assert.include(
+          html,
+          `property="og:locale:alternate" content="${expectedOgLocaleAlternate}"`
+        )
+        assert.include(html, 'property="og:site_name" content="poesia.pics"')
+
+        // Twitter / X Card tags
+        assert.include(html, 'name="twitter:card" content="summary_large_image"')
+        assert.include(html, `name="twitter:title" content="${expectedTitle}"`)
+        assert.include(html, `name="twitter:description" content="${expectedDescription}"`)
+        assert.include(html, `name="twitter:image" content="${expectedOgImage}"`)
+
         // Unmounted <Teleport> placeholders break Vue SSR hydration when Inertia does not inject teleports
         assert.notInclude(html, '<!--teleport start-->')
       }
     )
+
+  test('GET {path} server-renders valid WebSite and WebApplication JSON-LD for "{locale}"')
+    .with([
+      {
+        path: '/',
+        locale: 'es' as LocaleCode,
+        expectedUrl: 'https://poesia.pics/',
+        expectedAppName: 'poesia.pics — Convierte una foto en un poema',
+        expectedDescription: ES_HOME_DESCRIPTION,
+      },
+      {
+        path: '/en',
+        locale: 'en' as LocaleCode,
+        expectedUrl: 'https://poesia.pics/en',
+        expectedAppName: 'poesia.pics — Turn a photo into a poem',
+        expectedDescription: EN_HOME_DESCRIPTION,
+      },
+    ])
+    .run(
+      async ({ assert }, { path, locale, expectedUrl, expectedAppName, expectedDescription }) => {
+        const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+        const res = await fetch(`${baseUrl}${path}`)
+
+        assert.equal(res.status, 200)
+        const html = await res.text()
+        const match = html.match(
+          /<script[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/
+        )
+        assert.isNotNull(match)
+
+        const parsed = JSON.parse(match![1].trim())
+        assert.equal(parsed['@context'], 'https://schema.org')
+        assert.isArray(parsed['@graph'])
+
+        const website = parsed['@graph'].find((node: any) => node['@type'] === 'WebSite')
+        const webApp = parsed['@graph'].find((node: any) => node['@type'] === 'WebApplication')
+
+        assert.isDefined(website)
+        assert.equal(website.name, 'poesia.pics')
+        assert.equal(website.url, expectedUrl)
+        assert.equal(website.inLanguage, locale)
+        assert.equal(website.description, expectedDescription)
+
+        assert.isDefined(webApp)
+        assert.equal(webApp.name, expectedAppName)
+        assert.equal(webApp.url, expectedUrl)
+        assert.equal(webApp.inLanguage, locale)
+        assert.equal(webApp.description, expectedDescription)
+        assert.equal(webApp.applicationCategory, 'EntertainmentApplication')
+        assert.isTrue(webApp.isAccessibleForFree)
+        assert.equal(webApp.offers['@type'], 'Offer')
+        assert.equal(webApp.offers.price, 0)
+      }
+    )
+
+  test('GET {path} renders a single keyword-aligned h1 and h2 mood heading')
+    .with([
+      {
+        path: '/',
+        expectedH1: 'Convierte una foto en un poema',
+        expectedH2: 'Luego, ¿cómo debería sentirse?',
+      },
+      {
+        path: '/en',
+        expectedH1: 'Turn a photo into a poem',
+        expectedH2: 'Then, how should it feel?',
+      },
+    ])
+    .run(async ({ assert }, { path, expectedH1, expectedH2 }) => {
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 200)
+      const html = await res.text()
+      assert.equal((html.match(/<h1\b/g) ?? []).length, 1)
+      const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/)
+      assert.isNotNull(h1Match)
+      assert.equal(h1Match![1].trim(), expectedH1)
+
+      const h2Match = html.match(/<h2[^>]*id="mood-heading"[^>]*>([\s\S]*?)<\/h2>/)
+      assert.isNotNull(h2Match)
+      assert.equal(h2Match![1].trim(), expectedH2)
+    })
+
+  test('GET {path} renders standard anchor links for navigating back to create a new photo')
+    .with([
+      { path: '/p/anchor01', locale: 'es' as LocaleCode, expectedHref: '/' },
+      { path: '/en/p/anchor01', locale: 'en' as LocaleCode, expectedHref: '/en' },
+    ])
+    .run(async ({ assert }, { path, locale, expectedHref }) => {
+      using fakeDisk = drive.fake('fs')
+      void fakeDisk
+
+      await setupActivePoem({ slug: 'anchor01', locale, title: 'Tarde en el puerto' })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 200)
+      const html = await res.text()
+      const anchorTags = html.match(/<a\b[^>]*>/g) ?? []
+      assert.isTrue(
+        anchorTags.some(
+          (tag) => tag.includes('class="new-photo-link"') && tag.includes(`href="${expectedHref}"`)
+        )
+      )
+      assert.isTrue(
+        anchorTags.some(
+          (tag) =>
+            tag.includes('class="mobile-new-photo"') && tag.includes(`href="${expectedHref}"`)
+        )
+      )
+    })
+
+  test('GET {$self} serves the static OG preview image')
+    .with(['/og-es.png', '/og-en.png'])
+    .run(async ({ assert }, path) => {
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 200)
+      assert.include(res.headers.get('content-type') ?? '', 'image/png')
+    })
 
   test('GET {path} emits a self-referencing canonical link')
     .with([
@@ -218,7 +428,8 @@ test.group('Poesia SSR routes', (group) => {
         path: '/p/expiredseo1',
         slug: 'expiredseo1',
         locale: 'es' as LocaleCode,
-        homepageDescription: 'Una foto, un poema. Dura 24 horas.',
+        expectedTitle: '410 — poesia.pics',
+        homepageDescription: ES_HOME_DESCRIPTION,
         expectedErrorDescription:
           'Cada foto y su poema se borran después de 24 horas y no se pueden recuperar.',
       },
@@ -226,13 +437,17 @@ test.group('Poesia SSR routes', (group) => {
         path: '/en/p/expiredseo2',
         slug: 'expiredseo2',
         locale: 'en' as LocaleCode,
-        homepageDescription: 'One photo, one poem. It lasts 24 hours.',
+        expectedTitle: '410 — poesia.pics',
+        homepageDescription: EN_HOME_DESCRIPTION,
         expectedErrorDescription:
           'Every photo and its poem are deleted after 24 hours and can’t be recovered.',
       },
     ])
     .run(
-      async ({ assert }, { path, slug, locale, homepageDescription, expectedErrorDescription }) => {
+      async (
+        { assert },
+        { path, slug, locale, expectedTitle, homepageDescription, expectedErrorDescription }
+      ) => {
         await setupExpiredPoem({ slug, locale })
 
         const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
@@ -241,11 +456,10 @@ test.group('Poesia SSR routes', (group) => {
         assert.equal(res.status, 410)
         const html = await res.text()
         const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
+        assert.include(head, `<title data-inertia="">${expectedTitle}</title>`)
         assert.notInclude(head, homepageDescription)
-        assert.match(
-          head,
-          new RegExp(`<meta[^>]*name="description"[^>]*content="${expectedErrorDescription}"`)
-        )
+        assert.include(head, `name="description" content="${expectedErrorDescription}"`)
+        assert.include(head, `property="og:description" content="${expectedErrorDescription}"`)
       }
     )
 
