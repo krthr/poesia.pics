@@ -214,13 +214,18 @@ test.group('PoemGenerationService', () => {
   test('throws PoemGenerationFailedException without fallback on non-refusal primary errors', async ({
     assert,
   }) => {
-    let attempts = 0
-    // Replace OpenRouter model invocation with a stub simulating an upstream network timeout
+    // Replace OpenRouter model invocation with a stub that times out on primary and would succeed on fallback
     const service = new PoemGenerationService({
       primaryModel: 'mistralai/mistral-large-2512',
-      runModel: async () => {
-        attempts++
-        throw new Error('Upstream gateway timeout')
+      runModel: async (request) => {
+        if (request.modelId === 'mistralai/mistral-large-2512') {
+          throw new Error('Upstream gateway timeout')
+        }
+        return {
+          title: 'Unexpected fallback poem',
+          stanzas: ['Should not be returned when primary fails with a non-refusal error'],
+          modelId: request.modelId,
+        }
       },
     })
 
@@ -234,7 +239,6 @@ test.group('PoemGenerationService', () => {
         }),
       PoemGenerationFailedException
     )
-    assert.equal(attempts, 1)
   })
 
   test('wraps unexpected fallback errors in PoemGenerationFailedException', async ({ assert }) => {

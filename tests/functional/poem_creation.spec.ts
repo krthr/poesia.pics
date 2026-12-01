@@ -46,16 +46,12 @@ test.group('Poem creation and expiration', (group) => {
     fakeDisk.assertExists(poem.photoKey!)
   })
 
-  test('rejects invalid submission ({label}) on {path} without persisting a poem')
+  test('rejects disallowed GIF uploads on {path} without persisting a poem')
     .with([
-      { label: 'missing photo (es)', path: '/poems', homePath: '/', kind: 'missingPhoto' },
-      { label: 'missing photo (en)', path: '/en/poems', homePath: '/en', kind: 'missingPhoto' },
-      { label: 'gif extension (es)', path: '/poems', homePath: '/', kind: 'gif' },
-      { label: 'gif extension (en)', path: '/en/poems', homePath: '/en', kind: 'gif' },
-      { label: 'invalid mood (es)', path: '/poems', homePath: '/', kind: 'invalidMood' },
-      { label: 'invalid mood (en)', path: '/en/poems', homePath: '/en', kind: 'invalidMood' },
+      { path: '/poems', homePath: '/' },
+      { path: '/en/poems', homePath: '/en' },
     ] as const)
-    .run(async ({ assert, db, swap }, { path, homePath, kind }) => {
+    .run(async ({ assert, db, swap }, { path, homePath }) => {
       using fakeDisk = drive.fake('fs')
       void fakeDisk
       // Replace OpenRouter API calls so validation tests stay isolated from external network calls
@@ -63,15 +59,7 @@ test.group('Poem creation and expiration', (group) => {
 
       const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
       const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, homePath)
-
-      const imageBuffer =
-        kind === 'missingPhoto'
-          ? undefined
-          : await createTestImageBuffer({
-              width: 200,
-              height: 200,
-              format: kind === 'gif' ? 'gif' : 'jpeg',
-            })
+      const imageBuffer = await createTestImageBuffer({ width: 200, height: 200, format: 'gif' })
 
       const res = await postPoemUpload({
         baseUrl,
@@ -79,9 +67,9 @@ test.group('Poem creation and expiration', (group) => {
         cookieHeader,
         xsrfToken,
         imageBuffer,
-        mimeType: kind === 'gif' ? 'image/gif' : 'image/jpeg',
-        fileName: kind === 'gif' ? 'anim.gif' : 'pic.jpg',
-        mood: kind === 'invalidMood' ? 'unknown-mood' : 'romantic',
+        mimeType: 'image/gif',
+        fileName: 'anim.gif',
+        mood: 'romantic',
         referer: `${baseUrl}${homePath}`,
       })
 

@@ -3,7 +3,11 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
 import ExpirePoemsJob from '#jobs/expire_poems_job'
 import Poem from '#models/poem'
-import { setupActivePoem, setupPendingExpirationPoem } from '#tests/helpers/poem_fakes'
+import {
+  setupActivePoem,
+  setupPendingExpirationPoem,
+  setupPendingExpirationPoemWithUnremovablePhoto,
+} from '#tests/helpers/poem_fakes'
 
 test.group('ExpirePoemsJob', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -83,5 +87,30 @@ test.group('ExpirePoemsJob', (group) => {
       assert.isNull(poem.photoKey)
       fakeDisk.assertMissing(photoKeys[index]!)
     }
+  })
+
+  test('finalizes earlier expired poems in a batch when a later Drive deletion fails', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+
+    const first = await setupPendingExpirationPoem({ slug: 'partok1234' })
+    const second = await setupPendingExpirationPoemWithUnremovablePhoto({ slug: 'partfail12' })
+    const firstPhotoKey = first.photoKey!
+
+    await ExpirePoemsJob.dispatch({})
+
+    await first.refresh()
+    await second.refresh()
+
+    fakeDisk.assertMissing(firstPhotoKey)
+    assert.isNotNull(first.expiredAt)
+    assert.isNull(first.title)
+    assert.isNull(first.body)
+    assert.isNull(first.photoKey)
+
+    assert.isNull(second.expiredAt)
+    assert.isNotNull(second.title)
+    assert.isNotNull(second.photoKey)
   })
 })

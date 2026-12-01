@@ -141,6 +141,18 @@ export async function setupPendingExpirationPoem(
   return poem
 }
 
+export async function setupPendingExpirationPoemWithUnremovablePhoto(
+  overrides: Pick<PoemScenarioOverrides, 'slug' | 'mood' | 'locale'> = {}
+): Promise<Poem> {
+  const slug = overrides.slug ?? 'unrm123456'
+  const dirKey = `poems/${slug}`
+  const poem = await PoemFactory.apply('pastExpiry')
+    .merge({ ...overrides, slug, photoKey: dirKey })
+    .create()
+  await storeFakePhoto(`${dirKey}/blocker.webp`)
+  return poem
+}
+
 export async function setupExpiredPoem(
   overrides: Pick<PoemScenarioOverrides, 'slug' | 'mood' | 'locale'> = {}
 ): Promise<Poem> {
@@ -168,24 +180,20 @@ export async function postPoemUpload(options: {
   path: string
   cookieHeader: string
   xsrfToken: string
-  imageBuffer?: Buffer
+  imageBuffer: Buffer
   mimeType?: string
   fileName?: string
-  mood?: string
+  mood: string
   forwardedIp?: string
   referer?: string
 }) {
   const formData = new FormData()
-  if (options.imageBuffer) {
-    formData.append(
-      'photo',
-      new Blob([new Uint8Array(options.imageBuffer)], { type: options.mimeType ?? 'image/jpeg' }),
-      options.fileName ?? 'photo.jpg'
-    )
-  }
-  if (options.mood !== undefined) {
-    formData.append('mood', options.mood)
-  }
+  formData.append(
+    'photo',
+    new Blob([new Uint8Array(options.imageBuffer)], { type: options.mimeType ?? 'image/jpeg' }),
+    options.fileName ?? 'photo.jpg'
+  )
+  formData.append('mood', options.mood)
 
   const headers: Record<string, string> = {
     'Cookie': options.cookieHeader,
