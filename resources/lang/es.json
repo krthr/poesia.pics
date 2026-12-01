@@ -1,4 +1,16 @@
 {
+  "validator": {
+    "shared": {
+      "messages": {
+        "required": "Este campo es obligatorio.",
+        "enum": "El valor seleccionado no es válido.",
+        "file": {
+          "extname": "Elige una imagen JPG, PNG, WebP, AVIF o HEIC.",
+          "size": "Elige una foto de hasta 20 MB."
+        }
+      }
+    }
+  },
   "meta": {
     "description": "Una foto, un poema. Dura 24 horas."
   },

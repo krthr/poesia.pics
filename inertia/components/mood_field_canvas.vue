@@ -198,11 +198,13 @@ function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 1.5)
   const w = Math.max(1, Math.round(rect.width * dpr))
   const h = Math.max(1, Math.round(rect.height * dpr))
-  if (canvas.width !== w || canvas.height !== h) {
-    canvas.width = w
-    canvas.height = h
-    scheduleDraw()
+  if (canvas.width === w && canvas.height === h) {
+    return
   }
+
+  canvas.width = w
+  canvas.height = h
+  scheduleDraw()
 }
 
 function onVisibilityChange() {

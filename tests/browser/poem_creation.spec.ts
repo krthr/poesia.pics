@@ -1,3 +1,4 @@
+import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
@@ -9,6 +10,8 @@ import {
   FakePoemGenerationService,
   fetchCsrfContext,
   postPoemUpload,
+  setupActivePoem,
+  setupActivePoemWithoutPalette,
 } from '#tests/helpers/poem_fakes'
 
 test.group('Poem creation browser flow', (group) => {
@@ -72,6 +75,34 @@ test.group('Poem creation browser flow', (group) => {
         page.getByRole('heading', { name: 'Salt on the glass', exact: true })
       )
       await page.assertVisible(page.getByText('Erotic', { exact: true }).first())
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('renders the localized Vine validation error when uploading a disallowed GIF file', async ({
+    visit,
+    route,
+    swap,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+    // Replace OpenRouter API calls so the test stays isolated from external network calls
+    swap(PoemGenerationService, new FakePoemGenerationService())
+
+    const raw = await createTestImageBuffer({ width: 200, height: 200, format: 'gif' })
+    const file = await createTempFile('animated.gif', raw)
+
+    try {
+      const page = await visit(route('home'))
+
+      await page.getByLabel('Elegir una foto', { exact: true }).setInputFiles(file.path)
+      await page.getByRole('button', { name: 'Escribir el poema', exact: true }).click()
+
+      await page.assertPath(route('home'))
+      await page.assertVisible(
+        page.getByText('Elige una imagen JPG, PNG, WebP, AVIF o HEIC.', { exact: true })
+      )
     } finally {
       await file.cleanup()
     }
@@ -183,5 +214,85 @@ test.group('Poem creation browser flow', (group) => {
     } finally {
       await file.cleanup()
     }
+  })
+})
+
+test.group('Poem page browser display', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
+  test('renders poem stanzas, photo, formatted date, and expiration details on GET /p/:id', async ({
+    visit,
+    route,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const createdAt = DateTime.local().set({ hour: 18, minute: 42, second: 0, millisecond: 0 })
+    const expiresAt = createdAt.plus({ hours: 24 })
+    const poem = await setupActivePoem({
+      slug: 'showdetail',
+      title: 'Luz en la ventana',
+      body: 'Primera estrofa en el cristal.\n\nSegunda estrofa junto al mar.',
+      createdAt,
+      expiresAt,
+    })
+
+    const page = await visit(route('poem.show', { id: poem.slug }))
+
+    await page.assertVisible(page.getByRole('heading', { name: 'Luz en la ventana', exact: true }))
+    await page.assertVisible(page.getByText('Primera estrofa en el cristal.', { exact: true }))
+    await page.assertVisible(page.getByText('Segunda estrofa junto al mar.', { exact: true }))
+    await page.assertVisible(
+      page.getByRole('img', { name: 'Luz en la ventana', exact: true }).first()
+    )
+    await page.assertVisible(
+      page.getByText('Mañana a las 18:42, junto con la foto. No se puede reescribir.', {
+        exact: true,
+      })
+    )
+  })
+
+  test('renders Spanish singular-hour expiration copy when a poem expires at 01:xx', async ({
+    visit,
+    route,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const expiresAt = DateTime.local()
+      .plus({ days: 1 })
+      .set({ hour: 1, minute: 15, second: 0, millisecond: 0 })
+    const poem = await setupActivePoem({
+      slug: 'singular01',
+      title: 'Hora solitaria',
+      expiresAt,
+    })
+
+    const page = await visit(route('poem.show', { id: poem.slug }))
+
+    await page.assertVisible(
+      page.getByText('Mañana a la 01:15, junto con la foto. No se puede reescribir.', {
+        exact: true,
+      })
+    )
+  })
+
+  test('renders a poem whose stored palette columns are null using the default palette', async ({
+    visit,
+    route,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupActivePoemWithoutPalette({
+      slug: 'nopalette1',
+      title: 'Sin paleta guardada',
+    })
+
+    const page = await visit(route('poem.show', { id: poem.slug }))
+
+    await page.assertVisible(
+      page.getByRole('heading', { name: 'Sin paleta guardada', exact: true })
+    )
   })
 })

@@ -1,4 +1,16 @@
 {
+  "validator": {
+    "shared": {
+      "messages": {
+        "required": "This field is required.",
+        "enum": "The selected value is invalid.",
+        "file": {
+          "extname": "Please choose a JPG, PNG, WebP, AVIF or HEIC image.",
+          "size": "Please choose a photo up to 20 MB."
+        }
+      }
+    }
+  },
   "meta": {
     "description": "One photo, one poem. It lasts 24 hours."
   },

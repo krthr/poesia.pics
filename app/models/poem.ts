@@ -40,15 +40,39 @@ export default class Poem extends PoemSchema {
         break
       }
 
-      for (const poem of batch) {
-        if (options.signal?.aborted) {
-          break
-        }
+      const expiredIds: number[] = []
+      try {
+        for (const poem of batch) {
+          if (options.signal?.aborted) {
+            break
+          }
 
-        lastId = poem.id
-        const didExpire = await poem.expire()
-        if (didExpire) {
-          expiredCount++
+          lastId = poem.id
+          if (poem.photoKey) {
+            await drive.use().delete(poem.photoKey)
+          }
+          expiredIds.push(poem.id)
+        }
+      } finally {
+        if (expiredIds.length > 0) {
+          const nowSql = DateTime.now().toSQL({ includeOffset: false })
+          const updated = await Poem.query()
+            .whereIn('id', expiredIds)
+            .whereNull('expired_at')
+            .update({
+              title: null,
+              body: null,
+              photo_key: null,
+              photo_width: null,
+              photo_height: null,
+              palette_color_a: null,
+              palette_color_b: null,
+              palette_color_c: null,
+              palette_seed: null,
+              expired_at: nowSql,
+              updated_at: nowSql,
+            })
+          expiredCount += Number(updated[0] ?? expiredIds.length)
         }
       }
     }

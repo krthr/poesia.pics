@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { router } from '@inertiajs/vue3'
-import { Link } from '@adonisjs/inertia/vue'
+import { Link, useRouter } from '@adonisjs/inertia/vue'
 import type { Data } from '@generated/data'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
@@ -18,7 +17,8 @@ const props = defineProps<{
   poem: Data.Poem
 }>()
 
-const { locale, localePath, t } = useI18n()
+const { locale, homeRoute, localePath, t } = useI18n()
+const router = useRouter()
 const { resetDraft } = usePoemDraft()
 const fieldCanvasRef = ref<{ getCanvas: () => HTMLCanvasElement | null } | null>(null)
 const nowMs = ref<number | null>(null)
@@ -416,7 +416,7 @@ async function saveAsImage() {
 
 function startNewPhoto() {
   resetDraft()
-  router.visit(localePath('/'))
+  router.visit({ route: homeRoute.value })
 }
 
 onMounted(() => {
@@ -469,7 +469,7 @@ onBeforeUnmount(() => {
 
       <!-- Top Bar -->
       <header class="poem-field-top">
-        <Link :href="localePath('/')" class="wordmark">poesia.pics</Link>
+        <Link :route="homeRoute" class="wordmark">poesia.pics</Link>
         <div class="mobile-field-actions mobile-only">
           <LocaleSwitcher tone="field" />
           <button type="button" class="mobile-new-photo" @click="startNewPhoto">

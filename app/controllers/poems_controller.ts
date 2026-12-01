@@ -18,10 +18,6 @@ const POEM_LIFESPAN_HOURS = 24
 const SLUG_LENGTH = 10
 
 export default class PoemsController {
-  home({ inertia }: HttpContext) {
-    return inertia.render('home', {})
-  }
-
   @inject()
   async store(
     { request, response, i18n }: HttpContext,

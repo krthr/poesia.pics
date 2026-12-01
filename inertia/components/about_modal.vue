@@ -16,9 +16,11 @@ const emit = defineEmits<{
 const isMounted = ref(false)
 
 function onKeydown(event: KeyboardEvent) {
-  if (event.key === 'Escape' && props.open) {
-    emit('close')
+  if (!props.open || event.key !== 'Escape') {
+    return
   }
+
+  emit('close')
 }
 
 onMounted(() => {

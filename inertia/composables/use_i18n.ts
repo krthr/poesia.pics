@@ -51,6 +51,7 @@ export function useI18n() {
   }
 
   const locales = computed(() => LOCALES)
+  const homeRoute = computed<'en.home' | 'home'>(() => (locale.value === 'en' ? 'en.home' : 'home'))
 
   function t(key: string, data?: Record<string, string | number>): string {
     const template = translations.value[key]
@@ -81,6 +82,7 @@ export function useI18n() {
   return {
     locale,
     locales,
+    homeRoute,
     t,
     localePath,
     switchLocalePath,
