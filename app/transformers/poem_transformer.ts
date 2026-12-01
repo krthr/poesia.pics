@@ -4,6 +4,7 @@ import { HttpContext } from '@adonisjs/core/http'
 import { BaseTransformer } from '@adonisjs/core/transformers'
 import drive from '@adonisjs/drive/services/main'
 import type Poem from '#models/poem'
+import { MOODS_BY_ID } from '#shared/moods'
 import { PhotoPalette } from '#shared/photo_palette'
 
 const LIFESPAN_MS = 24 * 60 * 60 * 1000
@@ -51,9 +52,18 @@ export default class PoemTransformer extends BaseTransformer<Poem> {
     const minutes = totalMinutes % 60
     const remainingRatio = Math.max(0, Math.min(1, remainingMs / LIFESPAN_MS))
 
+    const title = poem.title ?? ''
+    const moodId = poem.mood in MOODS_BY_ID ? poem.mood : 'nostalgic'
+    const moodLabel = i18n.t(`moods.${moodId}.label`)
+    const metaDescription = i18n.t('poem.metaDescription', {
+      title,
+      mood: moodLabel.toLocaleLowerCase(i18n.locale),
+    })
+
     return {
       ...this.pick(poem, ['slug', 'mood', 'locale', 'photoWidth', 'photoHeight']),
-      title: poem.title ?? '',
+      title,
+      metaDescription,
       stanzas,
       photoUrl,
       palette,

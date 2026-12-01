@@ -39,12 +39,6 @@ const photoRatioStyle = computed(() => {
 const poemPath = computed(() => localePath({ name: 'p-id', params: { id: props.poem.slug } }))
 const poemDisplayUrl = computed(() => `poesia.pics${poemPath.value}`)
 const pageTitle = computed(() => `${props.poem.title} — poesia.pics`)
-const poemDescription = computed(() =>
-  t('poem.metaDescription', {
-    title: props.poem.title,
-    mood: activeMoodLabel.value.toLowerCase(),
-  })
-)
 
 const fieldInkClass = computed(() =>
   activePalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
@@ -450,7 +444,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PoesiaHead :title="pageTitle" :description="poemDescription" og-type="article" />
+  <PoesiaHead :title="pageTitle" :description="poem.metaDescription" og-type="article" />
 
   <div class="poem-page">
     <!-- Left (Desktop) / Top (Mobile) Mood Field -->
