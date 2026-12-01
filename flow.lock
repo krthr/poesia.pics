@@ -1,0 +1,18 @@
+{
+  "agents": [
+    "claude",
+    "codex"
+  ],
+  "stack": "vue",
+  "packages": [
+    "@adonisjs/core",
+    "@adonisjs/drive",
+    "@adonisjs/inertia",
+    "@adonisjs/limiter",
+    "@adonisjs/lucid",
+    "@adonisjs/session",
+    "@vinejs/vine",
+    "edge.js"
+  ],
+  "exclude": []
+}

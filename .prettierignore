@@ -6,3 +6,9 @@ database/schema.ts
 package-lock.json
 pnpm-lock.yaml
 yarn.lock
+.flow/docs/
+.flow/lenses/
+.claude/skills/flow-*
+.claude/agents/flow-*
+.agents/skills/flow-*
+.codex/agents/flow-*
