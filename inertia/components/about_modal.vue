@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 import LucideIcon from '~/components/lucide_icon.vue'
 import { useI18n } from '~/composables/use_i18n'
 
@@ -13,18 +13,23 @@ const emit = defineEmits<{
   close: []
 }>()
 
+const isMounted = ref(false)
+
 function onKeydown(event: KeyboardEvent) {
   if (event.key === 'Escape' && props.open) {
     emit('close')
   }
 }
 
-onMounted(() => window.addEventListener('keydown', onKeydown))
+onMounted(() => {
+  isMounted.value = true
+  window.addEventListener('keydown', onKeydown)
+})
 onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
-  <Teleport to="body">
+  <Teleport v-if="isMounted" to="body">
     <Transition name="about-fade">
       <div
         v-if="open"

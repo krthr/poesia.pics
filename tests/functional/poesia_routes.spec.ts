@@ -111,6 +111,8 @@ test.group('Poesia routes', () => {
       assert.include(html, expectedTitle)
       assert.include(html, `href="${expectedCanonical}"`)
       assert.equal((html.match(/<title\b/g) ?? []).length, 1)
+      // Unmounted <Teleport> placeholders break Vue SSR hydration when Inertia does not inject teleports
+      assert.notInclude(html, '<!--teleport start-->')
 
       const res = await fetch(`${baseUrl}${path}`, {
         headers: {
