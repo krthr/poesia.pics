@@ -33,21 +33,84 @@ function extractInertiaPage(html: string): InertiaPagePayload {
 
 test.group('Poesia routes', () => {
   const routes = [
-    { path: '/', component: 'home', locale: 'es', poemId: undefined },
-    { path: '/en', component: 'home', locale: 'en', poemId: undefined },
-    { path: '/poem', component: 'poem', locale: 'es', poemId: 'k3v9' },
-    { path: '/en/poem', component: 'poem', locale: 'en', poemId: 'k3v9' },
-    { path: '/p/abc123', component: 'poem', locale: 'es', poemId: 'abc123' },
-    { path: '/en/p/abc123', component: 'poem', locale: 'en', poemId: 'abc123' },
+    {
+      path: '/',
+      component: 'home',
+      locale: 'es',
+      poemId: undefined,
+      expectedClass: 'home-page',
+      expectedTitle: '<title data-inertia="">poesia.pics</title>',
+      expectedCanonical: 'https://poesia.pics/',
+    },
+    {
+      path: '/en',
+      component: 'home',
+      locale: 'en',
+      poemId: undefined,
+      expectedClass: 'home-page',
+      expectedTitle: '<title data-inertia="">poesia.pics</title>',
+      expectedCanonical: 'https://poesia.pics/en',
+    },
+    {
+      path: '/poem',
+      component: 'poem',
+      locale: 'es',
+      poemId: 'k3v9',
+      expectedClass: 'poem-page',
+      expectedTitle: 'Lo que guardó el agua — poesia.pics</title>',
+      expectedCanonical: 'https://poesia.pics/poem',
+    },
+    {
+      path: '/en/poem',
+      component: 'poem',
+      locale: 'en',
+      poemId: 'k3v9',
+      expectedClass: 'poem-page',
+      expectedTitle: 'What the water kept — poesia.pics</title>',
+      expectedCanonical: 'https://poesia.pics/en/poem',
+    },
+    {
+      path: '/p/abc123',
+      component: 'poem',
+      locale: 'es',
+      poemId: 'abc123',
+      expectedClass: 'poem-page',
+      expectedTitle: 'Lo que guardó el agua — poesia.pics</title>',
+      expectedCanonical: 'https://poesia.pics/p/abc123',
+    },
+    {
+      path: '/en/p/abc123',
+      component: 'poem',
+      locale: 'en',
+      poemId: 'abc123',
+      expectedClass: 'poem-page',
+      expectedTitle: 'What the water kept — poesia.pics</title>',
+      expectedCanonical: 'https://poesia.pics/en/p/abc123',
+    },
   ]
 
-  for (const { path, component, locale, poemId } of routes) {
-    test(`GET ${path} renders ${component} with locale ${locale}`, async ({ assert }) => {
+  for (const {
+    path,
+    component,
+    locale,
+    poemId,
+    expectedClass,
+    expectedTitle,
+    expectedCanonical,
+  } of routes) {
+    test(`GET ${path} server-renders ${component} with locale ${locale}`, async ({ assert }) => {
       const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
       const htmlRes = await fetch(`${baseUrl}${path}`)
       assert.equal(htmlRes.status, 200)
       const html = await htmlRes.text()
       const initialPage = extractInertiaPage(html)
+
+      // SSR assertions: initial HTML contains rendered Vue markup and Inertia head tags
+      assert.include(html, 'data-server-rendered="true"')
+      assert.include(html, `class="${expectedClass}"`)
+      assert.include(html, expectedTitle)
+      assert.include(html, `href="${expectedCanonical}"`)
+      assert.equal((html.match(/<title\b/g) ?? []).length, 1)
 
       const res = await fetch(`${baseUrl}${path}`, {
         headers: {

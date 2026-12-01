@@ -1,6 +1,7 @@
 .adonisjs
 node_modules
 build
+ssr_build
 database/schema.ts
 package-lock.json
 pnpm-lock.yaml
