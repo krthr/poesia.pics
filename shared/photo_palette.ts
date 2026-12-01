@@ -28,13 +28,6 @@ interface Rgb {
   b: number
 }
 
-interface Bucket {
-  sumR: number
-  sumG: number
-  sumB: number
-  count: number
-}
-
 function clampByte(n: number) {
   return Math.max(0, Math.min(255, Math.round(n)))
 }
@@ -133,6 +126,31 @@ function luminance({ r, g, b }: Rgb): number {
   return (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255
 }
 
+/** WCAG relative luminance (linearised), used for ink contrast decisions. */
+function relativeLuminance({ r, g, b }: Rgb): number {
+  const lin = (v: number) => {
+    const c = Math.max(0, Math.min(255, v)) / 255
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  }
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+}
+
+/** Re-light a colour to a target relative luminance, keeping its hue and saturation. */
+function withRelativeLuminance(rgb: Rgb, target: number): Rgb {
+  const { h, s } = rgbToHsl(rgb)
+  let lo = 0
+  let hi = 1
+  for (let i = 0; i < 18; i++) {
+    const mid = (lo + hi) / 2
+    if (relativeLuminance(hslToRgb(h, s, mid)) < target) {
+      lo = mid
+    } else {
+      hi = mid
+    }
+  }
+  return hslToRgb(h, s, (lo + hi) / 2)
+}
+
 function saturation({ r, g, b }: Rgb): number {
   const max = Math.max(r, g, b) / 255
   const min = Math.min(r, g, b) / 255
@@ -141,21 +159,16 @@ function saturation({ r, g, b }: Rgb): number {
   return (max - min) / (1 - Math.abs(2 * l - 1))
 }
 
-function colorDistanceSq(a: Rgb, b: Rgb): number {
-  // Perceptually weighted RGB distance
-  const rMean = (a.r + b.r) / 2
-  const dr = a.r - b.r
-  const dg = a.g - b.g
-  const db = a.b - b.b
-  return (2 + rMean / 256) * dr * dr + 4 * dg * dg + (2 + (255 - rMean) / 256) * db * db
-}
-
 function mixRgb(a: Rgb, b: Rgb, t: number): Rgb {
   return {
     r: a.r + (b.r - a.r) * t,
     g: a.g + (b.g - a.g) * t,
     b: a.b + (b.b - a.b) * t,
   }
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value))
 }
 
 function darkenForTrack(c: Rgb, factor: number): Rgb {
@@ -172,19 +185,49 @@ function darkenForTrack(c: Rgb, factor: number): Rgb {
   }
 }
 
+/**
+ * Field text is a single ink (white, or dark with a #4A5560 secondary), so every anchor the
+ * shader can put behind it must stay on the readable side of that ink.
+ * 0.46 is the lightest tone poesiapics.pen places under white ink (≈2:1 worst case, on a pure patch);
+ * 0.5 keeps the dark secondary ink at ≈4:1 or better.
+ */
+const LIGHT_INK_MAX_LUMINANCE = 0.46
+const DARK_INK_MIN_LUMINANCE = 0.5
+const ANCHOR_WEIGHTS = [0.42, 0.36, 0.22] as const
+
 function buildPaletteFromAnchors(a: Rgb, b: Rgb, c: Rgb, seed: number): PhotoPalette {
-  const weightedLum = 0.42 * luminance(a) + 0.36 * luminance(b) + 0.22 * luminance(c)
-  const inkTone: 'light' | 'dark' = weightedLum > 0.62 ? 'dark' : 'light'
+  const anchors = [a, b, c]
+  const lums = anchors.map(relativeLuminance)
+
+  // Pick the ink that needs the least repainting of the photo's colours, then repaint only
+  // the anchors that would make that ink unreadable.
+  let lightCost = 0
+  let darkCost = 0
+  lums.forEach((lum, i) => {
+    lightCost += ANCHOR_WEIGHTS[i]! * Math.max(0, lum - LIGHT_INK_MAX_LUMINANCE)
+    darkCost += ANCHOR_WEIGHTS[i]! * Math.max(0, DARK_INK_MIN_LUMINANCE - lum)
+  })
+  const inkTone: 'light' | 'dark' = darkCost < lightCost ? 'dark' : 'light'
+
+  const [fa, fb, fc] = anchors.map((rgb, i) => {
+    const lum = lums[i]!
+    if (inkTone === 'light') {
+      return lum > LIGHT_INK_MAX_LUMINANCE
+        ? withRelativeLuminance(rgb, LIGHT_INK_MAX_LUMINANCE)
+        : rgb
+    }
+    return lum < DARK_INK_MIN_LUMINANCE ? withRelativeLuminance(rgb, DARK_INK_MIN_LUMINANCE) : rgb
+  }) as [Rgb, Rgb, Rgb]
 
   // For high-key photos (snow, mist, bright paper), deepen the 4px lifespan bar so it stays visible on #E6E6E6
-  const lifespanA = inkTone === 'dark' ? darkenForTrack(a, 0.56) : a
-  const lifespanB = inkTone === 'dark' ? darkenForTrack(b, 0.68) : b
-  const lifespanC = inkTone === 'dark' ? darkenForTrack(c, 0.44) : c
+  const lifespanA = inkTone === 'dark' ? darkenForTrack(fa, 0.56) : fa
+  const lifespanB = inkTone === 'dark' ? darkenForTrack(fb, 0.68) : fb
+  const lifespanC = inkTone === 'dark' ? darkenForTrack(fc, 0.44) : fc
 
   return {
-    colorA: rgbToHex(a),
-    colorB: rgbToHex(b),
-    colorC: rgbToHex(c),
+    colorA: rgbToHex(fa),
+    colorB: rgbToHex(fb),
+    colorC: rgbToHex(fc),
     seed,
     inkTone,
     lifespanColorA: rgbToHex(lifespanA),
@@ -193,126 +236,225 @@ function buildPaletteFromAnchors(a: Rgb, b: Rgb, c: Rgb, seed: number): PhotoPal
   }
 }
 
+interface Sample {
+  rgb: Rgb
+  /** Hue in degrees, 0–360 */
+  hue: number
+  sat: number
+  light: number
+  /** (max − min) / 255: unlike HSL saturation it vanishes for near-black and near-white pixels */
+  chroma: number
+  lum: number
+}
+
+interface ToneRange {
+  satMul?: number
+  sat: [number, number]
+  light: [number, number]
+}
+
+const HUE_BINS = 36
+const HUE_BIN_WIDTH = 360 / HUE_BINS
+const MIN_CHROMA = 0.06
+const FAMILY_HALF_WIDTH = 30
+
+function hueDistance(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360
+  return d > 180 ? 360 - d : d
+}
+
+function meanRgb(samples: Sample[], weight: (s: Sample) => number = () => 1): Rgb {
+  let r = 0
+  let g = 0
+  let b = 0
+  let total = 0
+  for (const s of samples) {
+    const w = weight(s)
+    r += s.rgb.r * w
+    g += s.rgb.g * w
+    b += s.rgb.b * w
+    total += w
+  }
+  if (total === 0) return { r: 0, g: 0, b: 0 }
+  return { r: r / total, g: g / total, b: b / total }
+}
+
+/** Mean colour of a slice of the image's tonal range (`sortedByLum` ascending, bounds as 0–1 fractions). */
+function lumBand(sortedByLum: Sample[], from: number, to: number): Rgb {
+  const start = Math.min(sortedByLum.length - 1, Math.floor(sortedByLum.length * from))
+  const end = Math.max(start + 1, Math.ceil(sortedByLum.length * to))
+  return meanRgb(sortedByLum.slice(start, end))
+}
+
+/** Keep a colour's hue but move it into a tonal range the mood field can carry. */
+function retone(rgb: Rgb, range: ToneRange): Rgb {
+  const hsl = rgbToHsl(rgb)
+  const s = clamp(hsl.s * (range.satMul ?? 1), range.sat[0], range.sat[1])
+  const l = clamp(hsl.l, range.light[0], range.light[1])
+  return hslToRgb(hsl.h, s, l)
+}
+
+function monochromePalette(sortedByLum: Sample[], seed: number): PhotoPalette {
+  const neutral: [number, number] = [0, 0.08]
+  const mid = retone(lumBand(sortedByLum, 0.45, 0.65), { sat: neutral, light: [0.25, 0.45] })
+  const light = retone(lumBand(sortedByLum, 0.62, 0.82), { sat: neutral, light: [0.45, 0.62] })
+  const dark = retone(lumBand(sortedByLum, 0.05, 0.2), { sat: neutral, light: [0.09, 0.2] })
+  return buildPaletteFromAnchors(mid, light, dark, seed)
+}
+
 export function analyzeImagePixels(data: Uint8ClampedArray): PhotoPalette {
-  const buckets = new Map<number, Bucket>()
+  const samples: Sample[] = []
   let totalR = 0
   let totalG = 0
   let totalB = 0
   let totalSat = 0
-  let totalPixels = 0
   let seedHash = 0
 
   for (let i = 0; i < data.length; i += 4) {
     const alpha = data[i + 3] ?? 255
     if (alpha < 128) continue
 
-    const r = data[i] ?? 0
-    const g = data[i + 1] ?? 0
-    const b = data[i + 2] ?? 0
+    const rgb: Rgb = { r: data[i] ?? 0, g: data[i + 1] ?? 0, b: data[i + 2] ?? 0 }
+    const hsl = rgbToHsl(rgb)
 
-    totalR += r
-    totalG += g
-    totalB += b
-    totalSat += saturation({ r, g, b })
-    totalPixels++
+    totalR += rgb.r
+    totalG += rgb.g
+    totalB += rgb.b
+    totalSat += saturation(rgb)
 
-    if (totalPixels % 17 === 0) {
-      seedHash = (seedHash * 31 + r * 3 + g * 5 + b * 7) % 10000
-    }
+    samples.push({
+      rgb,
+      hue: hsl.h * 360,
+      sat: hsl.s,
+      light: hsl.l,
+      chroma: (Math.max(rgb.r, rgb.g, rgb.b) - Math.min(rgb.r, rgb.g, rgb.b)) / 255,
+      lum: luminance(rgb),
+    })
 
-    // 4-bit per channel quantization (4096 bins)
-    const key = ((r >> 4) << 8) | ((g >> 4) << 4) | (b >> 4)
-    const existing = buckets.get(key)
-    if (existing) {
-      existing.sumR += r
-      existing.sumG += g
-      existing.sumB += b
-      existing.count++
-    } else {
-      buckets.set(key, { sumR: r, sumG: g, sumB: b, count: 1 })
+    if (samples.length % 17 === 0) {
+      seedHash = (seedHash * 31 + rgb.r * 3 + rgb.g * 5 + rgb.b * 7) % 10000
     }
   }
 
+  const totalPixels = samples.length
   if (totalPixels === 0) {
     return DEFAULT_PHOTO_PALETTE
   }
 
-  const avgRgb: Rgb = {
+  const avgLum = luminance({
     r: totalR / totalPixels,
     g: totalG / totalPixels,
     b: totalB / totalPixels,
-  }
-  const avgLum = luminance(avgRgb)
+  })
   const avgSat = totalSat / totalPixels
   const seed = Number(((seedHash % 460) / 10).toFixed(1))
-
-  const clusters = Array.from(buckets.values())
-    .map((b) => {
-      const rgb: Rgb = {
-        r: b.sumR / b.count,
-        g: b.sumG / b.count,
-        b: b.sumB / b.count,
-      }
-      const lum = luminance(rgb)
-      const sat = saturation(rgb)
-      const weight = b.count / totalPixels
-      return { rgb, lum, sat, weight }
-    })
-    .filter((c) => c.weight > 0.002)
-
-  if (clusters.length === 0) {
-    return buildPaletteFromAnchors(avgRgb, avgRgb, darkenForTrack(avgRgb, 0.65), seed)
-  }
+  const sortedByLum = [...samples].sort((x, y) => x.lum - y.lum)
 
   // Monochrome photo path (e.g., B&W film photography)
   if (avgSat < 0.08) {
-    const sorted = [...clusters].sort((x, y) => x.lum - y.lum)
-    const dark = sorted[Math.floor(sorted.length * 0.14)]!.rgb
-    const mid = sorted[Math.floor(sorted.length * 0.48)]!.rgb
-    const light = sorted[Math.floor(sorted.length * 0.78)]!.rgb
-    return buildPaletteFromAnchors(mid, light, dark, seed)
+    return monochromePalette(sortedByLum, seed)
   }
 
   // High-key photo path (e.g., snowy lake, bright mist, pastel studio)
   if (avgLum > 0.68) {
-    const sorted = [...clusters].sort((x, y) => x.lum - y.lum)
-    const coolShadow = sorted[Math.floor(sorted.length * 0.18)]!.rgb
-    const midTone = sorted[Math.floor(sorted.length * 0.52)]!.rgb
-    const highlight = sorted[Math.floor(sorted.length * 0.84)]!.rgb
-    return buildPaletteFromAnchors(midTone, highlight, coolShadow, seed)
+    return buildPaletteFromAnchors(
+      lumBand(sortedByLum, 0.5, 0.75),
+      lumBand(sortedByLum, 0.82, 0.97),
+      lumBand(sortedByLum, 0.25, 0.45),
+      seed
+    )
   }
 
-  // Color A: primary character tone (rich midtone / dominant chromatic anchor)
-  const scoredA = [...clusters].sort((x, y) => {
-    const midBiasX = 1 - Math.abs(x.lum - 0.45) * 1.15
-    const midBiasY = 1 - Math.abs(y.lum - 0.45) * 1.15
-    const scoreX = Math.pow(x.weight, 0.55) * (0.35 + x.sat * 1.65) * Math.max(0.2, midBiasX)
-    const scoreY = Math.pow(y.weight, 0.55) * (0.35 + y.sat * 1.65) * Math.max(0.2, midBiasY)
-    return scoreY - scoreX
-  })
-  const anchorA = scoredA[0]!.rgb
+  // Chromatic path: anchor on the photo's hue families rather than on its most common pixels,
+  // so near-black night scenes and near-white skies still yield a coloured field.
+  const chromatic = samples.filter((s) => s.chroma >= MIN_CHROMA)
+  const hist = new Array<number>(HUE_BINS).fill(0)
+  const satHist = new Array<number>(HUE_BINS).fill(0)
+  for (const s of chromatic) {
+    // Luminous colour reads as the photo’s character more than colour buried in shadow
+    const weight = s.chroma * (0.3 + s.light)
+    const bin = Math.floor(s.hue / HUE_BIN_WIDTH) % HUE_BINS
+    hist[bin]! += weight
+    satHist[bin]! += weight * s.sat
+  }
+  const colourMass = hist.reduce((sum, v) => sum + v, 0)
+  if (colourMass / totalPixels < 0.004) {
+    return monochromePalette(sortedByLum, seed)
+  }
 
-  // Color B: secondary distinct anchor (contrasting hue or lighter atmospheric companion)
-  const scoredB = [...clusters].sort((x, y) => {
-    const distX = Math.sqrt(colorDistanceSq(x.rgb, anchorA)) / 765
-    const distY = Math.sqrt(colorDistanceSq(y.rgb, anchorA)) / 765
-    const scoreX = Math.pow(x.weight, 0.45) * (0.3 + x.sat * 0.9) * Math.pow(distX, 1.35)
-    const scoreY = Math.pow(y.weight, 0.45) * (0.3 + y.sat * 0.9) * Math.pow(distY, 1.35)
-    return scoreY - scoreX
-  })
-  const anchorB = scoredB[0]?.rgb ?? mixRgb(anchorA, avgRgb, 0.5)
+  const binHue = (i: number) => (i + 0.5) * HUE_BIN_WIDTH
+  const windowSum = (values: number[], hue: number) =>
+    values.reduce(
+      (sum, v, i) => (hueDistance(binHue(i), hue) <= FAMILY_HALF_WIDTH ? sum + v : sum),
+      0
+    )
+  // Colour mass of the hue family centred on each bin
+  const mass = hist.map((_, i) => windowSum(hist, binHue(i)))
+  const meanSat = hist.map((_, i) => (mass[i]! > 0 ? windowSum(satHist, binHue(i)) / mass[i]! : 0))
+  const isWarm = (i: number) => hueDistance(binHue(i), 10) <= 50
+  const argMax = (score: (i: number) => number) => {
+    let best = -1
+    let bestScore = 0
+    for (let i = 0; i < HUE_BINS; i++) {
+      const value = score(i)
+      if (value > bestScore) {
+        bestScore = value
+        best = i
+      }
+    }
+    return best
+  }
+  const family = (hue: number) =>
+    chromatic.filter((s) => hueDistance(s.hue, hue) <= FAMILY_HALF_WIDTH)
+  const vivid = (s: Sample) => s.chroma * s.chroma
 
-  // Color C: rich shadow depth anchor from the darker third of the image
-  const darkPool = clusters.filter((c) => c.lum < Math.max(0.32, avgLum * 0.72))
-  const shadowCandidates = darkPool.length > 0 ? darkPool : clusters
-  const scoredC = [...shadowCandidates].sort((x, y) => {
-    const darkBiasX = 1 - x.lum
-    const darkBiasY = 1 - y.lum
-    const scoreX = Math.pow(x.weight, 0.45) * (0.4 + darkBiasX * 1.4) * (0.6 + x.sat * 0.6)
-    const scoreY = Math.pow(y.weight, 0.45) * (0.4 + darkBiasY * 1.4) * (0.6 + y.sat * 0.6)
-    return scoreY - scoreX
+  // Color A: the photo’s character hue. Warm light (dusk, skin, neon, clay) leads whenever it
+  // carries a real share of the colour; otherwise the strongest, most saturated family does.
+  const strongest = argMax((i) => mass[i]!)
+  const warmest = argMax((i) => (isWarm(i) ? mass[i]! : 0))
+  const leadBin =
+    warmest >= 0 && mass[warmest]! >= mass[strongest]! * 0.4
+      ? warmest
+      : argMax((i) => mass[i]! * meanSat[i]!)
+  const hueA = binHue(leadBin)
+  const familyA = family(hueA)
+  const anchorA = retone(meanRgb(familyA, vivid), {
+    satMul: 1.35,
+    sat: [0.3, 0.62],
+    light: [0.27, 0.48],
   })
-  const anchorC = scoredC[0]?.rgb ?? darkenForTrack(anchorA, 0.35)
+
+  // Color B: a second hue family when the photo has one, otherwise the lighter air of the first.
+  const secondBin = argMax((i) => (hueDistance(binHue(i), hueA) >= 60 ? mass[i]! : 0))
+  const familyB = secondBin >= 0 ? family(binHue(secondBin)) : []
+  const hasSecondFamily =
+    secondBin >= 0 &&
+    familyB.length >= totalPixels * 0.03 &&
+    mass[secondBin]! >= mass[leadBin]! * 0.2
+
+  let anchorB: Rgb
+  if (hasSecondFamily) {
+    anchorB = retone(meanRgb(familyB, vivid), {
+      satMul: 0.75,
+      sat: [0.1, 0.5],
+      light: [0.28, 0.58],
+    })
+  } else {
+    const byLight = [...familyA].sort((x, y) => y.light - x.light)
+    const airy = byLight.slice(0, Math.max(1, Math.ceil(byLight.length * 0.35)))
+    const aLight = rgbToHsl(anchorA).l
+    anchorB = retone(meanRgb(airy), {
+      satMul: 1.2,
+      sat: [0.12, 0.58],
+      light: [Math.min(0.63, Math.max(0.4, aLight + 0.12)), 0.63],
+    })
+  }
+
+  // Color C: the photo's shadows, warmed by Color A so depth never falls back to flat black.
+  const aHsl = rgbToHsl(anchorA)
+  const shadow = lumBand(sortedByLum, 0, 0.12)
+  const deepA = hslToRgb(aHsl.h, Math.min(aHsl.s, 0.5), 0.14)
+  const anchorC = retone(mixRgb(shadow, deepA, 0.35), { sat: [0.15, 0.5], light: [0.08, 0.22] })
 
   return buildPaletteFromAnchors(anchorA, anchorB, anchorC, seed)
 }
