@@ -9,8 +9,10 @@ type ExtractProps<T> = Omit<
 
 declare module '@adonisjs/inertia/types' {
   export interface InertiaPages {
+    'about': ExtractProps<(typeof import('../../inertia/pages/about.vue'))['default']>
     'error': ExtractProps<(typeof import('../../inertia/pages/error.vue'))['default']>
     'home': ExtractProps<(typeof import('../../inertia/pages/home.vue'))['default']>
     'poem': ExtractProps<(typeof import('../../inertia/pages/poem.vue'))['default']>
+    'privacy': ExtractProps<(typeof import('../../inertia/pages/privacy.vue'))['default']>
   }
 }

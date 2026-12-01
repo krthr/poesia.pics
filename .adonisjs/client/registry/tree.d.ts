@@ -8,6 +8,8 @@ export interface ApiDefinition {
     }
   }
   home: typeof routes['home']
+  about: typeof routes['about']
+  privacy: typeof routes['privacy']
   poems: {
     store: typeof routes['poems.store']
   }
@@ -16,6 +18,8 @@ export interface ApiDefinition {
   }
   en: {
     home: typeof routes['en.home']
+    about: typeof routes['en.about']
+    privacy: typeof routes['en.privacy']
     poems: {
       store: typeof routes['en.poems.store']
     }

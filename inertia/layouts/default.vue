@@ -42,7 +42,7 @@ const flash = computed<{ tone: 'error' | 'success'; message: string } | null>(()
       <button
         type="button"
         class="flash-dismiss"
-        :aria-label="t('about.closeAria')"
+        :aria-label="t('flash.dismissAria')"
         @click="dismissed = true"
       >
         <LucideIcon name="x" :size="15" :stroke-width="1.8" />

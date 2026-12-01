@@ -8,6 +8,11 @@ export const LOCALES: readonly LocaleMeta[] = [
   { code: 'en', language: 'en', name: 'English' },
 ] as const
 
+const LOCALIZED_SLUGS: ReadonlyArray<Record<LocaleCode, string>> = [
+  { es: '/acerca', en: '/about' },
+  { es: '/privacidad', en: '/privacy' },
+]
+
 /**
  * One language of the site and the addresses its pages live at. The default
  * locale sits at the root; every other locale sits under its own prefix.
@@ -35,11 +40,12 @@ export class Locale {
       typeof target === 'string' ? target : `/p/${encodeURIComponent(target.params.id)}`
     const withLeadingSlash = basePath.startsWith('/') ? basePath : `/${basePath}`
     const normalized = withLeadingSlash.replace(/\/+$/, '') || '/'
+    const translated = Locale.translateSlug(normalized, this.code)
 
     if (this.code === DEFAULT_LOCALE) {
-      return normalized
+      return translated
     }
-    return normalized === '/' ? `/${this.code}` : `/${this.code}${normalized}`
+    return translated === '/' ? `/${this.code}` : `/${this.code}${translated}`
   }
 
   /** The same address in this locale, query string and hash included */
@@ -52,6 +58,14 @@ export class Locale {
   canonicalUrl(url: string): string {
     const { path } = Locale.withoutPrefix(url)
     return `${SITE_BASE_URL}${this.pathTo(path)}`
+  }
+
+  private static translateSlug(path: string, targetLocale: LocaleCode): string {
+    const match = LOCALIZED_SLUGS.find((pair) => pair.es === path || pair.en === path)
+    if (!match) {
+      return path
+    }
+    return match[targetLocale]
   }
 
   private static withoutPrefix(url: string): { path: string; suffix: string } {

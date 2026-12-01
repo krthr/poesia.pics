@@ -159,6 +159,108 @@ test.group('Poesia SSR routes', (group) => {
       }
     )
 
+  test(
+    'GET {path} server-renders editorial content, unique metadata, canonical, and reciprocal hreflang'
+  )
+    .with([
+      {
+        path: '/acerca',
+        locale: 'es' as LocaleCode,
+        expectedTitle: '<title data-inertia="">Acerca de — poesia.pics</title>',
+        expectedDescriptionSnippet: 'Cómo funciona poesia.pics',
+        expectedCanonical: 'https://poesia.pics/acerca',
+        expectedEsHref: 'https://poesia.pics/acerca',
+        expectedEnHref: 'https://poesia.pics/en/about',
+        expectedSwitchHref: 'href="/en/about"',
+        expectedContentSnippets: ['Los ocho tonos', 'JPG, PNG, WebP, AVIF o HEIC', '20 MB'],
+      },
+      {
+        path: '/en/about',
+        locale: 'en' as LocaleCode,
+        expectedTitle: '<title data-inertia="">About — poesia.pics</title>',
+        expectedDescriptionSnippet: 'How poesia.pics works',
+        expectedCanonical: 'https://poesia.pics/en/about',
+        expectedEsHref: 'https://poesia.pics/acerca',
+        expectedEnHref: 'https://poesia.pics/en/about',
+        expectedSwitchHref: 'href="/acerca"',
+        expectedContentSnippets: ['The eight moods', 'JPG, PNG, WebP, AVIF, and HEIC', '20 MB'],
+      },
+      {
+        path: '/privacidad',
+        locale: 'es' as LocaleCode,
+        expectedTitle: '<title data-inertia="">Política de privacidad — poesia.pics</title>',
+        expectedDescriptionSnippet: 'Política de privacidad de poesia.pics',
+        expectedCanonical: 'https://poesia.pics/privacidad',
+        expectedEsHref: 'https://poesia.pics/privacidad',
+        expectedEnHref: 'https://poesia.pics/en/privacy',
+        expectedSwitchHref: 'href="/en/privacy"',
+        expectedContentSnippets: ['OpenRouter', '410 Gone', 'XSRF-TOKEN', 'hola@poesia.pics'],
+      },
+      {
+        path: '/en/privacy',
+        locale: 'en' as LocaleCode,
+        expectedTitle: '<title data-inertia="">Privacy Policy — poesia.pics</title>',
+        expectedDescriptionSnippet: 'poesia.pics privacy policy',
+        expectedCanonical: 'https://poesia.pics/en/privacy',
+        expectedEsHref: 'https://poesia.pics/privacidad',
+        expectedEnHref: 'https://poesia.pics/en/privacy',
+        expectedSwitchHref: 'href="/privacidad"',
+        expectedContentSnippets: ['OpenRouter', '410 Gone', 'XSRF-TOKEN', 'hola@poesia.pics'],
+      },
+    ])
+    .run(
+      async (
+        { assert },
+        {
+          path,
+          locale,
+          expectedTitle,
+          expectedDescriptionSnippet,
+          expectedCanonical,
+          expectedEsHref,
+          expectedEnHref,
+          expectedSwitchHref,
+          expectedContentSnippets,
+        }
+      ) => {
+        const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+        const res = await fetch(`${baseUrl}${path}`)
+
+        assert.equal(res.status, 200)
+        const html = await res.text()
+        assert.include(html, `lang="${locale}"`)
+        assert.include(html, 'data-server-rendered="true"')
+        assert.include(html, expectedTitle)
+        assert.equal((html.match(/<title\b/g) ?? []).length, 1)
+        assert.include(html, expectedDescriptionSnippet)
+        assert.include(html, `rel="canonical" href="${expectedCanonical}"`)
+        assert.include(html, `rel="alternate" hreflang="es" href="${expectedEsHref}"`)
+        assert.include(html, `rel="alternate" hreflang="en" href="${expectedEnHref}"`)
+        assert.include(html, `rel="alternate" hreflang="x-default" href="${expectedEsHref}"`)
+        assert.include(html, expectedSwitchHref)
+        assert.notInclude(html, '<!--teleport start-->')
+
+        for (const snippet of expectedContentSnippets) {
+          assert.include(html, snippet)
+        }
+      }
+    )
+
+  test('GET {path} exposes SSR links to the localized About and Privacy pages')
+    .with([
+      { path: '/', aboutHref: '/acerca', privacyHref: '/privacidad' },
+      { path: '/en', aboutHref: '/en/about', privacyHref: '/en/privacy' },
+    ])
+    .run(async ({ assert }, { path, aboutHref, privacyHref }) => {
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 200)
+      const html = await res.text()
+      assert.include(html, `href="${aboutHref}"`)
+      assert.include(html, `href="${privacyHref}"`)
+    })
+
   test('GET {path} server-renders valid WebSite and WebApplication JSON-LD for "{locale}"')
     .with([
       {
@@ -483,12 +585,50 @@ test.group('Poesia SSR routes', (group) => {
     const locs = Array.from(xml.matchAll(/<url>[\s\S]*?<loc>(.*?)<\/loc>[\s\S]*?<\/url>/g)).map(
       (match) => match[1]
     )
-    assert.deepEqual(locs, ['https://poesia.pics/', 'https://poesia.pics/en'])
+    assert.deepEqual(locs, [
+      'https://poesia.pics/',
+      'https://poesia.pics/en',
+      'https://poesia.pics/acerca',
+      'https://poesia.pics/en/about',
+      'https://poesia.pics/privacidad',
+      'https://poesia.pics/en/privacy',
+    ])
   })
 
-  test('GET /sitemap.xml includes reciprocal es, en, and x-default alternates inside {$self}')
-    .with(['https://poesia.pics/', 'https://poesia.pics/en'])
-    .run(async ({ assert }, loc) => {
+  test('GET /sitemap.xml includes reciprocal es, en, and x-default alternates inside {loc}')
+    .with([
+      {
+        loc: 'https://poesia.pics/',
+        esHref: 'https://poesia.pics/',
+        enHref: 'https://poesia.pics/en',
+      },
+      {
+        loc: 'https://poesia.pics/en',
+        esHref: 'https://poesia.pics/',
+        enHref: 'https://poesia.pics/en',
+      },
+      {
+        loc: 'https://poesia.pics/acerca',
+        esHref: 'https://poesia.pics/acerca',
+        enHref: 'https://poesia.pics/en/about',
+      },
+      {
+        loc: 'https://poesia.pics/en/about',
+        esHref: 'https://poesia.pics/acerca',
+        enHref: 'https://poesia.pics/en/about',
+      },
+      {
+        loc: 'https://poesia.pics/privacidad',
+        esHref: 'https://poesia.pics/privacidad',
+        enHref: 'https://poesia.pics/en/privacy',
+      },
+      {
+        loc: 'https://poesia.pics/en/privacy',
+        esHref: 'https://poesia.pics/privacidad',
+        enHref: 'https://poesia.pics/en/privacy',
+      },
+    ])
+    .run(async ({ assert }, { loc, esHref, enHref }) => {
       const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
       const res = await fetch(`${baseUrl}/sitemap.xml`)
 
@@ -497,18 +637,9 @@ test.group('Poesia SSR routes', (group) => {
       const urlEntries = xml.match(/<url>[\s\S]*?<\/url>/g) ?? []
       const entry = urlEntries.find((block) => block.includes(`<loc>${loc}</loc>`))
       assert.isDefined(entry)
-      assert.include(
-        entry!,
-        '<xhtml:link rel="alternate" hreflang="es" href="https://poesia.pics/" />'
-      )
-      assert.include(
-        entry!,
-        '<xhtml:link rel="alternate" hreflang="en" href="https://poesia.pics/en" />'
-      )
-      assert.include(
-        entry!,
-        '<xhtml:link rel="alternate" hreflang="x-default" href="https://poesia.pics/" />'
-      )
+      assert.include(entry!, `<xhtml:link rel="alternate" hreflang="es" href="${esHref}" />`)
+      assert.include(entry!, `<xhtml:link rel="alternate" hreflang="en" href="${enHref}" />`)
+      assert.include(entry!, `<xhtml:link rel="alternate" hreflang="x-default" href="${esHref}" />`)
     })
 
   test('GET /robots.txt disallows uploads and health while keeping poem pages crawlable', async ({
@@ -534,12 +665,15 @@ test.group('Poesia SSR routes', (group) => {
     assert.include(body, 'Sitemap: https://poesia.pics/sitemap.xml')
   })
 
-  test('GET {$self} returns 404 after removing the sample poem routes')
-    .with(['/poem', '/en/poem'])
+  test('GET {$self} returns 404 without canonical or hreflang tags')
+    .with(['/poem', '/en/poem', '/about', '/privacy'])
     .run(async ({ assert }, path) => {
       const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
       const res = await fetch(`${baseUrl}${path}`)
       assert.equal(res.status, 404)
+      const html = await res.text()
+      assert.notInclude(html, 'rel="canonical"')
+      assert.notInclude(html, 'rel="alternate"')
     })
 
   test('GET / server-renders without external Google Fonts stylesheet or preconnect links', async ({

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Link, useRouter } from '@adonisjs/inertia/vue'
-import AboutModal from '~/components/about_modal.vue'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
 import MoodFieldCanvas from '~/components/mood_field_canvas.vue'
@@ -17,7 +16,7 @@ import type { MoodId } from '#types/moods'
 
 defineOptions({ layout: DefaultLayout })
 
-const { locale, homeRoute, canonicalUrl, t } = useI18n()
+const { locale, homeRoute, aboutRoute, privacyRoute, canonicalUrl, t } = useI18n()
 
 const homeJsonLd = computed(() => ({
   '@context': 'https://schema.org',
@@ -58,7 +57,6 @@ const validationErrors = ref<Record<string, string>>({})
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const cameraInputRef = ref<HTMLInputElement | null>(null)
-const aboutOpen = ref(false)
 const isDragging = ref(false)
 
 const submitError = computed(
@@ -284,9 +282,9 @@ function writePoem() {
         </span>
         <div class="mobile-header-actions mobile-only">
           <LocaleSwitcher tone="field" />
-          <button type="button" class="mobile-about" @click="aboutOpen = true">
+          <Link :route="aboutRoute" class="mobile-about">
             {{ t('home.about') }}
-          </button>
+          </Link>
         </div>
       </header>
 
@@ -408,9 +406,12 @@ function writePoem() {
       <nav class="compose-nav desktop-only" :aria-label="t('home.navAria')">
         <span class="nav-note">{{ t('home.noAccount') }}</span>
         <LocaleSwitcher tone="surface" />
-        <button type="button" class="nav-about" @click="aboutOpen = true">
+        <Link :route="aboutRoute" class="nav-about">
           {{ t('home.about') }}
-        </button>
+        </Link>
+        <Link :route="privacyRoute" class="nav-privacy">
+          {{ t('home.privacy') }}
+        </Link>
       </nav>
 
       <div class="compose-body">
@@ -501,11 +502,13 @@ function writePoem() {
               {{ t('home.writeHintMobileEmptyLine2') }}
             </template>
           </p>
+
+          <Link :route="privacyRoute" class="mobile-privacy mobile-only">
+            {{ t('home.privacy') }}
+          </Link>
         </div>
       </div>
     </main>
-
-    <AboutModal :open="aboutOpen" @close="aboutOpen = false" />
   </div>
 </template>
 
@@ -847,6 +850,16 @@ function writePoem() {
 
 .nav-about:hover {
   opacity: 0.65;
+}
+
+.nav-privacy {
+  font-size: calc(14 * var(--ui));
+  color: var(--ink-soft);
+  transition: color 150ms ease;
+}
+
+.nav-privacy:hover {
+  color: var(--ink);
 }
 
 .compose-body {
@@ -1229,6 +1242,17 @@ function writePoem() {
     font-size: 13px;
     line-height: 1.45;
     text-align: center;
+  }
+
+  .mobile-privacy {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--ink-soft);
+    transition: color 150ms ease;
+  }
+
+  .mobile-privacy:hover {
+    color: var(--ink);
   }
 }
 </style>
