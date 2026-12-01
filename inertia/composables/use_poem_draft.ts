@@ -48,10 +48,12 @@ export function usePoemDraft() {
 
   async function refreshPalette(url: string) {
     const extracted = await extractPaletteFromImageUrl(url)
-    if (draft.value.photoUrl === url) {
-      draft.value.photoPalette = extracted
-      draft.value.paletteReady = true
+    if (draft.value.photoUrl !== url) {
+      return
     }
+
+    draft.value.photoPalette = extracted
+    draft.value.paletteReady = true
   }
 
   function setPhotoFile(file: File) {

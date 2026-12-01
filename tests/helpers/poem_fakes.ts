@@ -1,12 +1,13 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { DateTime } from 'luxon'
 import sharp from 'sharp'
 import drive from '@adonisjs/drive/services/main'
+import { PoemFactory } from '#database/factories/poem_factory'
 import PoemGenerationFailedException from '#exceptions/poem_generation_failed_exception'
-import Poem from '#models/poem'
+import type Poem from '#models/poem'
 import PoemGenerationService from '#services/poem_generation_service'
+import type { PoemScenarioOverrides } from '#tests/helpers/types'
 import type { GeneratedPoem, PoemGenerationInput } from '#types/poem'
 
 export class FakePoemGenerationService extends PoemGenerationService {
@@ -52,7 +53,7 @@ export async function createTestImageBuffer(options: {
   r?: number
   g?: number
   b?: number
-  format?: 'jpeg' | 'png' | 'webp' | 'avif'
+  format?: 'jpeg' | 'png' | 'webp' | 'avif' | 'gif'
   withExif?: boolean
 }): Promise<Buffer> {
   const { width, height, r = 176, g = 106, b = 42, format = 'jpeg', withExif = false } = options
@@ -85,6 +86,9 @@ export async function createTestImageBuffer(options: {
   if (format === 'avif') {
     return pipeline.avif().toBuffer()
   }
+  if (format === 'gif') {
+    return pipeline.gif().toBuffer()
+  }
   return pipeline.jpeg({ quality: 90 }).toBuffer()
 }
 
@@ -101,42 +105,58 @@ export async function createTempFile(
   }
 }
 
-export async function createSeededPoem(
-  overrides: Partial<{
-    slug: string
-    mood: 'romantic' | 'erotic' | 'sad' | 'nostalgic' | 'tender' | 'restless' | 'hopeful' | 'wry'
-    locale: 'es' | 'en'
-    title: string
-    body: string
-    expiresAt: DateTime
-    withDriveFile: boolean
-  }> = {}
+async function storeFakePhoto(photoKey: string) {
+  const buffer = await createTestImageBuffer({ width: 800, height: 600, format: 'webp' })
+  await drive.use().put(photoKey, buffer, { contentType: 'image/webp' })
+}
+
+export async function setupActivePoem(overrides: PoemScenarioOverrides = {}): Promise<Poem> {
+  const attributes = overrides.slug
+    ? { ...overrides, photoKey: `poems/${overrides.slug}.webp` }
+    : overrides
+  const poem = await PoemFactory.merge(attributes).create()
+  await storeFakePhoto(poem.photoKey!)
+  return poem
+}
+
+export async function setupActivePoemWithoutPalette(
+  overrides: PoemScenarioOverrides = {}
 ): Promise<Poem> {
-  const slug = overrides.slug ?? `t${Math.random().toString(36).slice(2, 10)}`
-  const photoKey = `poems/${slug}.webp`
+  const attributes = overrides.slug
+    ? { ...overrides, photoKey: `poems/${overrides.slug}.webp` }
+    : overrides
+  const poem = await PoemFactory.apply('withoutPalette').merge(attributes).create()
+  await storeFakePhoto(poem.photoKey!)
+  return poem
+}
 
-  if (overrides.withDriveFile !== false) {
-    const buffer = await createTestImageBuffer({ width: 800, height: 600, format: 'webp' })
-    await drive.use().put(photoKey, buffer, { contentType: 'image/webp' })
-  }
+export async function setupPendingExpirationPoem(
+  overrides: PoemScenarioOverrides = {}
+): Promise<Poem> {
+  const attributes = overrides.slug
+    ? { ...overrides, photoKey: `poems/${overrides.slug}.webp` }
+    : overrides
+  const poem = await PoemFactory.apply('pastExpiry').merge(attributes).create()
+  await storeFakePhoto(poem.photoKey!)
+  return poem
+}
 
-  return Poem.create({
-    slug,
-    mood: overrides.mood ?? 'nostalgic',
-    locale: overrides.locale ?? 'es',
-    title: overrides.title ?? 'Lo que guardó el agua',
-    body:
-      overrides.body ?? 'Los barcos no se han movido\ndesde la última vez\nque contaste las luces.',
-    photoKey,
-    photoWidth: 800,
-    photoHeight: 600,
-    paletteColorA: '#B06A2A',
-    paletteColorB: '#4F7690',
-    paletteColorC: '#33222C',
-    paletteSeed: 3,
-    model: 'x-ai/grok-4.1-fast',
-    expiresAt: overrides.expiresAt ?? DateTime.now().plus({ hours: 24 }),
-  })
+export async function setupPendingExpirationPoemWithUnremovablePhoto(
+  overrides: Pick<PoemScenarioOverrides, 'slug' | 'mood' | 'locale'> = {}
+): Promise<Poem> {
+  const slug = overrides.slug ?? 'unrm123456'
+  const dirKey = `poems/${slug}`
+  const poem = await PoemFactory.apply('pastExpiry')
+    .merge({ ...overrides, slug, photoKey: dirKey })
+    .create()
+  await storeFakePhoto(`${dirKey}/blocker.webp`)
+  return poem
+}
+
+export async function setupExpiredPoem(
+  overrides: Pick<PoemScenarioOverrides, 'slug' | 'mood' | 'locale'> = {}
+): Promise<Poem> {
+  return PoemFactory.apply('expired').merge(overrides).create()
 }
 
 export async function fetchCsrfContext(baseUrl: string, path = '/') {

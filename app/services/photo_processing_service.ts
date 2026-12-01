@@ -121,21 +121,23 @@ export default class PhotoProcessingService {
         return await readFile(outputPath)
       }
 
-      if (process.platform === 'darwin') {
-        const convertedWithSips = await this.#tryExec('sips', [
-          '-s',
-          'format',
-          'jpeg',
-          filePath,
-          '--out',
-          outputPath,
-        ])
-        if (convertedWithSips) {
-          return await readFile(outputPath)
-        }
+      if (process.platform !== 'darwin') {
+        return null
       }
 
-      return null
+      const convertedWithSips = await this.#tryExec('sips', [
+        '-s',
+        'format',
+        'jpeg',
+        filePath,
+        '--out',
+        outputPath,
+      ])
+      if (!convertedWithSips) {
+        return null
+      }
+
+      return await readFile(outputPath)
     } catch {
       return null
     } finally {

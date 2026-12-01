@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { usePage } from '@inertiajs/vue3'
 import { Link, useRouter } from '@adonisjs/inertia/vue'
 import AboutModal from '~/components/about_modal.vue'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
@@ -10,12 +9,14 @@ import MoodSwatch from '~/components/mood_swatch.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
+import DefaultLayout from '~/layouts/default.vue'
 import { getClampedPhotoRatio } from '~/utils/photo_frame'
 import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER } from '#shared/moods'
 import type { MoodId } from '#types/moods'
 
-const { locale, localePath, t } = useI18n()
-const page = usePage()
+defineOptions({ layout: DefaultLayout })
+
+const { locale, homeRoute, t } = useI18n()
 const router = useRouter()
 const { draft, setPhotoFile, setPhotoDimensions, markPreviewFailed, setMood, resetDraft } =
   usePoemDraft()
@@ -27,16 +28,9 @@ const fileInputRef = ref<HTMLInputElement | null>(null)
 const cameraInputRef = ref<HTMLInputElement | null>(null)
 const aboutOpen = ref(false)
 const isDragging = ref(false)
-const fileErrorKey = ref<'invalidType' | 'tooLarge' | null>(null)
-
-const fileError = computed(() => {
-  if (fileErrorKey.value === 'invalidType') return t('home.errorInvalidType')
-  if (fileErrorKey.value === 'tooLarge') return t('home.errorTooLarge')
-  return null
-})
 
 const submitError = computed(
-  () => validationErrors.value.photo || validationErrors.value.mood || page.flash.error || null
+  () => validationErrors.value.photo || validationErrors.value.mood || null
 )
 
 let dragDepth = 0
@@ -103,36 +97,19 @@ const moodSwatches = computed(() => {
 
 function openFilePicker() {
   if (isSubmitting.value) return
-  fileErrorKey.value = null
   validationErrors.value = {}
   fileInputRef.value?.click()
 }
 
 function openCameraPicker() {
   if (isSubmitting.value) return
-  fileErrorKey.value = null
   validationErrors.value = {}
   cameraInputRef.value?.click()
 }
 
 function acceptFile(file: File | undefined) {
   if (!file || isSubmitting.value) return
-  fileErrorKey.value = null
   validationErrors.value = {}
-
-  const isImage =
-    file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|avif)$/i.test(file.name)
-
-  if (!isImage) {
-    fileErrorKey.value = 'invalidType'
-    return
-  }
-
-  if (file.size > 20 * 1024 * 1024) {
-    fileErrorKey.value = 'tooLarge'
-    return
-  }
-
   setPhotoFile(file)
 }
 
@@ -268,7 +245,7 @@ function writePoem() {
       />
 
       <header class="field-top">
-        <Link :href="localePath('/')" class="wordmark">poesia.pics</Link>
+        <Link :route="homeRoute" class="wordmark">poesia.pics</Link>
         <span class="field-state desktop-only">
           {{ hasPhoto ? t(`moods.${activeMood.id}.fieldState`) : t('home.fieldStateEmpty') }}
         </span>
@@ -319,10 +296,7 @@ function writePoem() {
           </button>
 
           <p class="drop-formats desktop-only">
-            {{ fileError || t('home.formatsHint') }}
-          </p>
-          <p v-if="fileError" class="drop-error mobile-only">
-            {{ fileError }}
+            {{ t('home.formatsHint') }}
           </p>
         </div>
 
@@ -388,27 +362,11 @@ function writePoem() {
         </div>
       </div>
 
-      <p
-        class="field-hint desktop-only"
-        :class="{ 'is-error': hasPhoto && fileError }"
-        :role="hasPhoto && fileError ? 'alert' : undefined"
-      >
-        {{
-          hasPhoto
-            ? fileError || t('home.fieldHintDesktopWithPhoto')
-            : t('home.fieldHintDesktopEmpty')
-        }}
+      <p class="field-hint desktop-only">
+        {{ hasPhoto ? t('home.fieldHintDesktopWithPhoto') : t('home.fieldHintDesktopEmpty') }}
       </p>
-      <p
-        class="field-hint mobile-only"
-        :class="{ 'is-error': hasPhoto && fileError }"
-        :role="hasPhoto && fileError ? 'alert' : undefined"
-      >
-        {{
-          hasPhoto
-            ? fileError || t('home.fieldHintMobileWithPhoto')
-            : t('home.fieldHintMobileEmpty')
-        }}
+      <p class="field-hint mobile-only">
+        {{ hasPhoto ? t('home.fieldHintMobileWithPhoto') : t('home.fieldHintMobileEmpty') }}
       </p>
     </section>
 
