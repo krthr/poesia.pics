@@ -43,7 +43,7 @@ const pageTitle = computed(() => `${props.status} — poesia.pics`)
   <PoesiaHead
     :title="pageTitle"
     :description="body"
-    noindex
+    robots="noindex"
     :include-canonical="false"
     :include-alternates="false"
   />
