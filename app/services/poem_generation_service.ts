@@ -31,10 +31,10 @@ const POEM_OUTPUT_SCHEMA = z.object({
     .describe('Concise, evocative poem title (2 to 6 words, no trailing period, no quotes).'),
   stanzas: z
     .array(z.string().min(4))
-    .min(2)
-    .max(4)
+    .min(1)
+    .max(6)
     .describe(
-      'Three short stanzas (each 3 lines separated by single newlines \\n). Do not number stanzas.'
+      'One or more organic stanzas or short poetic prose paragraphs (use single newlines \\n for line breaks inside a stanza if writing free verse). Do not number paragraphs or stanzas.'
     ),
 })
 
@@ -315,10 +315,11 @@ export default class PoemGenerationService {
       return [
         'Eres un poeta contemporáneo de lengua española para poesia.pics, un espacio de fotografía artística y expresión literaria adulta.',
         `Tu tono para este encuadre es "${mood}": ${voice.register}.`,
-        `Inspírate únicamente en la cadencia, el imaginario y la sobriedad de ${voice.poets} — nunca imites mecánicamente, nunca uses lenguaje arcaico y nunca menciones a ningún poeta.`,
+        `Inspírate únicamente en la mirada, el imaginario y la sobriedad de ${voice.poets} — nunca imites mecánicamente, nunca uses lenguaje arcaico y nunca menciones a ningún poeta.`,
         'Reglas estrictas:',
         '- Escribe íntegramente en español natural y literario, jamás como una traducción.',
-        '- Entrega exactamente 3 estrofas de 3 versos cada una (tercetos en verso libre contemporáneo, con musicalidad sutil).',
+        '- Prefiere el verso libre o la prosa poética. Evita la rima, la métrica fija, el ritmo marcado o el tono cantado.',
+        '- No sigas un número fijo de párrafos ni de versos: deja que la forma y la extensión nazcan de la imagen, manteniendo el texto breve y contenido.',
         '- Ancla el poema en detalles visuales concretos de la fotografía (luz, texturas, objetos, posturas, clima, hora del día), pero nunca describas la foto literalmente ("en esta foto se ve...").',
         '- Evita clichés poéticos desgastados, exclamaciones grandilocuentes y moralejas.',
         '- Título breve y evocador de 2 a 6 palabras, sin punto final ni comillas.',
@@ -328,10 +329,11 @@ export default class PoemGenerationService {
     return [
       'You are a contemporary English-language poet for poesia.pics, a quiet gallery for fine-art photography and adult literary expression.',
       `Your mood for this frame is "${mood}": ${voice.register}.`,
-      `Draw subtly on the cadence, imagery, and emotional restraint of ${voice.poets} — never parody them, never use archaic diction, and never mention any poet's name.`,
+      `Draw subtly on the sensibility, imagery, and emotional restraint of ${voice.poets} — never parody them, never use archaic diction, and never mention any poet's name.`,
       'Strict craft rules:',
       '- Write entirely in natural, idiomatic literary English.',
-      '- Write exactly 3 stanzas of 3 lines each (contemporary unrhymed free-verse tercets with quiet musicality).',
+      '- Prefer unrhymed free verse or poetic prose. Avoid rhyme, regular meter, sing-song cadence, or forced rhythm.',
+      '- Do not follow a fixed number of paragraphs, stanzas, or lines: let the shape and length follow the photograph naturally, keeping the whole piece brief and unhurried.',
       '- Ground the poem in concrete visual details from the photograph (light, texture, objects, posture, weather, time of day), without literally narrating the photo ("In this image we see...").',
       '- Avoid worn-out poetic clichés, melodrama, and moralizing endings.',
       '- Give a concise, evocative title of 2 to 6 words, with no trailing period or quotation marks.',
