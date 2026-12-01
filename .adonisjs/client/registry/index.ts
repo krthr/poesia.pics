@@ -62,17 +62,11 @@ const routes = {
     tokens: [[0,"en"],[0,"p"],[1,"id"]],
     types: placeholder as Registry['en.poem.show']['types'],
   },
-  'health_checks.live': {
+  'health.live': {
     methods: ["GET","HEAD"],
     pattern: '/health/live',
     tokens: [[0,"health"],[0,"live"]],
-    types: placeholder as Registry['health_checks.live']['types'],
-  },
-  'health_checks.ready': {
-    methods: ["GET","HEAD"],
-    pattern: '/health/ready',
-    tokens: [[0,"health"],[0,"ready"]],
-    types: placeholder as Registry['health_checks.ready']['types'],
+    types: placeholder as Registry['health.live']['types'],
   },
 } as const satisfies Record<string, AdonisEndpoint>
 

@@ -24,5 +24,4 @@ router
 router.get('/en/poem', [controllers.Poems, 'sample']).as('en.poem.sample')
 router.get('/en/p/:id', [controllers.Poems, 'show']).as('en.poem.show')
 
-router.get('/health/live', [controllers.HealthChecks, 'live'])
-router.get('/health/ready', [controllers.HealthChecks, 'ready'])
+router.get('/health/live', () => ({ status: 'ok' })).as('health.live')

@@ -25,8 +25,7 @@ export interface ApiDefinition {
       show: typeof routes['en.poem.show']
     }
   }
-  healthChecks: {
-    live: typeof routes['health_checks.live']
-    ready: typeof routes['health_checks.ready']
+  health: {
+    live: typeof routes['health.live']
   }
 }

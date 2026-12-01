@@ -13,8 +13,7 @@ export type ScannedRoutes = {
     'en.poems.store': { paramsTuple?: []; params?: {} }
     'en.poem.sample': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'health_checks.live': { paramsTuple?: []; params?: {} }
-    'health_checks.ready': { paramsTuple?: []; params?: {} }
+    'health.live': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -24,8 +23,7 @@ export type ScannedRoutes = {
     'en.home': { paramsTuple?: []; params?: {} }
     'en.poem.sample': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'health_checks.live': { paramsTuple?: []; params?: {} }
-    'health_checks.ready': { paramsTuple?: []; params?: {} }
+    'health.live': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
@@ -35,8 +33,7 @@ export type ScannedRoutes = {
     'en.home': { paramsTuple?: []; params?: {} }
     'en.poem.sample': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'health_checks.live': { paramsTuple?: []; params?: {} }
-    'health_checks.ready': { paramsTuple?: []; params?: {} }
+    'health.live': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'poems.store': { paramsTuple?: []; params?: {} }
