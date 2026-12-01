@@ -38,8 +38,8 @@ export const PoemFactory = factory
     poem.paletteColorB = null
     poem.paletteColorC = null
     poem.paletteSeed = null
-    poem.expiresAt = DateTime.now().minus({ hours: 1 })
-    poem.expiredAt = DateTime.now().minus({ minutes: 5 })
+    poem.expiresAt = DateTime.now().minus({ hours: 1 }).startOf('second')
+    poem.expiredAt = DateTime.now().minus({ minutes: 5 }).startOf('second')
   })
   .state('withoutPalette', (poem) => {
     poem.paletteColorA = null

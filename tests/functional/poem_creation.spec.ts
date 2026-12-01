@@ -124,6 +124,7 @@ test.group('Poem creation and expiration', (group) => {
     assert,
   }) => {
     const poem = await setupExpiredPoem({ slug: 'alreadyexp' })
+    await poem.refresh()
     const originalExpiredAt = poem.expiredAt!.toISO()
 
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
