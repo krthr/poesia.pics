@@ -10,19 +10,7 @@ export default class ExpirePoemsJob extends Job<Record<string, never>> {
   }
 
   async execute() {
-    const expiredPoems = await Poem.query().withScopes((scopes) => scopes.needsExpiration())
-
-    let expiredCount = 0
-    for (const poem of expiredPoems) {
-      if (this.signal?.aborted) {
-        break
-      }
-
-      const didExpire = await poem.expire()
-      if (didExpire) {
-        expiredCount++
-      }
-    }
+    const expiredCount = await Poem.expirePending({ signal: this.signal })
 
     if (expiredCount > 0) {
       logger.info({ expiredCount }, 'Expired poems and deleted photos')

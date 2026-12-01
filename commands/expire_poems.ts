@@ -11,15 +11,7 @@ export default class ExpirePoems extends BaseCommand {
   declare json?: boolean
 
   async run() {
-    const expiredPoems = await Poem.query().withScopes((scopes) => scopes.needsExpiration())
-
-    let expiredCount = 0
-    for (const poem of expiredPoems) {
-      const didExpire = await poem.expire()
-      if (didExpire) {
-        expiredCount++
-      }
-    }
+    const expiredCount = await Poem.expirePending()
 
     if (this.json) {
       this.logger.log(JSON.stringify({ expiredCount }))

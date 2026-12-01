@@ -5,39 +5,85 @@ import PhotoProcessingService from '#services/photo_processing_service'
 import { createTempFile, createTestImageBuffer } from '#tests/helpers/poem_fakes'
 
 test.group('PhotoProcessingService', () => {
-  test('preserves landscape aspect ratio, strips EXIF, and produces WebP + AI JPEG + palette', async ({
+  test('resizes landscape images to fit within display and AI bounds while preserving aspect ratio', async ({
     assert,
   }) => {
-    const raw = await createTestImageBuffer({
-      width: 1600,
-      height: 900,
-      r: 180,
-      g: 95,
-      b: 40,
-      format: 'jpeg',
-      withExif: true,
-    })
+    const raw = await createTestImageBuffer({ width: 1600, height: 900, format: 'jpeg' })
     const file = await createTempFile('landscape.jpg', raw)
 
     try {
       const service = new PhotoProcessingService()
       const processed = await service.process(file.path)
 
-      assert.equal(processed.displayExtension, 'webp')
       assert.equal(processed.width, 1200)
       assert.equal(processed.height, 675)
 
+      const aiMeta = await sharp(processed.aiBuffer).metadata()
+      assert.equal(aiMeta.width, 1024)
+      assert.equal(aiMeta.height, 576)
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('converts uploaded images to WebP for display and JPEG for AI input', async ({ assert }) => {
+    const raw = await createTestImageBuffer({ width: 800, height: 600, format: 'png' })
+    const file = await createTempFile('convert.png', raw)
+
+    try {
+      const service = new PhotoProcessingService()
+      const processed = await service.process(file.path)
+
+      assert.equal(processed.displayExtension, 'webp')
+      assert.equal(processed.aiMediaType, 'image/jpeg')
+
       const displayMeta = await sharp(processed.displayBuffer).metadata()
       assert.equal(displayMeta.format, 'webp')
-      assert.equal(displayMeta.width, 1200)
-      assert.equal(displayMeta.height, 675)
-      assert.isUndefined(displayMeta.exif)
 
       const aiMeta = await sharp(processed.aiBuffer).metadata()
       assert.equal(aiMeta.format, 'jpeg')
-      assert.equal(aiMeta.width, 1024)
-      assert.equal(aiMeta.height, 576)
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('strips EXIF metadata from display and AI outputs', async ({ assert }) => {
+    const raw = await createTestImageBuffer({
+      width: 1000,
+      height: 800,
+      format: 'jpeg',
+      withExif: true,
+    })
+    const file = await createTempFile('with-exif.jpg', raw)
+
+    try {
+      const service = new PhotoProcessingService()
+      const processed = await service.process(file.path)
+
+      const displayMeta = await sharp(processed.displayBuffer).metadata()
+      assert.isUndefined(displayMeta.exif)
+
+      const aiMeta = await sharp(processed.aiBuffer).metadata()
       assert.isUndefined(aiMeta.exif)
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('extracts a valid hex color palette from the processed image', async ({ assert }) => {
+    const raw = await createTestImageBuffer({
+      width: 600,
+      height: 600,
+      r: 180,
+      g: 95,
+      b: 40,
+      format: 'jpeg',
+    })
+    const file = await createTempFile('palette.jpg', raw)
+
+    try {
+      const service = new PhotoProcessingService()
+      const processed = await service.process(file.path)
 
       assert.match(processed.palette.colorA, /^#[0-9A-F]{6}$/)
       assert.match(processed.palette.colorB, /^#[0-9A-F]{6}$/)
@@ -84,7 +130,6 @@ test.group('PhotoProcessingService', () => {
       assert.equal(processed.displayExtension, 'webp')
       assert.equal(processed.width, 1200)
       assert.equal(processed.height, 900)
-      assert.match(processed.palette.colorA, /^#[0-9A-F]{6}$/)
     } finally {
       await file.cleanup()
     }

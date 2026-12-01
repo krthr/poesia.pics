@@ -63,6 +63,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
         title: i18n.t('error.statuses.429.title'),
         description: i18n.t('error.statuses.429.description'),
       })
+      // flow-allow response.md: Do not use response.send(...); ExceptionHandler.handle() discards its return value in @adonisjs/http-server, so rendered Inertia output must be sent explicitly
       return ctx.response.status(429).send(rendered)
     }
 

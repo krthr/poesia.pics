@@ -16,6 +16,7 @@ export default class PoemExpiredException extends Exception {
       description: i18n.t('error.statuses.410.description'),
     })
 
+    // flow-allow response.md: Do not use response.send(...); Exception.handle() discards its return value in @adonisjs/http-server, so rendered Inertia output must be sent explicitly
     return ctx.response.status(PoemExpiredException.status).send(rendered)
   }
 }

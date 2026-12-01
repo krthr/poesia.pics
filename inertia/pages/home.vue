@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { useForm, usePage } from '@inertiajs/vue3'
-import { Link } from '@adonisjs/inertia/vue'
+import { usePage } from '@inertiajs/vue3'
+import { Link, useRouter } from '@adonisjs/inertia/vue'
 import AboutModal from '~/components/about_modal.vue'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
@@ -16,16 +16,12 @@ import type { MoodId } from '#types/moods'
 
 const { locale, localePath, t } = useI18n()
 const page = usePage()
+const router = useRouter()
 const { draft, setPhotoFile, setPhotoDimensions, markPreviewFailed, setMood, resetDraft } =
   usePoemDraft()
 
-const form = useForm<{
-  photo: File | null
-  mood: MoodId
-}>({
-  photo: null,
-  mood: draft.value.moodId,
-})
+const isSubmitting = ref(false)
+const validationErrors = ref<Record<string, string>>({})
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const cameraInputRef = ref<HTMLInputElement | null>(null)
@@ -40,10 +36,8 @@ const fileError = computed(() => {
 })
 
 const submitError = computed(
-  () => form.errors.photo || form.errors.mood || page.flash.error || null
+  () => validationErrors.value.photo || validationErrors.value.mood || page.flash.error || null
 )
-
-const isSubmitting = computed(() => form.processing)
 
 let dragDepth = 0
 
@@ -110,21 +104,21 @@ const moodSwatches = computed(() => {
 function openFilePicker() {
   if (isSubmitting.value) return
   fileErrorKey.value = null
-  form.clearErrors()
+  validationErrors.value = {}
   fileInputRef.value?.click()
 }
 
 function openCameraPicker() {
   if (isSubmitting.value) return
   fileErrorKey.value = null
-  form.clearErrors()
+  validationErrors.value = {}
   cameraInputRef.value?.click()
 }
 
 function acceptFile(file: File | undefined) {
   if (!file || isSubmitting.value) return
   fileErrorKey.value = null
-  form.clearErrors()
+  validationErrors.value = {}
 
   const isImage =
     file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|avif)$/i.test(file.name)
@@ -150,9 +144,10 @@ function onFileChange(event: Event) {
 
 function onPhotoLoad(event: Event) {
   const img = event.target as HTMLImageElement
-  if (img.naturalWidth > 0 && img.naturalHeight > 0) {
-    setPhotoDimensions(img.naturalWidth, img.naturalHeight)
+  if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+    return
   }
+  setPhotoDimensions(img.naturalWidth, img.naturalHeight)
 }
 
 function onPhotoError() {
@@ -198,17 +193,34 @@ function selectMood(moodId: MoodId) {
 
 function writePoem() {
   if (!draft.value.photoFile || isSubmitting.value) return
-  form.photo = draft.value.photoFile
-  form.mood = draft.value.moodId
-  form.post(localePath('/poems'), {
-    forceFormData: true,
-    preserveScroll: true,
-    onSuccess: (nextPage) => {
-      if (!nextPage.flash?.error) {
-        resetDraft()
-      }
+  validationErrors.value = {}
+  const storeRoute = locale.value === 'en' ? 'en.poems.store' : 'poems.store'
+  router.post(
+    { route: storeRoute },
+    {
+      photo: draft.value.photoFile,
+      mood: draft.value.moodId,
     },
-  })
+    {
+      forceFormData: true,
+      preserveScroll: true,
+      onStart: () => {
+        isSubmitting.value = true
+      },
+      onError: (errors) => {
+        validationErrors.value = errors
+      },
+      onSuccess: (nextPage) => {
+        if (nextPage.flash?.error) {
+          return
+        }
+        resetDraft()
+      },
+      onFinish: () => {
+        isSubmitting.value = false
+      },
+    }
+  )
 }
 </script>
 

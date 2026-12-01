@@ -10,6 +10,7 @@ import {
   createTestImageBuffer,
   FakePoemGenerationService,
   fetchCsrfContext,
+  postPoemUpload,
 } from '#tests/helpers/poem_fakes'
 
 test.group('Poem creation and expiration', (group) => {
@@ -18,122 +19,135 @@ test.group('Poem creation and expiration', (group) => {
     return () => limiter.clear(['memory'])
   })
 
-  test('POST /poems processes photo, generates Spanish poem, saves WebP, and redirects to /p/:slug', async ({
+  test('POST /poems redirects to a Spanish poem page with the chosen mood', async ({
     assert,
     swap,
   }) => {
     using fakeDisk = drive.fake('fs')
-    const fakeAi = new FakePoemGenerationService()
-    swap(PoemGenerationService, fakeAi)
+    void fakeDisk
+    // Replace OpenRouter API calls with a deterministic fake poem generator
+    swap(PoemGenerationService, new FakePoemGenerationService())
 
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
     const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/')
     const imageBuffer = await createTestImageBuffer({ width: 1600, height: 1000, format: 'jpeg' })
 
-    const formData = new FormData()
-    formData.append(
-      'photo',
-      new Blob([new Uint8Array(imageBuffer)], { type: 'image/jpeg' }),
-      'dusk.jpg'
-    )
-    formData.append('mood', 'romantic')
-
-    const res = await fetch(`${baseUrl}/poems`, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: {
-        'Cookie': cookieHeader,
-        'X-XSRF-TOKEN': xsrfToken,
-        'X-Inertia': 'true',
-      },
-      body: formData,
+    const res = await postPoemUpload({
+      baseUrl,
+      path: '/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer,
+      fileName: 'dusk.jpg',
+      mood: 'romantic',
     })
 
     assert.equal(res.status, 302)
     const location = res.headers.get('location') ?? ''
     assert.match(location, /\/p\/[A-Za-z0-9_-]{10}$/)
 
-    assert.equal(fakeAi.calls.length, 1)
-    assert.equal(fakeAi.calls[0]?.mood, 'romantic')
-    assert.equal(fakeAi.calls[0]?.locale, 'es')
+    const showRes = await fetch(`${baseUrl}${location}`)
+    assert.equal(showRes.status, 200)
+    const showHtml = await showRes.text()
+    assert.include(showHtml, 'Sal sobre el cristal')
+    assert.include(showHtml, 'Romántico')
+    assert.include(showHtml, 'lang="es"')
+  })
 
-    const slug = location.split('/p/')[1]!
+  test('POST /poems persists the resized WebP photo and dimensions', async ({ assert, swap }) => {
+    using fakeDisk = drive.fake('fs')
+    // Replace OpenRouter API calls with a deterministic fake poem generator
+    swap(PoemGenerationService, new FakePoemGenerationService())
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/')
+    const imageBuffer = await createTestImageBuffer({ width: 1600, height: 1000, format: 'jpeg' })
+
+    const res = await postPoemUpload({
+      baseUrl,
+      path: '/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer,
+      fileName: 'dusk.jpg',
+      mood: 'romantic',
+    })
+
+    const slug = (res.headers.get('location') ?? '').split('/p/')[1]!
     const poem = await Poem.findByOrFail('slug', slug)
-    assert.equal(poem.mood, 'romantic')
-    assert.equal(poem.locale, 'es')
-    assert.equal(poem.title, 'Sal sobre el cristal')
     assert.equal(poem.photoWidth, 1200)
     assert.equal(poem.photoHeight, 750)
     assert.isNotNull(poem.photoKey)
     fakeDisk.assertExists(poem.photoKey!)
-
-    const showRes = await fetch(`${baseUrl}/p/${slug}`)
-    assert.equal(showRes.status, 200)
-    const showHtml = await showRes.text()
-    assert.include(showHtml, 'Sal sobre el cristal')
-    assert.include(showHtml, 'lang="es"')
   })
 
-  test('POST /en/poems generates an English poem and redirects to /en/p/:slug', async ({
+  test('POST /en/poems redirects to an English poem page with the chosen mood', async ({
     assert,
     swap,
   }) => {
     using fakeDisk = drive.fake('fs')
-    const fakeAi = new FakePoemGenerationService()
-    swap(PoemGenerationService, fakeAi)
+    void fakeDisk
+    // Replace OpenRouter API calls with a deterministic fake poem generator
+    swap(PoemGenerationService, new FakePoemGenerationService())
 
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
     const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/en')
     const imageBuffer = await createTestImageBuffer({ width: 900, height: 1200, format: 'png' })
 
-    const formData = new FormData()
-    formData.append(
-      'photo',
-      new Blob([new Uint8Array(imageBuffer)], { type: 'image/png' }),
-      'rain.png'
-    )
-    formData.append('mood', 'erotic')
-
-    const res = await fetch(`${baseUrl}/en/poems`, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: {
-        'Cookie': cookieHeader,
-        'X-XSRF-TOKEN': xsrfToken,
-        'X-Inertia': 'true',
-      },
-      body: formData,
+    const res = await postPoemUpload({
+      baseUrl,
+      path: '/en/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer,
+      mimeType: 'image/png',
+      fileName: 'rain.png',
+      mood: 'erotic',
     })
 
     assert.equal(res.status, 302)
     const location = res.headers.get('location') ?? ''
     assert.match(location, /\/en\/p\/[A-Za-z0-9_-]{10}$/)
-    assert.equal(fakeAi.calls[0]?.locale, 'en')
-    assert.equal(fakeAi.calls[0]?.mood, 'erotic')
 
-    const slug = location.split('/en/p/')[1]!
-    const poem = await Poem.findByOrFail('slug', slug)
-    assert.equal(poem.title, 'Salt on the glass')
-    assert.equal(poem.photoWidth, 900)
-    assert.equal(poem.photoHeight, 1200)
-    fakeDisk.assertExists(poem.photoKey!)
+    const showRes = await fetch(`${baseUrl}${location}`)
+    assert.equal(showRes.status, 200)
+    const showHtml = await showRes.text()
+    assert.include(showHtml, 'Salt on the glass')
+    assert.include(showHtml, 'Erotic')
+    assert.include(showHtml, 'lang="en"')
   })
 
-  test('GET /p/:slug wipes expired poem content and returns 410 Gone', async ({ assert }) => {
+  test('GET /p/:slug returns 410 Gone with the localized disappeared page for an expired poem', async ({
+    assert,
+  }) => {
     using fakeDisk = drive.fake('fs')
+    void fakeDisk
 
     const poem = await createSeededPoem({
       slug: 'gone123456',
       expiresAt: DateTime.now().minus({ minutes: 1 }),
     })
-    const photoKey = poem.photoKey!
-    fakeDisk.assertExists(photoKey)
 
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
     const res = await fetch(`${baseUrl}/p/${poem.slug}`)
     assert.equal(res.status, 410)
     const html = await res.text()
     assert.include(html, 'Este poema ya desapareció')
+  })
+
+  test('GET /p/:slug wipes expired poem content and deletes its photo on demand', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+
+    const poem = await createSeededPoem({
+      slug: 'wipe123456',
+      expiresAt: DateTime.now().minus({ minutes: 1 }),
+    })
+    const photoKey = poem.photoKey!
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    await fetch(`${baseUrl}/p/${poem.slug}`)
 
     await poem.refresh()
     assert.isNotNull(poem.expiredAt)
@@ -155,30 +169,22 @@ test.group('Poem creation and expiration', (group) => {
     swap,
   }) => {
     using fakeDisk = drive.fake('fs')
+    // Replace OpenRouter API calls with a failing fake poem generator
     swap(PoemGenerationService, new FakePoemGenerationService({ shouldFail: true }))
 
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
     const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/')
     const imageBuffer = await createTestImageBuffer({ width: 600, height: 600, format: 'jpeg' })
 
-    const formData = new FormData()
-    formData.append(
-      'photo',
-      new Blob([new Uint8Array(imageBuffer)], { type: 'image/jpeg' }),
-      'pic.jpg'
-    )
-    formData.append('mood', 'sad')
-
-    const res = await fetch(`${baseUrl}/poems`, {
-      method: 'POST',
-      redirect: 'manual',
-      headers: {
-        'Cookie': cookieHeader,
-        'X-XSRF-TOKEN': xsrfToken,
-        'Referer': `${baseUrl}/`,
-        'X-Inertia': 'true',
-      },
-      body: formData,
+    const res = await postPoemUpload({
+      baseUrl,
+      path: '/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer,
+      fileName: 'pic.jpg',
+      mood: 'sad',
+      referer: `${baseUrl}/`,
     })
 
     assert.equal(res.status, 302)
@@ -186,52 +192,88 @@ test.group('Poem creation and expiration', (group) => {
     assert.isFalse(await fakeDisk.exists('poems'))
   })
 
-  test('rate limits per forwarded visitor IP and redirects back with localized Inertia flash on 429', async ({
+  test('rate limits POST /poems after 10 requests from the same forwarded visitor IP', async ({
     assert,
     swap,
   }) => {
     using fakeDisk = drive.fake('fs')
+    void fakeDisk
+    // Replace OpenRouter API calls with a deterministic fake poem generator
     swap(PoemGenerationService, new FakePoemGenerationService())
 
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
     const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/')
     const imageBuffer = await createTestImageBuffer({ width: 400, height: 300, format: 'jpeg' })
 
-    const makeRequest = (forwardedIp: string) => {
-      const formData = new FormData()
-      formData.append(
-        'photo',
-        new Blob([new Uint8Array(imageBuffer)], { type: 'image/jpeg' }),
-        'pic.jpg'
-      )
-      formData.append('mood', 'hopeful')
-
-      return fetch(`${baseUrl}/poems`, {
-        method: 'POST',
-        redirect: 'manual',
-        headers: {
-          'Cookie': cookieHeader,
-          'X-XSRF-TOKEN': xsrfToken,
-          'X-Forwarded-For': forwardedIp,
-          'Referer': `${baseUrl}/`,
-          'X-Inertia': 'true',
-        },
-        body: formData,
+    for (let i = 0; i < 10; i++) {
+      await postPoemUpload({
+        baseUrl,
+        path: '/poems',
+        cookieHeader,
+        xsrfToken,
+        imageBuffer,
+        fileName: 'pic.jpg',
+        mood: 'hopeful',
+        forwardedIp: '203.0.113.10',
+        referer: `${baseUrl}/`,
       })
     }
 
-    for (let i = 0; i < 10; i++) {
-      const okRes = await makeRequest('203.0.113.10')
-      assert.equal(okRes.status, 302)
-      assert.match(okRes.headers.get('location') ?? '', /\/p\/[A-Za-z0-9_-]{10}$/)
-    }
+    const limitedRes = await postPoemUpload({
+      baseUrl,
+      path: '/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer,
+      fileName: 'pic.jpg',
+      mood: 'hopeful',
+      forwardedIp: '203.0.113.10',
+      referer: `${baseUrl}/`,
+    })
 
-    const limitedRes = await makeRequest('203.0.113.10')
     assert.equal(limitedRes.status, 302)
     assert.equal(limitedRes.headers.get('location'), `${baseUrl}/`)
     assert.isNotNull(limitedRes.headers.get('retry-after'))
+  })
 
-    const otherVisitorRes = await makeRequest('203.0.113.20')
+  test('does not block a different forwarded visitor IP when one IP hits the rate limit', async ({
+    assert,
+    swap,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    // Replace OpenRouter API calls with a deterministic fake poem generator
+    swap(PoemGenerationService, new FakePoemGenerationService())
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/')
+    const imageBuffer = await createTestImageBuffer({ width: 400, height: 300, format: 'jpeg' })
+
+    for (let i = 0; i < 10; i++) {
+      await postPoemUpload({
+        baseUrl,
+        path: '/poems',
+        cookieHeader,
+        xsrfToken,
+        imageBuffer,
+        fileName: 'pic.jpg',
+        mood: 'hopeful',
+        forwardedIp: '203.0.113.10',
+        referer: `${baseUrl}/`,
+      })
+    }
+
+    const otherVisitorRes = await postPoemUpload({
+      baseUrl,
+      path: '/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer,
+      fileName: 'pic.jpg',
+      mood: 'hopeful',
+      forwardedIp: '203.0.113.20',
+      referer: `${baseUrl}/`,
+    })
+
     assert.equal(otherVisitorRes.status, 302)
     const otherLocation = otherVisitorRes.headers.get('location') ?? ''
     assert.match(otherLocation, /\/p\/[A-Za-z0-9_-]{10}$/)

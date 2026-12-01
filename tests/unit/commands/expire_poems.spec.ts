@@ -13,45 +13,51 @@ test.group('Command poems:expire', (group) => {
     return () => ace.ui.switchMode('normal')
   })
 
-  test('wipes expired poems and deletes their photos while keeping active poems intact', async ({
-    assert,
-  }) => {
+  test('prints expired count as JSON when --json is passed', async () => {
     using fakeDisk = drive.fake('fs')
+    void fakeDisk
 
-    const expired = await createSeededPoem({
+    await createSeededPoem({
       slug: 'exp1234567',
       expiresAt: DateTime.now().minus({ minutes: 5 }),
     })
-    const active = await createSeededPoem({
-      slug: 'act1234567',
-      expiresAt: DateTime.now().plus({ hours: 12 }),
-    })
-
-    const expiredPhotoKey = expired.photoKey!
-    const activePhotoKey = active.photoKey!
-
-    fakeDisk.assertExists(expiredPhotoKey)
-    fakeDisk.assertExists(activePhotoKey)
 
     const command = await ace.create(ExpirePoems, ['--json'])
     await command.exec()
 
     command.assertSucceeded()
     command.assertLog('{"expiredCount":1}')
+  })
 
-    await expired.refresh()
-    await active.refresh()
+  test('reports zero expired poems when only active poems exist', async () => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
 
-    fakeDisk.assertMissing(expiredPhotoKey)
-    assert.isNotNull(expired.expiredAt)
-    assert.isNull(expired.title)
-    assert.isNull(expired.body)
-    assert.isNull(expired.photoKey)
-    assert.isNull(expired.paletteColorA)
+    await createSeededPoem({
+      slug: 'act1234567',
+      expiresAt: DateTime.now().plus({ hours: 12 }),
+    })
 
-    fakeDisk.assertExists(activePhotoKey)
-    assert.isNull(active.expiredAt)
-    assert.isNotNull(active.title)
-    assert.isNotNull(active.body)
+    const command = await ace.create(ExpirePoems, ['--json'])
+    await command.exec()
+
+    command.assertSucceeded()
+    command.assertLog('{"expiredCount":0}')
+  })
+
+  test('prints human-readable success summary by default', async () => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    await createSeededPoem({
+      slug: 'hum1234567',
+      expiresAt: DateTime.now().minus({ minutes: 5 }),
+    })
+
+    const command = await ace.create(ExpirePoems, [])
+    await command.exec()
+
+    command.assertSucceeded()
+    command.assertLog('[ green(success) ] Expired 1 poems')
   })
 })

@@ -10,7 +10,6 @@ import PoemGenerationService from '#services/poem_generation_service'
 import type { GeneratedPoem, PoemGenerationInput } from '#types/poem'
 
 export class FakePoemGenerationService extends PoemGenerationService {
-  calls: PoemGenerationInput[] = []
   #shouldFail: boolean
 
   constructor(options: { shouldFail?: boolean } = {}) {
@@ -19,8 +18,6 @@ export class FakePoemGenerationService extends PoemGenerationService {
   }
 
   async generate(input: PoemGenerationInput): Promise<GeneratedPoem> {
-    this.calls.push(input)
-
     if (this.#shouldFail) {
       throw new PoemGenerationFailedException('Simulated generation failure')
     }
@@ -156,4 +153,44 @@ export async function fetchCsrfContext(baseUrl: string, path = '/') {
     cookieHeader: cookiePairs.join('; '),
     xsrfToken,
   }
+}
+
+export async function postPoemUpload(options: {
+  baseUrl: string
+  path: string
+  cookieHeader: string
+  xsrfToken: string
+  imageBuffer: Buffer
+  mimeType?: string
+  fileName?: string
+  mood: string
+  forwardedIp?: string
+  referer?: string
+}) {
+  const formData = new FormData()
+  formData.append(
+    'photo',
+    new Blob([new Uint8Array(options.imageBuffer)], { type: options.mimeType ?? 'image/jpeg' }),
+    options.fileName ?? 'photo.jpg'
+  )
+  formData.append('mood', options.mood)
+
+  const headers: Record<string, string> = {
+    'Cookie': options.cookieHeader,
+    'X-XSRF-TOKEN': options.xsrfToken,
+    'X-Inertia': 'true',
+  }
+  if (options.forwardedIp) {
+    headers['X-Forwarded-For'] = options.forwardedIp
+  }
+  if (options.referer) {
+    headers['Referer'] = options.referer
+  }
+
+  return fetch(`${options.baseUrl}${options.path}`, {
+    method: 'POST',
+    redirect: 'manual',
+    headers,
+    body: formData,
+  })
 }

@@ -35,6 +35,9 @@ jobs:
           cp .env.example .env
           node ace generate:key --force
 
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
       - name: Lint
         run: npm run lint
 
