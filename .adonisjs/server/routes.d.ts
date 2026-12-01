@@ -6,9 +6,13 @@ export type ScannedRoutes = {
   ALL: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'home': { paramsTuple?: []; params?: {} }
+    'about': { paramsTuple?: []; params?: {} }
+    'privacy': { paramsTuple?: []; params?: {} }
     'poems.store': { paramsTuple?: []; params?: {} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
+    'en.about': { paramsTuple?: []; params?: {} }
+    'en.privacy': { paramsTuple?: []; params?: {} }
     'en.poems.store': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
@@ -16,16 +20,24 @@ export type ScannedRoutes = {
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'home': { paramsTuple?: []; params?: {} }
+    'about': { paramsTuple?: []; params?: {} }
+    'privacy': { paramsTuple?: []; params?: {} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
+    'en.about': { paramsTuple?: []; params?: {} }
+    'en.privacy': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'home': { paramsTuple?: []; params?: {} }
+    'about': { paramsTuple?: []; params?: {} }
+    'privacy': { paramsTuple?: []; params?: {} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
+    'en.about': { paramsTuple?: []; params?: {} }
+    'en.privacy': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }

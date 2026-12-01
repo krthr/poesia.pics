@@ -20,6 +20,18 @@ const routes = {
     tokens: [[0,"/"]],
     types: placeholder as Registry['home']['types'],
   },
+  'about': {
+    methods: ["GET","HEAD"],
+    pattern: '/acerca',
+    tokens: [[0,"acerca"]],
+    types: placeholder as Registry['about']['types'],
+  },
+  'privacy': {
+    methods: ["GET","HEAD"],
+    pattern: '/privacidad',
+    tokens: [[0,"privacidad"]],
+    types: placeholder as Registry['privacy']['types'],
+  },
   'poems.store': {
     methods: ["POST"],
     pattern: '/poems',
@@ -37,6 +49,18 @@ const routes = {
     pattern: '/en',
     tokens: [[0,"en"]],
     types: placeholder as Registry['en.home']['types'],
+  },
+  'en.about': {
+    methods: ["GET","HEAD"],
+    pattern: '/en/about',
+    tokens: [[0,"en"],[0,"about"]],
+    types: placeholder as Registry['en.about']['types'],
+  },
+  'en.privacy': {
+    methods: ["GET","HEAD"],
+    pattern: '/en/privacy',
+    tokens: [[0,"en"],[0,"privacy"]],
+    types: placeholder as Registry['en.privacy']['types'],
   },
   'en.poems.store': {
     methods: ["POST"],

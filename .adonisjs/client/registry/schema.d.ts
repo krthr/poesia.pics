@@ -34,6 +34,32 @@ export interface Registry {
       rawResponse: ExtractRawResponse<unknown>
     }
   }
+  'about': {
+    methods: ["GET","HEAD"]
+    pattern: '/acerca'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
+    }
+  }
+  'privacy': {
+    methods: ["GET","HEAD"]
+    pattern: '/privacidad'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
+    }
+  }
   'poems.store': {
     methods: ["POST"]
     pattern: '/poems'
@@ -63,6 +89,32 @@ export interface Registry {
   'en.home': {
     methods: ["GET","HEAD"]
     pattern: '/en'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
+    }
+  }
+  'en.about': {
+    methods: ["GET","HEAD"]
+    pattern: '/en/about'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
+    }
+  }
+  'en.privacy': {
+    methods: ["GET","HEAD"]
+    pattern: '/en/privacy'
     types: {
       body: {}
       paramsTuple: []

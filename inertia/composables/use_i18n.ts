@@ -1,7 +1,7 @@
 import { computed, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { IntlMessageFormat } from 'intl-messageformat'
-import { Locale, LOCALES } from '#shared/locale'
+import { DEFAULT_LOCALE, Locale, LOCALES } from '#shared/locale'
 import type { LocaleCode, LocaleTarget } from '#types/locale'
 
 const icuCache = new Map<string, IntlMessageFormat>()
@@ -52,6 +52,12 @@ export function useI18n() {
 
   const locales = computed(() => LOCALES)
   const homeRoute = computed<'en.home' | 'home'>(() => (locale.value === 'en' ? 'en.home' : 'home'))
+  const aboutRoute = computed<'en.about' | 'about'>(() =>
+    locale.value === 'en' ? 'en.about' : 'about'
+  )
+  const privacyRoute = computed<'en.privacy' | 'privacy'>(() =>
+    locale.value === 'en' ? 'en.privacy' : 'privacy'
+  )
 
   function t(key: string, data?: Record<string, string | number>): string {
     const template = translations.value[key]
@@ -71,18 +77,25 @@ export function useI18n() {
 
   const canonicalUrl = computed(() => new Locale(locale.value).canonicalUrl(page.url))
 
-  const alternateLinks = computed(() =>
-    LOCALES.map((item) => ({
+  const alternateLinks = computed(() => [
+    ...LOCALES.map((item) => ({
       code: item.code,
       hreflang: item.language,
       href: new Locale(item.code).canonicalUrl(page.url),
-    }))
-  )
+    })),
+    {
+      code: 'x-default',
+      hreflang: 'x-default',
+      href: new Locale(DEFAULT_LOCALE).canonicalUrl(page.url),
+    },
+  ])
 
   return {
     locale,
     locales,
     homeRoute,
+    aboutRoute,
+    privacyRoute,
     t,
     localePath,
     switchLocalePath,

@@ -25,6 +25,7 @@
     "navAria": "Site information",
     "noAccount": "No account needed",
     "about": "About",
+    "privacy": "Privacy",
     "dropZoneAria": "Drop a photo here or choose a photo",
     "dropTitleIdle": "Drop a photo here",
     "dropTitleDragging": "Release to place photo",
@@ -54,10 +55,92 @@
     "writeHintMobileEmptyLine2": "and the poem lasts 24 hours."
   },
   "about": {
-    "closeAria": "Close about dialog",
+    "closeAria": "Dismiss notification",
     "p1": "Drop a photograph, choose how it should feel, and receive a single poem written for that frame.",
     "p2": "No account needed. One photo gets one poem, it can’t be rewritten, and both the photo and its poem disappear 24 hours later.",
     "action": "Back to the field"
+  },
+  "editorial": {
+    "navAria": "Site navigation",
+    "studio": "Studio",
+    "writePoemCta": "Write a poem",
+    "backToStudio": "Back to the studio"
+  },
+  "aboutPage": {
+    "metaTitle": "About",
+    "metaDescription": "How poesia.pics works: upload a photo, choose one of 8 moods, receive a single unique poem, and share or save it as an image before it disappears in 24 hours.",
+    "eyebrow": "About poesia.pics",
+    "title": "One photograph, one poem, and twenty-four hours.",
+    "lead": "poesia.pics turns a photograph into a single poem written for that frame. It asks for no account, keeps no permanent archive, and lets every piece vanish a day after it is written.",
+    "fieldCaption": "One photo, one poem. It lasts 24 hours.",
+    "howHeading": "How it works",
+    "howIntro": "Four quiet steps designed for unhurried reading rather than endless generation.",
+    "steps": {
+      "uploadTitle": "Upload a photograph",
+      "uploadBody": "Drop an image onto the color field, choose one from your device, or take a photo on mobile. We read its light and sample a three-color palette drawn directly from your frame.",
+      "moodTitle": "Choose how it should feel",
+      "moodBody": "Pick one of eight moods. Both the animated color field and your photo’s extracted palette shift into that register before the poem is written.",
+      "poemTitle": "Receive one unique poem",
+      "poemBody": "A vision model reads the composition, details, and atmosphere of your photograph to write an original poem in English or Spanish tuned to the mood you chose.",
+      "shareTitle": "Share or save as an image",
+      "shareBody": "For 24 hours your poem lives at its own link. Copy the text, share the URL, or save a composed image print with the photograph and verses before the clock runs out."
+    },
+    "moodsHeading": "The eight moods",
+    "moodsIntro": "Each mood shapes both the poetic voice and the chromatic wash behind the photograph. The same frame read through two different moods yields two distinct poems.",
+    "formatsHeading": "Supported formats and the 24-hour philosophy",
+    "formatsP1": "poesia.pics accepts JPG, PNG, WebP, AVIF, and HEIC photographs up to 20 MB. Images are oriented and resized so your photograph displays cleanly alongside the text.",
+    "formatsP2": "Every photograph receives one poem that cannot be rewritten or regenerated on the same link. Twenty-four hours after creation, both the stored photograph and the poem text are automatically and permanently deleted.",
+    "formatsP3": "Keeping poems ephemeral changes how they are read. A page you know will disappear by tomorrow invites closer attention—and if you want to keep it, you can copy the verses or download the print before the day closes.",
+    "faqHeading": "Frequently asked questions",
+    "faq": {
+      "q1": "Do I need an account to use poesia.pics?",
+      "a1": "No. You can upload a photograph and read your poem immediately, with no sign-up, email address, or public profile.",
+      "q2": "Can I rewrite or regenerate a poem?",
+      "a2": "No. Each link keeps the first and only poem written for that photograph. That constraint is part of the piece.",
+      "q3": "What happens to my photograph and poem after 24 hours?",
+      "a3": "Both are deleted automatically. The stored image file is removed, the poem text and palette metadata are cleared, and the URL returns HTTP 410 Gone.",
+      "q4": "Which image formats and file sizes are supported?",
+      "a4": "JPG, PNG, WebP, AVIF, and HEIC images up to 20 MB each.",
+      "q5": "Can I save a copy before it disappears?",
+      "a5": "Yes. While the link is live, you can copy the poem text or choose “Save as image” to download a framed card containing both the photograph and the poem."
+    },
+    "privacyLinkNote": "Read how we handle your photographs in our"
+  },
+  "privacyPage": {
+    "metaTitle": "Privacy Policy",
+    "metaDescription": "poesia.pics privacy policy: what data is processed, vision AI via OpenRouter, automatic 24-hour deletion of photos and poems, and technical-only cookies.",
+    "eyebrow": "Privacy & Trust",
+    "title": "Built to forget after twenty-four hours.",
+    "lead": "Uploading a personal photograph is an act of trust. This page explains clearly what data is processed, which third-party AI service writes the poem, and how everything is deleted.",
+    "fieldCaption": "No accounts. No trackers. 24 hours.",
+    "updated": "Last updated: December 2026",
+    "dataHeading": "What data is processed",
+    "dataIntro": "We process only the minimum information required to display your photograph, compose your poem, and protect the service from abuse:",
+    "dataItems": {
+      "photoLabel": "Your uploaded photograph:",
+      "photoBody": "the image is oriented and resized into a WebP display copy for the poem page and a temporary JPEG used for vision analysis. The raw temporary upload is removed immediately after processing.",
+      "moodLabel": "Selected mood and language:",
+      "moodBody": "the mood you pick from the eight options and the active site language (English or Spanish) used to guide the poem.",
+      "poemLabel": "Generated poem and palette:",
+      "poemBody": "the poem title, stanzas, image dimensions, extracted three-color palette, and creation and expiration timestamps.",
+      "rateLimitLabel": "Abuse-prevention counters:",
+      "rateLimitBody": "short-lived IP-based rate-limit counters (10 poems per hour per IP) used strictly to prevent automated abuse."
+    },
+    "aiHeading": "Third-party AI processing",
+    "aiP1": "To write your poem, the resized photograph along with your chosen mood and language is sent to vision-capable language models routed through OpenRouter solely for the purpose of generating the poem text.",
+    "aiP2": "poesia.pics does not sell photographs, serve ads, or build user profiles. Model requests are made strictly for inference to compose the poem you asked for. You can review how OpenRouter handles API requests in its privacy policy:",
+    "aiLinkLabel": "OpenRouter Privacy Policy",
+    "deletionHeading": "Automatic 24-hour deletion (410 Gone)",
+    "deletionP1": "Every poem is created with a strict 24-hour lifespan. A scheduled background sweep automatically deletes the stored photograph file and clears the poem title, text, dimensions, and color palette from our database.",
+    "deletionP2": "If anyone visits an expired link before the next scheduled sweep runs, deletion happens on the spot and the server returns HTTP 410 Gone. Once deleted, neither the photo nor the poem can be recovered.",
+    "deletionP3": "There are no user accounts, login credentials, or tracking profiles tied to your browser.",
+    "cookiesHeading": "Technical cookies only",
+    "cookiesP1": "poesia.pics sets only strictly necessary first-party cookies: a session cookie used to deliver transient error or status notices and a CSRF token cookie (XSRF-TOKEN) that protects photo submissions.",
+    "cookiesP2": "We do not use advertising cookies, third-party tracking pixels, or behavioral analytics.",
+    "contactHeading": "Contact and inquiries",
+    "contactP1": "If you have privacy questions or would like a poem removed before its 24-hour window ends, email us with the poem’s URL at",
+    "contactEmail": "hola@poesia.pics",
+    "aboutLinkNote": "Want to learn how the studio works? Read"
   },
   "error": {
     "eyebrow": "Error {status}",
@@ -116,35 +199,43 @@
   "moods": {
     "romantic": {
       "label": "Romantic",
-      "fieldState": "photo palette · romantic silk"
+      "fieldState": "photo palette · romantic silk",
+      "description": "Luminous devotion and sensory closeness, softened into crimson and rose silk washes drawn from your photo’s light."
     },
     "erotic": {
       "label": "Erotic",
-      "fieldState": "photo palette · erotic velvet"
+      "fieldState": "photo palette · erotic velvet",
+      "description": "Restrained heat, skin, and low shadow in a literary register, paired with deep garnet and ember velvet tones."
     },
     "sad": {
       "label": "Sad",
-      "fieldState": "photo palette · sad rain"
+      "fieldState": "photo palette · sad rain",
+      "description": "Unsentimental precision and quiet stillness, cooled into slate blues and rainfall hues."
     },
     "nostalgic": {
       "label": "Nostalgic",
-      "fieldState": "photo palette · nostalgic wash"
+      "fieldState": "photo palette · nostalgic wash",
+      "description": "Memory anchored in ordinary objects, late light, and the weight of time, warmed by amber and weathered blue."
     },
     "tender": {
       "label": "Tender",
-      "fieldState": "photo palette · tender halo"
+      "fieldState": "photo palette · tender halo",
+      "description": "Quiet domestic grace and gentle attention to fragile detail, framed in a soft peach and sage halo."
     },
     "restless": {
       "label": "Restless",
-      "fieldState": "photo palette · restless ripples"
+      "fieldState": "photo palette · restless ripples",
+      "description": "Kinetic energy and motion at the edge of the frame, rippled with mineral green and sharp chartreuse."
     },
     "hopeful": {
       "label": "Hopeful",
-      "fieldState": "photo palette · hopeful sun-shafts"
+      "fieldState": "photo palette · hopeful sun-shafts",
+      "description": "Clear morning air and grounded wonder without cliché, lifted by sunlight gold, mint, and open sky blue."
     },
     "wry": {
       "label": "Wry",
-      "fieldState": "photo palette · wry offset"
+      "fieldState": "photo palette · wry offset",
+      "description": "Dry understatement and affectionate wit about everyday life, balanced in stone, olive, and terracotta."
     }
   }
 }
