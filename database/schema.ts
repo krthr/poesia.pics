@@ -5,6 +5,48 @@
  */
 
 import { BaseModel, column } from '@adonisjs/lucid/orm'
+import { DateTime } from 'luxon'
+
+export class PoemSchema extends BaseModel {
+  static $columns = ['body', 'createdAt', 'expiredAt', 'expiresAt', 'id', 'locale', 'model', 'mood', 'paletteColorA', 'paletteColorB', 'paletteColorC', 'paletteSeed', 'photoHeight', 'photoKey', 'photoWidth', 'slug', 'title', 'updatedAt'] as const
+  $columns = PoemSchema.$columns
+  @column()
+  declare body: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare expiredAt: DateTime | null
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare locale: string
+  @column()
+  declare model: string | null
+  @column()
+  declare mood: string
+  @column()
+  declare paletteColorA: string | null
+  @column()
+  declare paletteColorB: string | null
+  @column()
+  declare paletteColorC: string | null
+  @column()
+  declare paletteSeed: number | null
+  @column()
+  declare photoHeight: number | null
+  @column()
+  declare photoKey: string | null
+  @column()
+  declare photoWidth: number | null
+  @column()
+  declare slug: string
+  @column()
+  declare title: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
 
 export class RateLimitSchema extends BaseModel {
   static $columns = ['expire', 'key', 'points'] as const

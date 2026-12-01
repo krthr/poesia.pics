@@ -376,7 +376,10 @@ const MOOD_TONE_RECIPES: Record<MoodId, MoodToneRecipe | null> = {
  * and applies each mood's subtle emotional temperature, contrast, and lift
  * before recomputing adaptive ink contrast and lifespan bar colors.
  */
-export function modulatePaletteForMood(palette: PhotoPalette, moodId: MoodId): PhotoPalette {
+export function modulatePaletteForMood(
+  palette: Pick<PhotoPalette, 'colorA' | 'colorB' | 'colorC' | 'seed'>,
+  moodId: MoodId
+): PhotoPalette {
   const a = hexToRgb(palette.colorA)
   const b = hexToRgb(palette.colorB)
   const c = hexToRgb(palette.colorC)

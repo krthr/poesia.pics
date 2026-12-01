@@ -1,0 +1,297 @@
+import { generateText, Output } from 'ai'
+import { createOpenRouter } from '@openrouter/ai-sdk-provider'
+import { z } from 'zod'
+import PoemGenerationFailedException from '#exceptions/poem_generation_failed_exception'
+import env from '#start/env'
+import { SITE_BASE_URL, type LocaleCode } from '#shared/locale'
+import type { MoodId } from '#shared/moods'
+import type { GeneratedPoem, MoodPoeticVoice, PoemGenerationInput } from '#types/poem'
+
+const DEFAULT_PRIMARY_MODEL = 'x-ai/grok-4.1-fast'
+const DEFAULT_FALLBACK_MODELS = [
+  'mistralai/mistral-large-2512',
+  'mistralai/mistral-small-3.2-24b-instruct',
+]
+const SOFT_REFUSAL_FALLBACK_MODEL = 'mistralai/mistral-small-3.2-24b-instruct'
+const IGNORED_PROVIDERS = ['alibaba', 'siliconflow', 'google-vertex', 'amazon-bedrock', 'azure']
+const GENERATION_TIMEOUT_MS = 25_000
+
+const POEM_OUTPUT_SCHEMA = z.object({
+  title: z
+    .string()
+    .min(2)
+    .max(120)
+    .describe('Concise, evocative poem title (2 to 6 words, no trailing period, no quotes).'),
+  stanzas: z
+    .array(z.string().min(4))
+    .min(2)
+    .max(4)
+    .describe(
+      'Three short stanzas (each 3 lines separated by single newlines \\n). Do not number stanzas.'
+    ),
+})
+
+const MOOD_VOICES: Record<LocaleCode, Record<MoodId, MoodPoeticVoice>> = {
+  en: {
+    romantic: {
+      poets: 'Ada Limón and Rainer Maria Rilke',
+      register: 'luminous devotion, sensory closeness, warmth lingering past its hour',
+    },
+    erotic: {
+      poets: 'Sappho, Sharon Olds, and Leonard Cohen',
+      register:
+        'sensual, restrained heat, skin and shadow, breath and low fever—literary and evocative, never crude or clinical',
+    },
+    sad: {
+      poets: 'Elizabeth Bishop and Louise Glück',
+      register: 'unsentimental precision, quiet stillness, slate-toned absence and restraint',
+    },
+    nostalgic: {
+      poets: 'Seamus Heaney and Ted Kooser',
+      register: 'memory anchored in ordinary objects, light, weather, and the weight of time',
+    },
+    tender: {
+      poets: 'Mary Oliver and Raymond Carver',
+      register: 'quiet domestic grace, small mercies, gentle attention to fragile detail',
+    },
+    restless: {
+      poets: "Frank O'Hara and Anne Carson",
+      register: 'kinetic energy, impatience, motion at the edge of the frame, sharp edges',
+    },
+    hopeful: {
+      poets: 'Ross Gay and Mary Oliver',
+      register: 'clear morning air, grounded wonder, openness without sentimentality or clichés',
+    },
+    wry: {
+      poets: 'Wisława Szymborska and Billy Collins',
+      register: 'dry understatement, deadpan irony, affectionate wit about everyday life',
+    },
+  },
+  es: {
+    romantic: {
+      poets: 'Pedro Salinas y Pablo Neruda',
+      register: 'devoción luminosa, cercanía sensorial, calidez que se queda un poco más',
+    },
+    erotic: {
+      poets: 'Cristina Peri Rossi y Luis Cernuda',
+      register:
+        'calor contenido, piel, penumbra, respiración y deseo literario; sensual y sugerente, nunca vulgar ni clínico',
+    },
+    sad: {
+      poets: 'Alejandra Pizarnik e Idea Vilariño',
+      register: 'precisión sobria, quietud, ausencia contenida sin melodrama',
+    },
+    nostalgic: {
+      poets: 'Antonio Machado y Jorge Luis Borges',
+      register: 'memoria sostenida en objetos cotidianos, luz tardía y el peso del tiempo',
+    },
+    tender: {
+      poets: 'Jaime Sabines e Ida Vitale',
+      register: 'calidez doméstica, pequeñas misericordias, atención suave a lo frágil',
+    },
+    restless: {
+      poets: 'Federico García Lorca y Roberto Bolaño',
+      register: 'impulso cinético, impaciencia, movimiento en el borde del encuadre, aristas vivas',
+    },
+    hopeful: {
+      poets: 'Jorge Guillén y Claribel Alegría',
+      register: 'aire despejado, asombro sereno, apertura luminosa sin clichés ni cursilería',
+    },
+    wry: {
+      poets: 'Nicanor Parra y Jaime Gil de Biedma',
+      register: 'ironía seca, sobriedad burlona, ingenio lúcido ante lo cotidiano',
+    },
+  },
+}
+
+const REFUSAL_PATTERNS = [
+  /\bi\s*(?:cannot|can't|am unable to|won't)\s*(?:fulfill|assist|help|generate|write|create|process|view)/i,
+  /\bi(?:'m| am)\s*sorry,?\s*(?:but\s*)?i\s*(?:cannot|can't)/i,
+  /\b(?:violates?|against)\s*(?:my|our)?\s*(?:content|safety)\s*polic/i,
+  /\bno\s*puedo\s*(?:cumplir|ayudar|generar|escribir|crear|procesar)\b/i,
+  /\blo\s*siento,?\s*(?:pero\s*)?no\s*puedo\b/i,
+]
+
+export default class PoemGenerationService {
+  async generate(input: PoemGenerationInput): Promise<GeneratedPoem> {
+    const apiKey = env.get('OPENROUTER_API_KEY')?.release()
+    if (!apiKey) {
+      throw new PoemGenerationFailedException('OPENROUTER_API_KEY is not configured')
+    }
+
+    const openrouter = createOpenRouter({
+      apiKey,
+      appName: 'poesia.pics',
+      appUrl: SITE_BASE_URL,
+    })
+
+    const primaryModel = env.get('OPENROUTER_MODEL')?.trim() || DEFAULT_PRIMARY_MODEL
+    const fallbackModels = this.#parseFallbackModels(primaryModel)
+    const modelChain = [primaryModel, ...fallbackModels]
+
+    const systemPrompt = this.#buildSystemPrompt(input.mood, input.locale)
+    const userPrompt = this.#buildUserPrompt(input.mood, input.locale)
+
+    try {
+      const primaryResult = await this.#runGeneration(
+        openrouter.chat(primaryModel, {
+          models: modelChain,
+          reasoning: { enabled: false, effort: 'none' },
+          plugins: [{ id: 'response-healing' }],
+          provider: {
+            require_parameters: true,
+            allow_fallbacks: true,
+            sort: 'latency',
+            data_collection: 'deny',
+            ignore: IGNORED_PROVIDERS,
+          },
+        }),
+        systemPrompt,
+        userPrompt,
+        input
+      )
+
+      if (!this.#looksLikeRefusal(primaryResult.title, primaryResult.body)) {
+        return primaryResult
+      }
+
+      const fallbackResult = await this.#runGeneration(
+        openrouter.chat(SOFT_REFUSAL_FALLBACK_MODEL, {
+          reasoning: { enabled: false, effort: 'none' },
+          plugins: [{ id: 'response-healing' }],
+          provider: {
+            order: ['venice', 'deepinfra'],
+            require_parameters: true,
+            allow_fallbacks: true,
+            data_collection: 'deny',
+            ignore: IGNORED_PROVIDERS,
+          },
+        }),
+        systemPrompt,
+        userPrompt,
+        input
+      )
+
+      if (this.#looksLikeRefusal(fallbackResult.title, fallbackResult.body)) {
+        throw new PoemGenerationFailedException('Model refused to generate poem for this image')
+      }
+
+      return fallbackResult
+    } catch (error) {
+      if (error instanceof PoemGenerationFailedException) {
+        throw error
+      }
+      throw new PoemGenerationFailedException('Poem generation request failed', { cause: error })
+    }
+  }
+
+  async #runGeneration(
+    model: ReturnType<ReturnType<typeof createOpenRouter>['chat']>,
+    system: string,
+    userPrompt: string,
+    input: PoemGenerationInput
+  ): Promise<GeneratedPoem> {
+    const result = await generateText({
+      model,
+      output: Output.object({ schema: POEM_OUTPUT_SCHEMA }),
+      system,
+      messages: [
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'image',
+              image: input.imageBuffer,
+              mediaType: input.imageMediaType,
+            },
+            {
+              type: 'text',
+              text: userPrompt,
+            },
+          ],
+        },
+      ],
+      maxOutputTokens: 500,
+      temperature: 0.9,
+      abortSignal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
+    })
+
+    const title = result.output.title
+      .trim()
+      .replace(/^["«“]|["»”]$/g, '')
+      .replace(/\.$/, '')
+    const stanzas = result.output.stanzas
+      .map((stanza) =>
+        stanza
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+          .join('\n')
+      )
+      .filter(Boolean)
+
+    if (!title || stanzas.length === 0) {
+      throw new PoemGenerationFailedException('Empty poem returned by model')
+    }
+
+    return {
+      title,
+      body: stanzas.join('\n\n'),
+      model: result.response.modelId || model.modelId,
+    }
+  }
+
+  #parseFallbackModels(primaryModel: string): string[] {
+    const raw = env.get('OPENROUTER_FALLBACK_MODELS')
+    const configured = raw
+      ? raw
+          .split(',')
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : DEFAULT_FALLBACK_MODELS
+
+    return configured.filter((model) => model !== primaryModel)
+  }
+
+  #buildSystemPrompt(mood: MoodId, locale: LocaleCode): string {
+    const voice = MOOD_VOICES[locale][mood]
+
+    if (locale === 'es') {
+      return [
+        'Eres un poeta contemporáneo de lengua española para poesia.pics, un espacio de fotografía artística y expresión literaria adulta.',
+        `Tu tono para este encuadre es "${mood}": ${voice.register}.`,
+        `Inspírate únicamente en la cadencia, el imaginario y la sobriedad de ${voice.poets} — nunca imites mecánicamente, nunca uses lenguaje arcaico y nunca menciones a ningún poeta.`,
+        'Reglas estrictas:',
+        '- Escribe íntegramente en español natural y literario, jamás como una traducción.',
+        '- Entrega exactamente 3 estrofas de 3 versos cada una (tercetos en verso libre contemporáneo, con musicalidad sutil).',
+        '- Ancla el poema en detalles visuales concretos de la fotografía (luz, texturas, objetos, posturas, clima, hora del día), pero nunca describas la foto literalmente ("en esta foto se ve...").',
+        '- Evita clichés poéticos desgastados, exclamaciones grandilocuentes y moralejas.',
+        '- Título breve y evocador de 2 a 6 palabras, sin punto final ni comillas.',
+      ].join('\n')
+    }
+
+    return [
+      'You are a contemporary English-language poet for poesia.pics, a quiet gallery for fine-art photography and adult literary expression.',
+      `Your mood for this frame is "${mood}": ${voice.register}.`,
+      `Draw subtly on the cadence, imagery, and emotional restraint of ${voice.poets} — never parody them, never use archaic diction, and never mention any poet's name.`,
+      'Strict craft rules:',
+      '- Write entirely in natural, idiomatic literary English.',
+      '- Write exactly 3 stanzas of 3 lines each (contemporary unrhymed free-verse tercets with quiet musicality).',
+      '- Ground the poem in concrete visual details from the photograph (light, texture, objects, posture, weather, time of day), without literally narrating the photo ("In this image we see...").',
+      '- Avoid worn-out poetic clichés, melodrama, and moralizing endings.',
+      '- Give a concise, evocative title of 2 to 6 words, with no trailing period or quotation marks.',
+    ].join('\n')
+  }
+
+  #buildUserPrompt(mood: MoodId, locale: LocaleCode): string {
+    if (locale === 'es') {
+      return `Escribe un poema en tono "${mood}" para esta fotografía.`
+    }
+    return `Write a "${mood}" poem for this photograph.`
+  }
+
+  #looksLikeRefusal(title: string, body: string): boolean {
+    const combined = `${title}\n${body}`
+    return REFUSAL_PATTERNS.some((pattern) => pattern.test(combined))
+  }
+}

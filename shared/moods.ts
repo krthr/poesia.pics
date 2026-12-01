@@ -1,5 +1,15 @@
-export type MoodId =
-  'romantic' | 'erotic' | 'sad' | 'nostalgic' | 'tender' | 'restless' | 'hopeful' | 'wry'
+export const MOOD_IDS = [
+  'romantic',
+  'erotic',
+  'sad',
+  'nostalgic',
+  'tender',
+  'restless',
+  'hopeful',
+  'wry',
+] as const
+
+export type MoodId = (typeof MOOD_IDS)[number]
 
 export interface ShaderUniforms {
   colorA: string

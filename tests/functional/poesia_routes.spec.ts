@@ -1,4 +1,7 @@
 import { test } from '@japa/runner'
+import testUtils from '@adonisjs/core/services/test_utils'
+import drive from '@adonisjs/drive/services/main'
+import { createSeededPoem } from '#tests/helpers/poem_fakes'
 
 interface InertiaPagePayload {
   component: string
@@ -6,7 +9,7 @@ interface InertiaPagePayload {
   props: {
     locale: string
     translations: Record<string, string>
-    poemId?: string
+    poem?: { slug: string } | null
     preferences?: unknown
     user?: unknown
   }
@@ -31,13 +34,15 @@ function extractInertiaPage(html: string): InertiaPagePayload {
   return JSON.parse(decoded) as InertiaPagePayload
 }
 
-test.group('Poesia routes', () => {
+test.group('Poesia routes', (group) => {
+  group.each.setup(() => testUtils.db().truncate())
+
   const routes = [
     {
       path: '/',
       component: 'home',
       locale: 'es',
-      poemId: undefined,
+      seedSlug: undefined,
       expectedClass: 'home-page',
       expectedTitle: '<title data-inertia="">poesia.pics</title>',
       expectedCanonical: 'https://poesia.pics/',
@@ -46,7 +51,7 @@ test.group('Poesia routes', () => {
       path: '/en',
       component: 'home',
       locale: 'en',
-      poemId: undefined,
+      seedSlug: undefined,
       expectedClass: 'home-page',
       expectedTitle: '<title data-inertia="">poesia.pics</title>',
       expectedCanonical: 'https://poesia.pics/en',
@@ -55,7 +60,7 @@ test.group('Poesia routes', () => {
       path: '/poem',
       component: 'poem',
       locale: 'es',
-      poemId: 'k3v9',
+      seedSlug: undefined,
       expectedClass: 'poem-page',
       expectedTitle: 'Lo que guardó el agua — poesia.pics</title>',
       expectedCanonical: 'https://poesia.pics/poem',
@@ -64,7 +69,7 @@ test.group('Poesia routes', () => {
       path: '/en/poem',
       component: 'poem',
       locale: 'en',
-      poemId: 'k3v9',
+      seedSlug: undefined,
       expectedClass: 'poem-page',
       expectedTitle: 'What the water kept — poesia.pics</title>',
       expectedCanonical: 'https://poesia.pics/en/poem',
@@ -73,7 +78,8 @@ test.group('Poesia routes', () => {
       path: '/p/abc123',
       component: 'poem',
       locale: 'es',
-      poemId: 'abc123',
+      seedSlug: 'abc123',
+      seedTitle: 'Lo que guardó el agua',
       expectedClass: 'poem-page',
       expectedTitle: 'Lo que guardó el agua — poesia.pics</title>',
       expectedCanonical: 'https://poesia.pics/p/abc123',
@@ -82,7 +88,8 @@ test.group('Poesia routes', () => {
       path: '/en/p/abc123',
       component: 'poem',
       locale: 'en',
-      poemId: 'abc123',
+      seedSlug: 'abc123',
+      seedTitle: 'What the water kept',
       expectedClass: 'poem-page',
       expectedTitle: 'What the water kept — poesia.pics</title>',
       expectedCanonical: 'https://poesia.pics/en/p/abc123',
@@ -93,12 +100,22 @@ test.group('Poesia routes', () => {
     path,
     component,
     locale,
-    poemId,
+    seedSlug,
+    seedTitle,
     expectedClass,
     expectedTitle,
     expectedCanonical,
   } of routes) {
     test(`GET ${path} server-renders ${component} with locale ${locale}`, async ({ assert }) => {
+      using _fakeDisk = drive.fake('fs')
+      if (seedSlug) {
+        await createSeededPoem({
+          slug: seedSlug,
+          locale: locale as 'es' | 'en',
+          title: seedTitle,
+        })
+      }
+
       const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
       const htmlRes = await fetch(`${baseUrl}${path}`)
       assert.equal(htmlRes.status, 200)
@@ -130,8 +147,8 @@ test.group('Poesia routes', () => {
       assert.isString(body.props.translations['home.writePoem'])
       assert.isUndefined(body.props.preferences)
       assert.isUndefined(body.props.user)
-      if (poemId !== undefined) {
-        assert.equal(body.props.poemId, poemId)
+      if (seedSlug !== undefined) {
+        assert.equal(body.props.poem?.slug, seedSlug)
       }
     })
   }

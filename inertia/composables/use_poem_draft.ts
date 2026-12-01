@@ -4,26 +4,30 @@ import { DEFAULT_PHOTO_PALETTE, type PhotoPalette } from '#shared/photo_palette'
 import { extractPaletteFromImageUrl } from '~/utils/photo_palette_browser'
 
 export interface PoemDraftState {
+  photoFile: File | null
   photoUrl: string | null
   photoFileName: string | null
+  photoWidth: number | null
+  photoHeight: number | null
+  previewFailed: boolean
   isObjectUrl: boolean
   photoPalette: PhotoPalette
   paletteReady: boolean
   moodId: MoodId
-  poemId: string
-  createdAtIso: string | null
 }
 
 function createInitialDraft(): PoemDraftState {
   return {
+    photoFile: null,
     photoUrl: null,
     photoFileName: null,
+    photoWidth: null,
+    photoHeight: null,
+    previewFailed: false,
     isObjectUrl: false,
     photoPalette: { ...DEFAULT_PHOTO_PALETTE },
     paletteReady: false,
     moodId: 'nostalgic',
-    poemId: 'k3v9',
-    createdAtIso: null,
   }
 }
 
@@ -55,20 +59,29 @@ export function usePoemDraft() {
       URL.revokeObjectURL(draft.value.photoUrl)
     }
     const url = URL.createObjectURL(file)
+    draft.value.photoFile = file
     draft.value.photoUrl = url
     draft.value.photoFileName = file.name
+    draft.value.photoWidth = null
+    draft.value.photoHeight = null
+    draft.value.previewFailed = false
     draft.value.isObjectUrl = true
+    draft.value.paletteReady = false
     void refreshPalette(url)
+  }
+
+  function setPhotoDimensions(width: number, height: number) {
+    draft.value.photoWidth = width
+    draft.value.photoHeight = height
+    draft.value.previewFailed = false
+  }
+
+  function markPreviewFailed() {
+    draft.value.previewFailed = true
   }
 
   function setMood(moodId: MoodId) {
     draft.value.moodId = moodId
-  }
-
-  function finalizeDraft() {
-    draft.value.poemId = 'k3v9'
-    draft.value.createdAtIso = new Date().toISOString()
-    return draft.value.poemId
   }
 
   function resetDraft() {
@@ -81,8 +94,9 @@ export function usePoemDraft() {
   return {
     draft,
     setPhotoFile,
+    setPhotoDimensions,
+    markPreviewFailed,
     setMood,
-    finalizeDraft,
     resetDraft,
   }
 }

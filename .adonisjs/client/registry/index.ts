@@ -8,11 +8,23 @@ export type { Route, Path } from './schema.d.ts'
 const placeholder: any = {}
 
 const routes = {
+  'drive.fs.serve': {
+    methods: ["GET","HEAD"],
+    pattern: '/uploads/*',
+    tokens: [[0,"uploads"],[2,"*"]],
+    types: placeholder as Registry['drive.fs.serve']['types'],
+  },
   'home': {
     methods: ["GET","HEAD"],
     pattern: '/',
     tokens: [[0,"/"]],
     types: placeholder as Registry['home']['types'],
+  },
+  'poems.store': {
+    methods: ["POST"],
+    pattern: '/poems',
+    tokens: [[0,"poems"]],
+    types: placeholder as Registry['poems.store']['types'],
   },
   'poem.sample': {
     methods: ["GET","HEAD"],
@@ -31,6 +43,12 @@ const routes = {
     pattern: '/en',
     tokens: [[0,"en"]],
     types: placeholder as Registry['en.home']['types'],
+  },
+  'en.poems.store': {
+    methods: ["POST"],
+    pattern: '/en/poems',
+    tokens: [[0,"en"],[0,"poems"]],
+    types: placeholder as Registry['en.poems.store']['types'],
   },
   'en.poem.sample': {
     methods: ["GET","HEAD"],

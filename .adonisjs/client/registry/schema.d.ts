@@ -8,6 +8,19 @@ import type { routes } from './index.ts'
 export type ParamValue = string | number | bigint | boolean
 
 export interface Registry {
+  'drive.fs.serve': {
+    methods: ["GET","HEAD"]
+    pattern: '/uploads/*'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { '*': ParamValue[] }
+      query: {}
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
+    }
+  }
   'home': {
     methods: ["GET","HEAD"]
     pattern: '/'
@@ -19,6 +32,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
+    }
+  }
+  'poems.store': {
+    methods: ["POST"]
+    pattern: '/poems'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/poem').createPoemValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/poem').createPoemValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'poem.sample': {
@@ -58,6 +84,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
+    }
+  }
+  'en.poems.store': {
+    methods: ["POST"]
+    pattern: '/en/poems'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/poem').createPoemValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/poem').createPoemValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'en.poem.sample': {

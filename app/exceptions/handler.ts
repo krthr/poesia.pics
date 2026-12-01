@@ -19,6 +19,11 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   protected renderStatusPages = app.inProduction
 
   /**
+   * Expected client and expiry errors do not need error-level reporting.
+   */
+  protected ignoreStatuses = [404, 410, 422, 429]
+
+  /**
    * Single dynamic Inertia error page covering all 4xx/5xx HTTP errors.
    */
   protected statusPages: Record<StatusPageRange, StatusPageRenderer> = {

@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
+import type { Data } from '@generated/data'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
 import MoodFieldCanvas from '~/components/mood_field_canvas.vue'
@@ -9,42 +10,83 @@ import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
 import { DEFAULT_SAMPLE_PHOTO, MOODS_BY_ID } from '#shared/moods'
-import { modulatePaletteForMood } from '#shared/photo_palette'
+import { DEFAULT_PHOTO_PALETTE, modulatePaletteForMood } from '#shared/photo_palette'
+
+const LIFESPAN_MS = 24 * 60 * 60 * 1000
 
 const props = withDefaults(
   defineProps<{
-    poemId?: string
+    poem?: Data.Poem | null
   }>(),
   {
-    poemId: 'k3v9',
+    poem: null,
   }
 )
 
 const { locale, localePath, t } = useI18n()
-const { draft, resetDraft } = usePoemDraft()
+const { resetDraft } = usePoemDraft()
 const fieldCanvasRef = ref<{ getCanvas: () => HTMLCanvasElement | null } | null>(null)
+const nowMs = ref<number | null>(null)
 
-const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId] ?? MOODS_BY_ID.nostalgic)
+const activeMood = computed(() => {
+  const moodId = props.poem?.mood ?? 'nostalgic'
+  return MOODS_BY_ID[moodId] ?? MOODS_BY_ID.nostalgic
+})
+
 const activeMoodLabel = computed(() => t(`moods.${activeMood.value.id}.label`))
-const activePalette = computed(() =>
-  modulatePaletteForMood(draft.value.photoPalette, activeMood.value.id)
-)
-const photoUrl = computed(() => draft.value.photoUrl || DEFAULT_SAMPLE_PHOTO.url)
-const poem = computed(() => ({
-  title: t(`moods.${activeMood.value.id}.poem.title`),
-  stanzas: t(`moods.${activeMood.value.id}.poem.body`).split('\n\n'),
-}))
-const displaySlug = computed(() => props.poemId || draft.value.poemId || 'k3v9')
+
+const activePalette = computed(() => {
+  if (props.poem) {
+    return props.poem.palette
+  }
+  return modulatePaletteForMood(DEFAULT_PHOTO_PALETTE, activeMood.value.id)
+})
+
+const photoUrl = computed(() => props.poem?.photoUrl || DEFAULT_SAMPLE_PHOTO.url)
+const photoWidth = computed(() => props.poem?.photoWidth ?? undefined)
+const photoHeight = computed(() => props.poem?.photoHeight ?? undefined)
+
+const clampedPhotoStyle = computed(() => {
+  const width = photoWidth.value
+  const height = photoHeight.value
+  if (!width || !height) return undefined
+
+  const ratio = width / height
+  if (ratio > 2.2) {
+    return { aspectRatio: '2.2 / 1', objectFit: 'cover' as const }
+  }
+  if (ratio < 0.45) {
+    return { aspectRatio: '0.45 / 1', objectFit: 'cover' as const }
+  }
+  return undefined
+})
+
+const poemContent = computed(() => {
+  if (props.poem) {
+    return {
+      title: props.poem.title,
+      stanzas: props.poem.stanzas,
+      locale: props.poem.locale,
+    }
+  }
+  return {
+    title: t(`moods.${activeMood.value.id}.poem.title`),
+    stanzas: t(`moods.${activeMood.value.id}.poem.body`).split('\n\n'),
+    locale: locale.value,
+  }
+})
+
+const displaySlug = computed(() => props.poem?.slug ?? 'k3v9')
 const poemPath = computed(() => localePath({ name: 'p-id', params: { id: displaySlug.value } }))
 const poemDisplayUrl = computed(() => `poesia.pics${poemPath.value}`)
-const pageTitle = computed(() => `${poem.value.title} — poesia.pics`)
+const pageTitle = computed(() => `${poemContent.value.title} — poesia.pics`)
 
 const fieldInkClass = computed(() =>
   activePalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
 )
 
 const formattedDates = computed(() => {
-  if (!draft.value.createdAtIso) {
+  if (!props.poem) {
     return {
       desktopWritten: t('poem.writtenDesktop', {
         day: 30,
@@ -63,32 +105,27 @@ const formattedDates = computed(() => {
     }
   }
 
-  const created = new Date(draft.value.createdAtIso)
-  const intlLocale = locale.value === 'es' ? 'es' : 'en-GB'
-  const day = created.getDate()
-  const monthLong = created.toLocaleString(intlLocale, { month: 'long' })
-  const monthShort = created.toLocaleString(intlLocale, { month: 'short' }).replace(/\.$/, '')
-  const year = created.getFullYear()
-  const hour = created.getHours()
-  const hh = String(hour).padStart(2, '0')
-  const mm = String(created.getMinutes()).padStart(2, '0')
-  const timeStr = `${hh}:${mm}`
+  let countdown = props.poem.expiresAt.countdown
+  let remainingRatio = props.poem.expiresAt.remainingRatio
+
+  if (nowMs.value !== null && props.poem.expiresAt.raw) {
+    const expiresMs = Date.parse(props.poem.expiresAt.raw)
+    if (!Number.isNaN(expiresMs)) {
+      const remainingMs = Math.max(0, expiresMs - nowMs.value)
+      const totalMinutes = Math.floor(remainingMs / 60_000)
+      const hours = Math.floor(totalMinutes / 60)
+      const minutes = totalMinutes % 60
+      countdown = t('poem.countdown', { hours, minutes })
+      remainingRatio = Math.max(0, Math.min(1, remainingMs / LIFESPAN_MS))
+    }
+  }
 
   return {
-    desktopWritten: t('poem.writtenDesktop', {
-      day,
-      month: monthLong,
-      year,
-      time: timeStr,
-    }),
-    mobileWritten: t('poem.writtenMobile', {
-      day,
-      month: monthShort,
-      time: timeStr,
-    }),
-    countdown: t('poem.countdown', { hours: 23, minutes: 59 }),
-    expiresDetail: t('poem.expiresDetail', { time: timeStr, count: hour === 1 ? 1 : 2 }),
-    remainingRatio: 0.999,
+    desktopWritten: props.poem.createdAt.formattedDesktop,
+    mobileWritten: props.poem.createdAt.formattedMobile,
+    countdown,
+    expiresDetail: props.poem.expiresAt.formattedDetail,
+    remainingRatio,
   }
 })
 
@@ -98,6 +135,7 @@ const savingImage = ref(false)
 
 let textTimer: ReturnType<typeof setTimeout> | null = null
 let linkTimer: ReturnType<typeof setTimeout> | null = null
+let countdownInterval: ReturnType<typeof setInterval> | null = null
 
 async function writeClipboard(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -127,7 +165,7 @@ async function writeClipboard(text: string): Promise<boolean> {
 }
 
 async function copyPoemText() {
-  const fullText = `${poem.value.title}\n\n${poem.value.stanzas.join('\n\n')}\n\n— ${poemDisplayUrl.value}`
+  const fullText = `${poemContent.value.title}\n\n${poemContent.value.stanzas.join('\n\n')}\n\n— ${poemDisplayUrl.value}`
   if (!(await writeClipboard(fullText))) return
   copiedText.value = true
   if (textTimer) clearTimeout(textTimer)
@@ -187,6 +225,49 @@ function drawCover(
   ctx.drawImage(source, sx, sy, sw, sh, dx, dy, dw, dh)
 }
 
+function fitWithinBox(srcW: number, srcH: number, maxW: number, maxH: number) {
+  const rawRatio = srcW / srcH
+  const clampedRatio = Math.max(0.45, Math.min(2.2, rawRatio))
+  let width = maxW
+  let height = width / clampedRatio
+  if (height > maxH) {
+    height = maxH
+    width = height * clampedRatio
+  }
+  return { width: Math.round(width), height: Math.round(height) }
+}
+
+function drawWrappedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  startY: number,
+  maxWidth: number,
+  lineHeight: number
+): number {
+  const words = text.split(/\s+/)
+  let line = ''
+  let y = startY
+
+  for (const word of words) {
+    const candidate = line ? `${line} ${word}` : word
+    if (line && ctx.measureText(candidate).width > maxWidth) {
+      ctx.fillText(line, x, y)
+      y += lineHeight
+      line = word
+    } else {
+      line = candidate
+    }
+  }
+
+  if (line) {
+    ctx.fillText(line, x, y)
+    y += lineHeight
+  }
+
+  return y
+}
+
 async function saveAsImage() {
   if (savingImage.value || typeof document === 'undefined') return
   savingImage.value = true
@@ -233,21 +314,30 @@ async function saveAsImage() {
     ctx.font = 'italic 500 28px "EB Garamond", Georgia, serif'
     ctx.fillText('poesia.pics', 48, 66)
 
-    // White print frame
-    const frameX = 48
-    const frameY = 230
+    // White print frame preserving natural photo aspect ratio
+    const img = await loadImage(photoUrl.value)
     const framePad = 12
-    const photoW = 300
-    const photoH = 375
+    const maxPhotoW = 360
+    const maxPhotoH = 440
+    const fitted = img
+      ? fitWithinBox(
+          img.naturalWidth || img.width || 300,
+          img.naturalHeight || img.height || 375,
+          maxPhotoW,
+          maxPhotoH
+        )
+      : { width: 300, height: 375 }
+
+    const frameX = 48
+    const frameY = Math.round((height - (fitted.height + framePad * 2)) / 2)
     ctx.save()
     ctx.shadowColor = 'rgba(0, 0, 0, 0.25)'
     ctx.shadowBlur = 40
     ctx.shadowOffsetY = 18
     ctx.fillStyle = '#FFFFFF'
-    ctx.fillRect(frameX, frameY, photoW + framePad * 2, photoH + framePad * 2)
+    ctx.fillRect(frameX, frameY, fitted.width + framePad * 2, fitted.height + framePad * 2)
     ctx.restore()
 
-    const img = await loadImage(photoUrl.value)
     if (img) {
       drawCover(
         ctx,
@@ -256,8 +346,8 @@ async function saveAsImage() {
         img.naturalHeight || img.height,
         frameX + framePad,
         frameY + framePad,
-        photoW,
-        photoH
+        fitted.width,
+        fitted.height
       )
     }
 
@@ -270,17 +360,17 @@ async function saveAsImage() {
 
     // Poem text column
     const textX = fieldW + 112
+    const maxTextWidth = width - textX - 88
     let y = 216
     ctx.fillStyle = '#141414'
     ctx.font = '400 48px "EB Garamond", Georgia, serif'
-    ctx.fillText(poem.value.title, textX, y)
+    y = drawWrappedText(ctx, poemContent.value.title, textX, y, maxTextWidth, 54)
 
-    y += 64
+    y += 18
     ctx.font = '400 24px "EB Garamond", Georgia, serif'
-    for (const stanza of poem.value.stanzas) {
+    for (const stanza of poemContent.value.stanzas) {
       for (const line of stanza.split('\n')) {
-        ctx.fillText(line, textX, y)
-        y += 36
+        y = drawWrappedText(ctx, line, textX, y, maxTextWidth, 36)
       }
       y += 26
     }
@@ -304,9 +394,18 @@ function startNewPhoto() {
   router.visit(localePath('/'))
 }
 
+onMounted(() => {
+  if (!props.poem) return
+  nowMs.value = Date.now()
+  countdownInterval = setInterval(() => {
+    nowMs.value = Date.now()
+  }, 30_000)
+})
+
 onBeforeUnmount(() => {
   if (textTimer) clearTimeout(textTimer)
   if (linkTimer) clearTimeout(linkTimer)
+  if (countdownInterval) clearInterval(countdownInterval)
 })
 </script>
 
@@ -344,10 +443,13 @@ onBeforeUnmount(() => {
       <div class="poem-photo-print desktop-only">
         <img
           :src="photoUrl"
+          :width="photoWidth"
+          :height="photoHeight"
+          :style="clampedPhotoStyle"
           :crossorigin="
             photoUrl.startsWith('blob:') || photoUrl.startsWith('data:') ? undefined : 'anonymous'
           "
-          :alt="poem.title"
+          :alt="poemContent.title"
           class="poem-photo"
         />
       </div>
@@ -363,10 +465,13 @@ onBeforeUnmount(() => {
         <div class="mobile-photo-print">
           <img
             :src="photoUrl"
+            :width="photoWidth"
+            :height="photoHeight"
+            :style="clampedPhotoStyle"
             :crossorigin="
               photoUrl.startsWith('blob:') || photoUrl.startsWith('data:') ? undefined : 'anonymous'
             "
-            :alt="poem.title"
+            :alt="poemContent.title"
             class="mobile-poem-photo"
           />
         </div>
@@ -387,9 +492,9 @@ onBeforeUnmount(() => {
         </button>
       </div>
 
-      <article class="poem-text">
-        <h1 class="poem-title">{{ poem.title }}</h1>
-        <p v-for="(stanza, idx) in poem.stanzas" :key="idx" class="poem-stanza">
+      <article class="poem-text" :lang="poemContent.locale">
+        <h1 class="poem-title">{{ poemContent.title }}</h1>
+        <p v-for="(stanza, idx) in poemContent.stanzas" :key="idx" class="poem-stanza">
           {{ stanza }}
         </p>
       </article>
@@ -546,14 +651,16 @@ onBeforeUnmount(() => {
   background: #ffffff;
   padding: calc(12 * var(--u));
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+  width: fit-content;
   max-width: 100%;
 }
 
 .poem-photo {
   display: block;
-  width: min(100%, calc(300 * var(--u)));
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
+  width: auto;
+  height: auto;
+  max-width: min(100%, calc(340 * var(--u)));
+  max-height: calc(440 * var(--u));
   background: #f2f2f2;
 }
 
@@ -831,9 +938,11 @@ onBeforeUnmount(() => {
 
   .mobile-poem-photo {
     display: block;
-    width: 100px;
-    height: 125px;
-    object-fit: cover;
+    width: auto;
+    height: auto;
+    max-width: 132px;
+    max-height: 125px;
+    background: #f2f2f2;
   }
 
   .mobile-poem-meta {
