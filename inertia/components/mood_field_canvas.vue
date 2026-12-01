@@ -32,6 +32,9 @@ defineExpose({
     if (isMounted && !gl) {
       initWebGL()
     }
+    if (!gl) {
+      return null
+    }
     renderNow()
     return canvasRef.value
   },
@@ -160,10 +163,8 @@ function draw(now: number) {
   if (!gl || !program || !uniforms || !canvasRef.value) return
 
   const transitioning = isTransitioning()
-  if (!transitioning && props.animate && now - lastFrame < AMBIENT_FRAME_INTERVAL_MS) {
-    if (shouldKeepAnimating()) {
-      rafId = requestAnimationFrame(draw)
-    }
+  if (!transitioning && shouldKeepAnimating() && now - lastFrame < AMBIENT_FRAME_INTERVAL_MS) {
+    rafId = requestAnimationFrame(draw)
     return
   }
 
@@ -234,17 +235,22 @@ function initWebGL() {
         cancelFrame()
         return
       }
-      scheduleDraw()
+      if (shouldKeepAnimating()) {
+        scheduleDraw()
+      }
     })
     intersectionObserver.observe(canvas)
   }
 
-  resizeCanvas()
+  syncCanvasSize()
+  renderNow()
   resizeObserver = new ResizeObserver(() => resizeCanvas())
   resizeObserver.observe(canvas)
   webglReady.value = true
 
-  scheduleDraw()
+  if (shouldKeepAnimating()) {
+    scheduleDraw()
+  }
 }
 
 function scheduleWebGLInit() {
@@ -309,21 +315,29 @@ watch(
   }
 )
 
-function resizeCanvas() {
+function syncCanvasSize(): boolean {
   const canvas = canvasRef.value
-  if (!canvas || !gl) return
+  if (!canvas || !gl) return false
   const rect = canvas.getBoundingClientRect()
-  if (rect.width === 0 || rect.height === 0) return
+  if (rect.width === 0 || rect.height === 0) return false
   const dpr = Math.min(window.devicePixelRatio || 1, 1)
   const w = Math.max(1, Math.round(rect.width * dpr))
   const h = Math.max(1, Math.round(rect.height * dpr))
   if (canvas.width === w && canvas.height === h) {
-    return
+    return false
   }
 
   canvas.width = w
   canvas.height = h
-  scheduleDraw()
+  return true
+}
+
+function resizeCanvas() {
+  if (!syncCanvasSize()) return
+  renderNow()
+  if (shouldKeepAnimating()) {
+    scheduleDraw()
+  }
 }
 
 function onVisibilityChange() {
@@ -331,7 +345,9 @@ function onVisibilityChange() {
     cancelFrame()
     return
   }
-  scheduleDraw()
+  if (shouldKeepAnimating()) {
+    scheduleDraw()
+  }
 }
 
 function onReducedMotionChange() {

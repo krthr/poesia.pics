@@ -45,6 +45,11 @@ const fieldInkClass = computed(() =>
   activePalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
 )
 
+const lifespanFillStyle = computed(() => ({
+  width: `${formattedDates.value.remainingRatio * 100}%`,
+  background: `linear-gradient(90deg, ${activePalette.value.lifespanColorA}, ${activePalette.value.lifespanColorB} 55%, ${activePalette.value.lifespanColorC})`,
+}))
+
 const formattedDates = computed(() => {
   let desktopWritten = props.poem.createdAt.formattedDesktop
   let mobileWritten = props.poem.createdAt.formattedMobile
@@ -543,21 +548,7 @@ onBeforeUnmount(() => {
             aria-valuemax="100"
             :aria-valuenow="Math.round(formattedDates.remainingRatio * 100)"
           >
-            <div
-              class="lifespan-fill"
-              :style="{ width: `${formattedDates.remainingRatio * 100}%` }"
-            >
-              <MoodFieldCanvas
-                :color-a="activePalette.lifespanColorA"
-                :color-b="activePalette.lifespanColorB"
-                :color-c="activePalette.lifespanColorC"
-                :scale="6"
-                :seed="activePalette.seed"
-                :grain="activeMood.textureGrain"
-                :speed="activeMood.textureSpeed"
-                :animate="false"
-              />
-            </div>
+            <div class="lifespan-fill" :style="lifespanFillStyle" />
           </div>
 
           <p class="lifespan-detail desktop-only">
