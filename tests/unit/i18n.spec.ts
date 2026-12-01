@@ -28,7 +28,7 @@ test.group('i18n locale catalogues', () => {
     }
   })
 
-  test('provides localized labels and 3-stanza sample poems for every mood', ({ assert }) => {
+  test('provides localized labels and field states for every mood', ({ assert }) => {
     const esFlat = i18nManager.getTranslationsFor('es')
     const enFlat = i18nManager.getTranslationsFor('en')
 
@@ -39,16 +39,8 @@ test.group('i18n locale catalogues', () => {
       ] as const) {
         const label = flat[`moods.${mood.id}.label`]
         const fieldState = flat[`moods.${mood.id}.fieldState`]
-        const title = flat[`moods.${mood.id}.poem.title`]
-        const body = flat[`moods.${mood.id}.poem.body`]
         assert.isOk(label, `Missing ${code} label for mood ${mood.id}`)
         assert.isOk(fieldState, `Missing ${code} fieldState for mood ${mood.id}`)
-        assert.isOk(title, `Missing ${code} poem title for mood ${mood.id}`)
-        assert.equal(
-          body?.split('\n\n').length,
-          3,
-          `Expected 3 stanzas in ${code} poem for mood ${mood.id}`
-        )
       }
     }
   })
@@ -88,7 +80,5 @@ test.group('i18n locale catalogues', () => {
     assert.equal(new Locale('es').localize('/en'), '/')
     assert.equal(new Locale('en').localize('/p/k3v9'), '/en/p/k3v9')
     assert.equal(new Locale('es').localize('/en/p/k3v9'), '/p/k3v9')
-    assert.equal(new Locale('en').localize('/poem'), '/en/poem')
-    assert.equal(new Locale('es').localize('/en/poem'), '/poem')
   })
 })

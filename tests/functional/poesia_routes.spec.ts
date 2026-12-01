@@ -28,24 +28,6 @@ test.group('Poesia routes', (group) => {
       expectedCanonical: 'https://poesia.pics/en',
     },
     {
-      path: '/poem',
-      component: 'poem',
-      locale: 'es',
-      seedSlug: undefined,
-      expectedClass: 'poem-page',
-      expectedTitle: 'Lo que guardó el agua — poesia.pics</title>',
-      expectedCanonical: 'https://poesia.pics/poem',
-    },
-    {
-      path: '/en/poem',
-      component: 'poem',
-      locale: 'en',
-      seedSlug: undefined,
-      expectedClass: 'poem-page',
-      expectedTitle: 'What the water kept — poesia.pics</title>',
-      expectedCanonical: 'https://poesia.pics/en/poem',
-    },
-    {
       path: '/p/abc123',
       component: 'poem',
       locale: 'es',
@@ -142,10 +124,10 @@ test.group('Poesia routes', (group) => {
     assert.notInclude(enHtml, 'data-theme')
   })
 
-  test('removed starter routes return 404', async ({ assert }) => {
+  test('removed routes return 404', async ({ assert }) => {
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
 
-    for (const removedPath of ['/login', '/signup', '/dashboard']) {
+    for (const removedPath of ['/login', '/signup', '/dashboard', '/poem', '/en/poem']) {
       const res = await fetch(`${baseUrl}${removedPath}`)
       assert.equal(res.status, 404)
     }

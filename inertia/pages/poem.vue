@@ -2,14 +2,9 @@
 import type { Data } from '@generated/data'
 import PoemView from '~/components/poem_view.vue'
 
-withDefaults(
-  defineProps<{
-    poem?: Data.Poem | null
-  }>(),
-  {
-    poem: null,
-  }
-)
+defineProps<{
+  poem: Data.Poem
+}>()
 </script>
 
 <template>

@@ -4,8 +4,7 @@ export interface InertiaPagePayload {
   props: {
     locale: string
     translations: Record<string, string>
-    poemId?: string
-    poem?: { slug: string } | null
+    poem?: { slug: string }
     preferences?: unknown
     user?: unknown
   }

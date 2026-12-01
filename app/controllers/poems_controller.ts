@@ -22,10 +22,6 @@ export default class PoemsController {
     return inertia.render('home', {})
   }
 
-  sample({ inertia }: HttpContext) {
-    return inertia.render('poem', { poem: null })
-  }
-
   @inject()
   async store(
     { request, response, i18n }: HttpContext,

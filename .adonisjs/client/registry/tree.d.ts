@@ -12,7 +12,6 @@ export interface ApiDefinition {
     store: typeof routes['poems.store']
   }
   poem: {
-    sample: typeof routes['poem.sample']
     show: typeof routes['poem.show']
   }
   en: {
@@ -21,7 +20,6 @@ export interface ApiDefinition {
       store: typeof routes['en.poems.store']
     }
     poem: {
-      sample: typeof routes['en.poem.sample']
       show: typeof routes['en.poem.show']
     }
   }

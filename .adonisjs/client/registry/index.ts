@@ -26,12 +26,6 @@ const routes = {
     tokens: [[0,"poems"]],
     types: placeholder as Registry['poems.store']['types'],
   },
-  'poem.sample': {
-    methods: ["GET","HEAD"],
-    pattern: '/poem',
-    tokens: [[0,"poem"]],
-    types: placeholder as Registry['poem.sample']['types'],
-  },
   'poem.show': {
     methods: ["GET","HEAD"],
     pattern: '/p/:id',
@@ -49,12 +43,6 @@ const routes = {
     pattern: '/en/poems',
     tokens: [[0,"en"],[0,"poems"]],
     types: placeholder as Registry['en.poems.store']['types'],
-  },
-  'en.poem.sample': {
-    methods: ["GET","HEAD"],
-    pattern: '/en/poem',
-    tokens: [[0,"en"],[0,"poem"]],
-    types: placeholder as Registry['en.poem.sample']['types'],
   },
   'en.poem.show': {
     methods: ["GET","HEAD"],

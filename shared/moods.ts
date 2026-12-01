@@ -22,11 +22,6 @@ export const NEUTRAL_SHADER: ShaderUniforms = {
   textureMode: 0,
 }
 
-export const DEFAULT_SAMPLE_PHOTO = {
-  url: 'https://images.unsplash.com/photo-1559308639-14b345971db7?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w4NDM0ODN8MHwxfHJhbmRvbXx8fHx8fHx8fDE3OTYwNjc3NTR8&ixlib=rb-4.1.0&q=80&w=1080',
-  fileName: 'harbour-at-dusk.jpg',
-}
-
 export const MOODS: MoodDefinition[] = [
   {
     id: 'romantic',
