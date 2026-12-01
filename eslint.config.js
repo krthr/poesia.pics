@@ -3,6 +3,9 @@ import { vue } from '@adonisjs/eslint-config/vue'
 import { astGrep } from '@adonisjs/eslint-ast-grep'
 
 export default configApp(
+  {
+    ignores: ['ssr_build/**'],
+  },
   ...astGrep('@adonisplus/flow/rules'),
   ...vue,
   {

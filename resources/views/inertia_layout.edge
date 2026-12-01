@@ -10,12 +10,14 @@
       href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400;1,500&family=Geist:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <title data-inertia>
-      poesia.pics
-    </title>
+    @if(!page?.ssrHead?.length)
+      <title data-inertia>
+        poesia.pics
+      </title>
+    @end
 
-    @vite(['inertia/app.ts'])
     @inertiaHead()
+    @vite(['inertia/app.ts', `inertia/pages/${page.component}.vue`])
     @stack('dumper')
   </head>
 
