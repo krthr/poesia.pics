@@ -5,6 +5,7 @@ export interface InertiaPagePayload {
     locale: string
     translations: Record<string, string>
     poemId?: string
+    poem?: { slug: string } | null
     preferences?: unknown
     user?: unknown
   }

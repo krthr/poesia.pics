@@ -41,4 +41,20 @@ export default await Env.create(new URL('../', import.meta.url), {
   */
   DRIVE_DISK: Env.schema.enum.optional(['fs'] as const),
   DRIVE_LOCATION: Env.schema.string.optional(),
+
+  /*
+  |----------------------------------------------------------
+  | Variables for configuring @adonisjs/queue
+  |----------------------------------------------------------
+  */
+  QUEUE_DRIVER: Env.schema.enum(['redis', 'database', 'sync'] as const),
+
+  /*
+  |----------------------------------------------------------
+  | Variables for OpenRouter AI poem generation
+  |----------------------------------------------------------
+  */
+  OPENROUTER_API_KEY: Env.schema.secret.optional(),
+  OPENROUTER_MODEL: Env.schema.string.optional(),
+  OPENROUTER_FALLBACK_MODELS: Env.schema.string.optional(),
 })

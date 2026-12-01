@@ -6,9 +6,11 @@ export type ScannedRoutes = {
   ALL: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'home': { paramsTuple?: []; params?: {} }
+    'poems.store': { paramsTuple?: []; params?: {} }
     'poem.sample': { paramsTuple?: []; params?: {} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
+    'en.poems.store': { paramsTuple?: []; params?: {} }
     'en.poem.sample': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
@@ -35,6 +37,10 @@ export type ScannedRoutes = {
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
+  }
+  POST: {
+    'poems.store': { paramsTuple?: []; params?: {} }
+    'en.poems.store': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

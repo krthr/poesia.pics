@@ -100,6 +100,29 @@ export class PhotoPalette implements PhotoPaletteData {
     this.lifespanColorC = data.lifespanColorC
   }
 
+  /** Reconstructs a palette from three stored hex anchor colours and a seed */
+  static fromHex(colorA: string, colorB: string, colorC: string, seed: number): PhotoPalette {
+    return PhotoPalette.fromAnchors(
+      Color.fromHex(colorA),
+      Color.fromHex(colorB),
+      Color.fromHex(colorC),
+      seed
+    )
+  }
+
+  toData(): PhotoPaletteData {
+    return {
+      colorA: this.colorA,
+      colorB: this.colorB,
+      colorC: this.colorC,
+      seed: this.seed,
+      inkTone: this.inkTone,
+      lifespanColorA: this.lifespanColorA,
+      lifespanColorB: this.lifespanColorB,
+      lifespanColorC: this.lifespanColorC,
+    }
+  }
+
   /** The palette shown until a photo's own colours are known */
   static default(): PhotoPalette {
     return new PhotoPalette(DEFAULT_PHOTO_PALETTE)

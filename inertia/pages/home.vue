@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { router } from '@inertiajs/vue3'
-import { Link } from '@adonisjs/inertia/vue'
+import { usePage } from '@inertiajs/vue3'
+import { Link, useRouter } from '@adonisjs/inertia/vue'
 import AboutModal from '~/components/about_modal.vue'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
@@ -10,11 +10,18 @@ import MoodSwatch from '~/components/mood_swatch.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
+import { getClampedPhotoRatio } from '~/utils/photo_frame'
 import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER } from '#shared/moods'
 import type { MoodId } from '#types/moods'
 
 const { locale, localePath, t } = useI18n()
-const { draft, setPhotoFile, setMood, finalizeDraft } = usePoemDraft()
+const page = usePage()
+const router = useRouter()
+const { draft, setPhotoFile, setPhotoDimensions, markPreviewFailed, setMood, resetDraft } =
+  usePoemDraft()
+
+const isSubmitting = ref(false)
+const validationErrors = ref<Record<string, string>>({})
 
 const fileInputRef = ref<HTMLInputElement | null>(null)
 const cameraInputRef = ref<HTMLInputElement | null>(null)
@@ -28,13 +35,23 @@ const fileError = computed(() => {
   return null
 })
 
+const submitError = computed(
+  () => validationErrors.value.photo || validationErrors.value.mood || page.flash.error || null
+)
+
 let dragDepth = 0
 
-const hasPhoto = computed(() => Boolean(draft.value.photoUrl))
+const hasPhoto = computed(() => Boolean(draft.value.photoFile && draft.value.photoUrl))
 const hasPhotoPalette = computed(() => hasPhoto.value && draft.value.paletteReady)
 const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId])
 const photoPalette = computed(() => draft.value.photoPalette)
 const activePalette = computed(() => photoPalette.value.forMood(activeMood.value.id))
+
+const photoRatioStyle = computed(() => {
+  const ratio = getClampedPhotoRatio(draft.value.photoWidth, draft.value.photoHeight)
+  if (!ratio) return undefined
+  return { '--photo-ratio': String(ratio) } as Record<string, string>
+})
 
 const fieldShader = computed(() => {
   if (!hasPhotoPalette.value) {
@@ -85,20 +102,26 @@ const moodSwatches = computed(() => {
 })
 
 function openFilePicker() {
+  if (isSubmitting.value) return
   fileErrorKey.value = null
+  validationErrors.value = {}
   fileInputRef.value?.click()
 }
 
 function openCameraPicker() {
+  if (isSubmitting.value) return
   fileErrorKey.value = null
+  validationErrors.value = {}
   cameraInputRef.value?.click()
 }
 
 function acceptFile(file: File | undefined) {
-  if (!file) return
+  if (!file || isSubmitting.value) return
   fileErrorKey.value = null
+  validationErrors.value = {}
 
-  const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)
+  const isImage =
+    file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|avif)$/i.test(file.name)
 
   if (!isImage) {
     fileErrorKey.value = 'invalidType'
@@ -119,13 +142,27 @@ function onFileChange(event: Event) {
   input.value = ''
 }
 
+function onPhotoLoad(event: Event) {
+  const img = event.target as HTMLImageElement
+  if (img.naturalWidth <= 0 || img.naturalHeight <= 0) {
+    return
+  }
+  setPhotoDimensions(img.naturalWidth, img.naturalHeight)
+}
+
+function onPhotoError() {
+  markPreviewFailed()
+}
+
 function onDragEnter(event: DragEvent) {
+  if (isSubmitting.value) return
   event.preventDefault()
   dragDepth++
   isDragging.value = true
 }
 
 function onDragOver(event: DragEvent) {
+  if (isSubmitting.value) return
   event.preventDefault()
   if (event.dataTransfer) {
     event.dataTransfer.dropEffect = 'copy'
@@ -133,6 +170,7 @@ function onDragOver(event: DragEvent) {
 }
 
 function onDragLeave(event: DragEvent) {
+  if (isSubmitting.value) return
   event.preventDefault()
   dragDepth = Math.max(0, dragDepth - 1)
   if (dragDepth === 0) {
@@ -141,6 +179,7 @@ function onDragLeave(event: DragEvent) {
 }
 
 function onDrop(event: DragEvent) {
+  if (isSubmitting.value) return
   event.preventDefault()
   dragDepth = 0
   isDragging.value = false
@@ -148,14 +187,40 @@ function onDrop(event: DragEvent) {
 }
 
 function selectMood(moodId: MoodId) {
-  if (!hasPhoto.value) return
+  if (!hasPhoto.value || isSubmitting.value) return
   setMood(moodId)
 }
 
 function writePoem() {
-  if (!hasPhoto.value) return
-  const id = finalizeDraft()
-  router.visit(localePath({ name: 'p-id', params: { id } }))
+  if (!draft.value.photoFile || isSubmitting.value) return
+  validationErrors.value = {}
+  const storeRoute = locale.value === 'en' ? 'en.poems.store' : 'poems.store'
+  router.post(
+    { route: storeRoute },
+    {
+      photo: draft.value.photoFile,
+      mood: draft.value.moodId,
+    },
+    {
+      forceFormData: true,
+      preserveScroll: true,
+      onStart: () => {
+        isSubmitting.value = true
+      },
+      onError: (errors) => {
+        validationErrors.value = errors
+      },
+      onSuccess: (nextPage) => {
+        if (nextPage.flash?.error) {
+          return
+        }
+        resetDraft()
+      },
+      onFinish: () => {
+        isSubmitting.value = false
+      },
+    }
+  )
 }
 </script>
 
@@ -166,7 +231,7 @@ function writePoem() {
     <input
       ref="fileInputRef"
       type="file"
-      accept="image/jpeg,image/png,image/heic,image/heif,image/webp,image/*"
+      accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/*"
       class="sr-only"
       :aria-label="t('home.fileInputAria')"
       @change="onFileChange"
@@ -263,19 +328,35 @@ function writePoem() {
 
         <div v-else class="photo-print-wrap">
           <!-- Desktop Print Card -->
-          <figure class="photo-print desktop-only">
+          <figure
+            class="photo-print desktop-only"
+            :class="{ 'has-ratio': Boolean(photoRatioStyle) }"
+            :style="photoRatioStyle"
+          >
             <div class="photo-frame">
+              <div v-if="draft.previewFailed" class="photo-fallback">
+                <LucideIcon name="image-plus" :size="28" :stroke-width="1.5" />
+                <span class="photo-fallback-name">{{ draft.photoFileName }}</span>
+              </div>
               <img
+                v-else
                 :src="draft.photoUrl!"
                 :alt="draft.photoFileName || t('home.selectedPhotoAlt')"
                 class="chosen-photo"
+                @load="onPhotoLoad"
+                @error="onPhotoError"
               />
             </div>
             <figcaption class="print-caption">
               <span class="file-name" :title="draft.photoFileName || ''">
                 {{ draft.photoFileName }}
               </span>
-              <button type="button" class="replace-btn" @click="openFilePicker">
+              <button
+                type="button"
+                class="replace-btn"
+                :disabled="isSubmitting"
+                @click="openFilePicker"
+              >
                 <LucideIcon name="image-up" :size="15" :stroke-width="1.8" />
                 <span>{{ t('home.replacePhoto') }}</span>
               </button>
@@ -286,13 +367,22 @@ function writePoem() {
           <button
             type="button"
             class="photo-print-mobile mobile-only"
+            :class="{ 'has-ratio': Boolean(photoRatioStyle) }"
+            :style="photoRatioStyle"
+            :disabled="isSubmitting"
             :aria-label="t('home.replacePhotoMobileAria')"
             @click="openFilePicker"
           >
+            <span v-if="draft.previewFailed" class="photo-fallback-mobile">
+              <LucideIcon name="image-plus" :size="22" :stroke-width="1.5" />
+            </span>
             <img
+              v-else
               :src="draft.photoUrl!"
               :alt="draft.photoFileName || t('home.selectedPhotoAlt')"
               class="chosen-photo-mobile"
+              @load="onPhotoLoad"
+              @error="onPhotoError"
             />
           </button>
         </div>
@@ -353,9 +443,9 @@ function writePoem() {
                 class="mood-option"
                 :class="{
                   'is-selected': hasPhoto && draft.moodId === item.mood.id,
-                  'is-disabled': !hasPhoto,
+                  'is-disabled': !hasPhoto || isSubmitting,
                 }"
-                :disabled="!hasPhoto"
+                :disabled="!hasPhoto || isSubmitting"
                 :aria-checked="hasPhoto && draft.moodId === item.mood.id"
                 @click="selectMood(item.mood.id)"
               >
@@ -390,13 +480,18 @@ function writePoem() {
           <button
             type="button"
             class="write-btn"
-            :class="{ 'is-ready': hasPhoto }"
-            :disabled="!hasPhoto"
+            :class="{ 'is-ready': hasPhoto && !isSubmitting, 'is-submitting': isSubmitting }"
+            :disabled="!hasPhoto || isSubmitting"
+            :aria-busy="isSubmitting"
             @click="writePoem"
           >
-            <span>{{ t('home.writePoem') }}</span>
-            <LucideIcon name="arrow-right" :size="18" :stroke-width="1.8" />
+            <span>{{ isSubmitting ? t('home.writingPoem') : t('home.writePoem') }}</span>
+            <LucideIcon v-if="!isSubmitting" name="arrow-right" :size="18" :stroke-width="1.8" />
           </button>
+
+          <p v-if="submitError" class="submit-error" role="alert">
+            {{ submitError }}
+          </p>
 
           <p class="write-hint desktop-only" :class="{ 'is-active': hasPhoto }">
             {{ hasPhoto ? t('home.writeHintDesktopWithPhoto') : t('home.writeHintDesktopEmpty') }}
@@ -600,7 +695,8 @@ function writePoem() {
 
 .photo-print {
   margin: 0;
-  width: min(100%, calc(400 * var(--u) + 28 * var(--ui)));
+  width: fit-content;
+  max-width: min(100%, calc(400 * var(--u) + 28 * var(--ui)));
   background: #ffffff;
   padding: calc(14 * var(--ui));
   display: flex;
@@ -612,6 +708,14 @@ function writePoem() {
     box-shadow 220ms ease;
 }
 
+.photo-print.has-ratio {
+  width: min(
+    100%,
+    calc(400 * var(--u) + 28 * var(--ui)),
+    calc(500 * var(--u) * var(--photo-ratio) + 28 * var(--ui))
+  );
+}
+
 .mood-field.is-dragging .photo-print {
   transform: scale(0.985);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
@@ -619,16 +723,50 @@ function writePoem() {
 
 .photo-frame {
   width: 100%;
-  aspect-ratio: 4 / 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
-  background: #f2f2f2;
+  background: transparent;
+}
+
+.photo-print.has-ratio .photo-frame {
+  aspect-ratio: var(--photo-ratio);
 }
 
 .chosen-photo {
   display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, calc(400 * var(--u)));
+  max-height: calc(500 * var(--u));
+}
+
+.photo-print.has-ratio .chosen-photo {
   width: 100%;
   height: 100%;
+  max-width: none;
+  max-height: none;
   object-fit: cover;
+}
+
+.photo-fallback {
+  width: calc(320 * var(--u));
+  height: calc(400 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.photo-fallback-name {
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--ui));
+  word-break: break-word;
 }
 
 .print-caption {
@@ -835,6 +973,20 @@ function writePoem() {
   transform: translateY(1px);
 }
 
+.write-btn.is-submitting {
+  background: var(--ink);
+  opacity: 0.72;
+  cursor: progress;
+}
+
+.submit-error {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(14 * var(--ui));
+  line-height: 1.45;
+  color: #9e2a2b;
+}
+
 .write-hint {
   margin: 0;
   font-family: var(--font-sans);
@@ -956,11 +1108,35 @@ function writePoem() {
     display: inline-flex !important;
   }
 
+  .photo-print-mobile.has-ratio {
+    width: min(256px, calc(210px * var(--photo-ratio) + 16px));
+  }
+
   .chosen-photo-mobile {
     display: block;
+    width: auto;
+    height: auto;
+    max-width: 240px;
+    max-height: 210px;
+  }
+
+  .photo-print-mobile.has-ratio .chosen-photo-mobile {
+    width: 100%;
+    aspect-ratio: var(--photo-ratio);
+    height: auto;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
+  }
+
+  .photo-fallback-mobile {
     width: 168px;
     height: 210px;
-    object-fit: cover;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f2f2f2;
+    color: var(--ink-soft);
   }
 
   .field-hint {

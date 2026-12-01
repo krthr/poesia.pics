@@ -1,5 +1,16 @@
 import type { MoodDefinition, MoodId, ShaderUniforms } from '#types/moods'
 
+export const MOOD_IDS = [
+  'romantic',
+  'erotic',
+  'sad',
+  'nostalgic',
+  'tender',
+  'restless',
+  'hopeful',
+  'wry',
+] as const satisfies readonly MoodId[]
+
 export const NEUTRAL_SHADER: ShaderUniforms = {
   colorA: '#E2E2E2',
   colorB: '#F1F1F1',

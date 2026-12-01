@@ -34,6 +34,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
     }
   }
+  'poems.store': {
+    methods: ["POST"]
+    pattern: '/poems'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/poem').createPoemValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/poem').createPoemValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'poem.sample': {
     methods: ["GET","HEAD"]
     pattern: '/poem'
@@ -71,6 +84,19 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
+    }
+  }
+  'en.poems.store': {
+    methods: ["POST"]
+    pattern: '/en/poems'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/poem').createPoemValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/poem').createPoemValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'en.poem.sample': {

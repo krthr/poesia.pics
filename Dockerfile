@@ -2,7 +2,7 @@
 
 FROM node:26-alpine AS base
 
-RUN apk add --no-cache curl
+RUN apk add --no-cache curl libheif-tools
 
 FROM base AS build-tools
 RUN apk add --no-cache python3 py3-setuptools make g++

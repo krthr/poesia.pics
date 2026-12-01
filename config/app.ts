@@ -1,10 +1,16 @@
 import app from '@adonisjs/core/services/app'
 import { defineConfig } from '@adonisjs/core/http'
+import proxyAddr from 'proxy-addr'
 
 /**
  * The configuration settings used by the HTTP server
  */
 export const http = defineConfig({
+  /**
+   * Trust reverse proxies on loopback and private Docker/LAN subnets so
+   * `request.ip()` resolves the real visitor IP from `X-Forwarded-For`.
+   */
+  trustProxy: proxyAddr.compile(['loopback', 'uniquelocal']),
   /**
    * Generate a unique request id for each incoming request.
    * Useful to correlate logs and debug a request flow.

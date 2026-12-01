@@ -2,6 +2,7 @@ import app from '@adonisjs/core/services/app'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
+import { errors as limiterErrors } from '@adonisjs/limiter'
 import { Locale } from '#shared/locale'
 
 const KNOWN_STATUSES = new Set([403, 404, 410, 429, 500, 503])
@@ -17,6 +18,11 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * Status pages are used to display custom HTML pages for certain error codes.
    */
   protected renderStatusPages = app.inProduction
+
+  /**
+   * Expected client and expiry errors do not need error-level reporting.
+   */
+  protected ignoreStatuses = [404, 410, 422, 429]
 
   /**
    * Single dynamic Inertia error page covering all 4xx/5xx HTTP errors.
@@ -40,6 +46,27 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS) {
+      const headers = error.headers || error.getDefaultHeaders()
+      for (const [header, value] of Object.entries(headers)) {
+        ctx.response.header(header, value)
+      }
+
+      const i18n = ctx.i18n ?? i18nManager.locale(Locale.fromUrl(ctx.request.url()).code)
+      if (ctx.request.method() !== 'GET') {
+        ctx.session.flash('error', i18n.t('error.statuses.429.description'))
+        return ctx.response.redirect().back()
+      }
+
+      const rendered = await ctx.inertia.render('error', {
+        status: 429,
+        title: i18n.t('error.statuses.429.title'),
+        description: i18n.t('error.statuses.429.description'),
+      })
+      // flow-allow response.md: Do not use response.send(...); ExceptionHandler.handle() discards its return value in @adonisjs/http-server, so rendered Inertia output must be sent explicitly
+      return ctx.response.status(429).send(rendered)
+    }
+
     return super.handle(error, ctx)
   }
 

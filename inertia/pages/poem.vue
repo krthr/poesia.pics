@@ -1,16 +1,17 @@
 <script setup lang="ts">
+import type { Data } from '@generated/data'
 import PoemView from '~/components/poem_view.vue'
 
 withDefaults(
   defineProps<{
-    poemId?: string
+    poem?: Data.Poem | null
   }>(),
   {
-    poemId: 'k3v9',
+    poem: null,
   }
 )
 </script>
 
 <template>
-  <PoemView :poem-id="poemId" />
+  <PoemView :poem="poem" />
 </template>
