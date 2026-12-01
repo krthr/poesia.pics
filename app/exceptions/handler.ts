@@ -46,28 +46,28 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
-    if (error instanceof limiterErrors.E_TOO_MANY_REQUESTS) {
-      const headers = error.headers || error.getDefaultHeaders()
-      for (const [header, value] of Object.entries(headers)) {
-        ctx.response.header(header, value)
-      }
-
-      const i18n = ctx.i18n ?? i18nManager.locale(Locale.fromUrl(ctx.request.url()).code)
-      if (ctx.request.method() !== 'GET') {
-        ctx.session.flash('error', i18n.t('error.statuses.429.description'))
-        return ctx.response.redirect().back()
-      }
-
-      const rendered = await ctx.inertia.render('error', {
-        status: 429,
-        title: i18n.t('error.statuses.429.title'),
-        description: i18n.t('error.statuses.429.description'),
-      })
-      // flow-allow response.md: Do not use response.send(...); ExceptionHandler.handle() discards its return value in @adonisjs/http-server, so rendered Inertia output must be sent explicitly
-      return ctx.response.status(429).send(rendered)
+    if (!(error instanceof limiterErrors.E_TOO_MANY_REQUESTS)) {
+      return super.handle(error, ctx)
     }
 
-    return super.handle(error, ctx)
+    const headers = error.headers || error.getDefaultHeaders()
+    for (const [header, value] of Object.entries(headers)) {
+      ctx.response.header(header, value)
+    }
+
+    const i18n = ctx.i18n ?? i18nManager.locale(Locale.fromUrl(ctx.request.url()).code)
+    if (ctx.request.method() !== 'GET') {
+      ctx.session.flash('error', i18n.t('error.statuses.429.description'))
+      return ctx.response.redirect().back()
+    }
+
+    const rendered = await ctx.inertia.render('error', {
+      status: 429,
+      title: i18n.t('error.statuses.429.title'),
+      description: i18n.t('error.statuses.429.description'),
+    })
+    // flow-allow response.md: Do not use response.send(...); ExceptionHandler.handle() discards its return value in @adonisjs/http-server, so rendered Inertia output must be sent explicitly
+    return ctx.response.status(429).send(rendered)
   }
 
   /**

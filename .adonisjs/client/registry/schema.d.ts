@@ -29,9 +29,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
     }
   }
   'poems.store': {
@@ -55,9 +55,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['sample']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['sample']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['sample']>>>
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
     }
   }
   'poem.show': {
@@ -81,9 +81,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['home']>>>
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
     }
   }
   'en.poems.store': {
@@ -107,9 +107,9 @@ export interface Registry {
       paramsTuple: []
       params: {}
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['sample']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['sample']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['sample']>>>
+      response: unknown
+      errorResponse: unknown
+      rawResponse: ExtractRawResponse<unknown>
     }
   }
   'en.poem.show': {

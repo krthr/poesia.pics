@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { router } from '@inertiajs/vue3'
-import { Link } from '@adonisjs/inertia/vue'
+import { Link, useRouter } from '@adonisjs/inertia/vue'
 import type { Data } from '@generated/data'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
@@ -24,7 +23,8 @@ const props = withDefaults(
   }
 )
 
-const { locale, localePath, t } = useI18n()
+const { locale, homeRoute, localePath, t } = useI18n()
+const router = useRouter()
 const { resetDraft } = usePoemDraft()
 const fieldCanvasRef = ref<{ getCanvas: () => HTMLCanvasElement | null } | null>(null)
 const nowMs = ref<number | null>(null)
@@ -102,57 +102,65 @@ const formattedDates = computed(() => {
   let countdown = props.poem.expiresAt.countdown
   let remainingRatio = props.poem.expiresAt.remainingRatio
 
-  if (nowMs.value !== null) {
-    const intlLocale = locale.value === 'es' ? 'es' : 'en-GB'
-    const createdDate = props.poem.createdAt.raw ? new Date(props.poem.createdAt.raw) : null
-    if (createdDate && !Number.isNaN(createdDate.getTime())) {
-      // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
-      const monthLong = new Intl.DateTimeFormat(intlLocale, { month: 'long' }).format(createdDate)
-      // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
-      const monthShort = new Intl.DateTimeFormat(intlLocale, { month: 'short' })
-        .format(createdDate)
-        .replace(/\.$/, '')
-      // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
-      const timeStr = new Intl.DateTimeFormat(intlLocale, {
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      }).format(createdDate)
-
-      desktopWritten = t('poem.writtenDesktop', {
-        day: createdDate.getDate(),
-        month: monthLong,
-        year: createdDate.getFullYear(),
-        time: timeStr,
-      })
-      mobileWritten = t('poem.writtenMobile', {
-        day: createdDate.getDate(),
-        month: monthShort,
-        time: timeStr,
-      })
+  if (nowMs.value === null) {
+    return {
+      desktopWritten,
+      mobileWritten,
+      countdown,
+      expiresDetail,
+      remainingRatio,
     }
+  }
 
-    const expiresDate = props.poem.expiresAt.raw ? new Date(props.poem.expiresAt.raw) : null
-    if (expiresDate && !Number.isNaN(expiresDate.getTime())) {
-      // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
-      const expiresTimeStr = new Intl.DateTimeFormat(intlLocale, {
-        hour: '2-digit',
-        minute: '2-digit',
-        hourCycle: 'h23',
-      }).format(expiresDate)
+  const intlLocale = locale.value === 'es' ? 'es' : 'en-GB'
+  const createdDate = props.poem.createdAt.raw ? new Date(props.poem.createdAt.raw) : null
+  if (createdDate && !Number.isNaN(createdDate.getTime())) {
+    // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
+    const monthLong = new Intl.DateTimeFormat(intlLocale, { month: 'long' }).format(createdDate)
+    // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
+    const monthShort = new Intl.DateTimeFormat(intlLocale, { month: 'short' })
+      .format(createdDate)
+      .replace(/\.$/, '')
+    // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
+    const timeStr = new Intl.DateTimeFormat(intlLocale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(createdDate)
 
-      expiresDetail = t('poem.expiresDetail', {
-        time: expiresTimeStr,
-        count: expiresDate.getHours() === 1 ? 1 : 2,
-      })
+    desktopWritten = t('poem.writtenDesktop', {
+      day: createdDate.getDate(),
+      month: monthLong,
+      year: createdDate.getFullYear(),
+      time: timeStr,
+    })
+    mobileWritten = t('poem.writtenMobile', {
+      day: createdDate.getDate(),
+      month: monthShort,
+      time: timeStr,
+    })
+  }
 
-      const remainingMs = Math.max(0, expiresDate.getTime() - nowMs.value)
-      const totalMinutes = Math.floor(remainingMs / 60_000)
-      const hours = Math.floor(totalMinutes / 60)
-      const minutes = totalMinutes % 60
-      countdown = t('poem.countdown', { hours, minutes })
-      remainingRatio = Math.max(0, Math.min(1, remainingMs / LIFESPAN_MS))
-    }
+  const expiresDate = props.poem.expiresAt.raw ? new Date(props.poem.expiresAt.raw) : null
+  if (expiresDate && !Number.isNaN(expiresDate.getTime())) {
+    // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
+    const expiresTimeStr = new Intl.DateTimeFormat(intlLocale, {
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(expiresDate)
+
+    expiresDetail = t('poem.expiresDetail', {
+      time: expiresTimeStr,
+      count: expiresDate.getHours() === 1 ? 1 : 2,
+    })
+
+    const remainingMs = Math.max(0, expiresDate.getTime() - nowMs.value)
+    const totalMinutes = Math.floor(remainingMs / 60_000)
+    const hours = Math.floor(totalMinutes / 60)
+    const minutes = totalMinutes % 60
+    countdown = t('poem.countdown', { hours, minutes })
+    remainingRatio = Math.max(0, Math.min(1, remainingMs / LIFESPAN_MS))
   }
 
   return {
@@ -458,7 +466,7 @@ async function saveAsImage() {
 
 function startNewPhoto() {
   resetDraft()
-  router.visit(localePath('/'))
+  router.visit({ route: homeRoute.value })
 }
 
 onMounted(() => {
@@ -512,7 +520,7 @@ onBeforeUnmount(() => {
 
       <!-- Top Bar -->
       <header class="poem-field-top">
-        <Link :href="localePath('/')" class="wordmark">poesia.pics</Link>
+        <Link :route="homeRoute" class="wordmark">poesia.pics</Link>
         <div class="mobile-field-actions mobile-only">
           <LocaleSwitcher tone="field" />
           <button type="button" class="mobile-new-photo" @click="startNewPhoto">

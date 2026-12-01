@@ -5,7 +5,10 @@ import LocaleSwitcher from '~/components/locale_switcher.vue'
 import MoodFieldCanvas from '~/components/mood_field_canvas.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
+import DefaultLayout from '~/layouts/default.vue'
 import { NEUTRAL_SHADER } from '#shared/moods'
+
+defineOptions({ layout: DefaultLayout })
 
 const KNOWN_STATUSES = new Set([403, 404, 410, 429, 500, 503])
 
@@ -22,7 +25,7 @@ const props = withDefaults(
   }
 )
 
-const { localePath, t } = useI18n()
+const { homeRoute, t } = useI18n()
 
 const statusKey = computed(() => {
   if (KNOWN_STATUSES.has(props.status)) {
@@ -53,7 +56,7 @@ const pageTitle = computed(() => `${props.status} — poesia.pics`)
       />
 
       <header class="error-field-top">
-        <Link :href="localePath('/')" class="wordmark">poesia.pics</Link>
+        <Link :route="homeRoute" class="wordmark">poesia.pics</Link>
         <div class="mobile-only">
           <LocaleSwitcher tone="field" />
         </div>
@@ -72,7 +75,7 @@ const pageTitle = computed(() => `${props.status} — poesia.pics`)
         <h1 class="error-title">{{ heading }}</h1>
         <p class="error-description">{{ body }}</p>
         <div class="error-actions">
-          <Link :href="localePath('/')" class="back-btn">
+          <Link :route="homeRoute" class="back-btn">
             {{ t('error.backHome') }}
           </Link>
         </div>

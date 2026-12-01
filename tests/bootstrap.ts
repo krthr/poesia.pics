@@ -40,7 +40,9 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
  * Learn more - https://japa.dev/docs/test-suites#lifecycle-hooks
  */
 export const configureSuite: Config['configureSuite'] = (suite) => {
-  if (['browser', 'functional', 'e2e'].includes(suite.name)) {
-    return suite.setup(() => testUtils.httpServer().start())
+  if (!['browser', 'functional', 'e2e'].includes(suite.name)) {
+    return
   }
+
+  return suite.setup(() => testUtils.httpServer().start())
 }
