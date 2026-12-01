@@ -58,6 +58,7 @@ const body = computed(() => props.description || t(`error.statuses.${statusKey.v
         :grain="NEUTRAL_SHADER.grain"
         :speed="NEUTRAL_SHADER.speed"
         :texture-mode="NEUTRAL_SHADER.textureMode"
+        :animate="false"
       />
 
       <header class="error-field-top">

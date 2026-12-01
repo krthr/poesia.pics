@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { renderMoodSwatchDataUrl } from '~/utils/mood_shader'
 
 const props = withDefaults(
@@ -24,8 +24,23 @@ const props = withDefaults(
 )
 
 const dataUrl = ref<string | null>(null)
+let cancelScheduledTexture: (() => void) | null = null
+
+function cancelPendingUpdate() {
+  if (!cancelScheduledTexture) {
+    return
+  }
+  cancelScheduledTexture()
+  cancelScheduledTexture = null
+}
 
 function updateTexture() {
+  cancelScheduledTexture = null
+  if (props.muted) {
+    dataUrl.value = null
+    return
+  }
+
   dataUrl.value = renderMoodSwatchDataUrl({
     colorA: props.colorA,
     colorB: props.colorB,
@@ -37,9 +52,33 @@ function updateTexture() {
   })
 }
 
-onMounted(updateTexture)
+function scheduleTextureUpdate() {
+  cancelPendingUpdate()
+
+  if (props.muted) {
+    dataUrl.value = null
+    return
+  }
+
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  if (typeof window.requestIdleCallback === 'function') {
+    const idleId = window.requestIdleCallback(updateTexture, { timeout: 200 })
+    cancelScheduledTexture = () => window.cancelIdleCallback(idleId)
+    return
+  }
+
+  const timerId = window.setTimeout(updateTexture, 16)
+  cancelScheduledTexture = () => window.clearTimeout(timerId)
+}
+
+onMounted(scheduleTextureUpdate)
+onBeforeUnmount(cancelPendingUpdate)
 watch(
   () => [
+    props.muted,
     props.selected,
     props.colorA,
     props.colorB,
@@ -49,7 +88,7 @@ watch(
     props.grain,
     props.textureMode,
   ],
-  updateTexture
+  scheduleTextureUpdate
 )
 
 const swatchStyle = computed(() => {
