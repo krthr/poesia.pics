@@ -98,7 +98,7 @@
     }
   },
   "poem": {
-    "metaDescription": "“{title}” — a {mood} poem written for a photograph on poesia.pics. It disappears after 24 hours.",
+    "metaDescription": "“{title}” — {moodId, select, erotic {an} other {a}} {mood} poem written for a photograph on poesia.pics. It disappears after 24 hours.",
     "fieldAria": "Photograph and mood",
     "newPhotoMobile": "New photo",
     "newPhotoDesktop": "A poem for another photo",

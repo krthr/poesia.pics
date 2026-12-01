@@ -9,14 +9,12 @@ const props = withDefaults(
     title?: string
     description?: string
     ogType?: 'website' | 'article'
-    image?: string
     jsonLd?: Record<string, unknown> | null
   }>(),
   {
     title: 'poesia.pics',
     description: undefined,
     ogType: 'website',
-    image: undefined,
     jsonLd: null,
   }
 )
@@ -34,7 +32,7 @@ const resolvedTitle = computed(() => {
 })
 
 const resolvedDescription = computed(() => props.description ?? t('meta.description'))
-const resolvedImage = computed(() => props.image ?? `${SITE_BASE_URL}/og-${locale.value}.png`)
+const ogImageUrl = computed(() => `${SITE_BASE_URL}/og-${locale.value}.png`)
 const ogLocale = computed(() => (locale.value === 'es' ? 'es_ES' : 'en_US'))
 const ogLocaleAlternate = computed(() => (locale.value === 'es' ? 'en_US' : 'es_ES'))
 
@@ -63,7 +61,7 @@ const serializedJsonLd = computed(() => {
     <meta head-key="og:description" property="og:description" :content="resolvedDescription" />
     <meta head-key="og:type" property="og:type" :content="ogType" />
     <meta head-key="og:url" property="og:url" :content="canonicalUrl" />
-    <meta head-key="og:image" property="og:image" :content="resolvedImage" />
+    <meta head-key="og:image" property="og:image" :content="ogImageUrl" />
     <meta head-key="og:image:width" property="og:image:width" content="1200" />
     <meta head-key="og:image:height" property="og:image:height" content="630" />
     <meta head-key="og:image:alt" property="og:image:alt" :content="t('meta.ogImageAlt')" />
@@ -82,7 +80,7 @@ const serializedJsonLd = computed(() => {
       name="twitter:description"
       :content="resolvedDescription"
     />
-    <meta head-key="twitter:image" name="twitter:image" :content="resolvedImage" />
+    <meta head-key="twitter:image" name="twitter:image" :content="ogImageUrl" />
 
     <component :is="'script'" v-if="serializedJsonLd" head-key="json-ld" type="application/ld+json">
       {{ serializedJsonLd }}

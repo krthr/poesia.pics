@@ -57,6 +57,7 @@ export default class PoemTransformer extends BaseTransformer<Poem> {
     const moodLabel = i18n.t(`moods.${moodId}.label`)
     const metaDescription = i18n.t('poem.metaDescription', {
       title,
+      moodId,
       mood: moodLabel.toLocaleLowerCase(i18n.locale),
     })
 

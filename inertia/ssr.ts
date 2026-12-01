@@ -5,20 +5,10 @@ import { renderToString } from '@vue/server-renderer'
 import { createSSRApp, h, type DefineComponent } from 'vue'
 import { resolvePageComponent } from '@adonisjs/inertia/helpers'
 
-const appName = import.meta.env.VITE_APP_NAME || 'poesia.pics'
-
 export default function render(page: any) {
   return createInertiaApp({
     page,
-    title: (title) => {
-      if (!title) {
-        return appName
-      }
-      if (title.includes(appName) || title.includes('poesia.pics')) {
-        return title
-      }
-      return `${title} — ${appName}`
-    },
+    title: (title) => title || 'poesia.pics',
     render: renderToString,
     resolve: (name) => {
       return resolvePageComponent(

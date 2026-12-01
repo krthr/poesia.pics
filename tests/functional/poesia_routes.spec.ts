@@ -3,6 +3,7 @@ import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
 import { setupActivePoem, setupExpiredPoem } from '#tests/helpers/poem_fakes'
 import type { LocaleCode } from '#types/locale'
+import type { MoodId } from '#types/moods'
 
 const ES_HOME_TITLE = 'Convierte una foto en un poema gratis | poesia.pics'
 const EN_HOME_TITLE = 'Turn a Photo into a Poem — Free, No Account | poesia.pics'
@@ -23,6 +24,7 @@ test.group('Poesia SSR routes', (group) => {
         locale: 'es' as LocaleCode,
         seedSlug: undefined,
         seedTitle: undefined,
+        seedMood: undefined as MoodId | undefined,
         expectedTitle: ES_HOME_TITLE,
         expectedDescription: ES_HOME_DESCRIPTION,
         expectedOgType: 'website',
@@ -36,6 +38,7 @@ test.group('Poesia SSR routes', (group) => {
         locale: 'en' as LocaleCode,
         seedSlug: undefined,
         seedTitle: undefined,
+        seedMood: undefined as MoodId | undefined,
         expectedTitle: EN_HOME_TITLE,
         expectedDescription: EN_HOME_DESCRIPTION,
         expectedOgType: 'website',
@@ -49,6 +52,7 @@ test.group('Poesia SSR routes', (group) => {
         locale: 'es' as LocaleCode,
         seedSlug: 'abc123',
         seedTitle: 'Lo que guardó el agua',
+        seedMood: 'nostalgic' as MoodId,
         expectedTitle: 'Lo que guardó el agua — poesia.pics',
         expectedDescription:
           '«Lo que guardó el agua» — un poema en tono nostálgico escrito para una fotografía en poesia.pics. Desaparece después de 24 horas.',
@@ -63,6 +67,7 @@ test.group('Poesia SSR routes', (group) => {
         locale: 'en' as LocaleCode,
         seedSlug: 'abc123',
         seedTitle: 'What the water kept',
+        seedMood: 'nostalgic' as MoodId,
         expectedTitle: 'What the water kept — poesia.pics',
         expectedDescription:
           '“What the water kept” — a nostalgic poem written for a photograph on poesia.pics. It disappears after 24 hours.',
@@ -71,6 +76,21 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgLocaleAlternate: 'es_ES',
         expectedOgImage: 'https://poesia.pics/og-en.png',
         expectedCanonical: 'https://poesia.pics/en/p/abc123',
+      },
+      {
+        path: '/en/p/erotic1',
+        locale: 'en' as LocaleCode,
+        seedSlug: 'erotic1',
+        seedTitle: 'Salt on the glass',
+        seedMood: 'erotic' as MoodId,
+        expectedTitle: 'Salt on the glass — poesia.pics',
+        expectedDescription:
+          '“Salt on the glass” — an erotic poem written for a photograph on poesia.pics. It disappears after 24 hours.',
+        expectedOgType: 'article',
+        expectedOgLocale: 'en_US',
+        expectedOgLocaleAlternate: 'es_ES',
+        expectedOgImage: 'https://poesia.pics/og-en.png',
+        expectedCanonical: 'https://poesia.pics/en/p/erotic1',
       },
     ])
     .run(
@@ -81,6 +101,7 @@ test.group('Poesia SSR routes', (group) => {
           locale,
           seedSlug,
           seedTitle,
+          seedMood,
           expectedTitle,
           expectedDescription,
           expectedOgType,
@@ -94,7 +115,7 @@ test.group('Poesia SSR routes', (group) => {
         void fakeDisk
 
         if (seedSlug) {
-          await setupActivePoem({ slug: seedSlug, locale, title: seedTitle })
+          await setupActivePoem({ slug: seedSlug, locale, title: seedTitle, mood: seedMood })
         }
 
         const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`

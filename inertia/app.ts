@@ -5,18 +5,8 @@ import { TuyauProvider } from '@adonisjs/inertia/vue'
 import { createApp, createSSRApp, type DefineComponent, h } from 'vue'
 import { resolvePageComponent } from '@adonisjs/inertia/helpers'
 
-const appName = import.meta.env.VITE_APP_NAME || 'poesia.pics'
-
 createInertiaApp({
-  title: (title) => {
-    if (!title) {
-      return appName
-    }
-    if (title.includes(appName) || title.includes('poesia.pics')) {
-      return title
-    }
-    return `${title} — ${appName}`
-  },
+  title: (title) => title || 'poesia.pics',
   resolve: (name) => {
     return resolvePageComponent(
       `./pages/${name}.vue`,
