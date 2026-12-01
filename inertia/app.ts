@@ -8,7 +8,15 @@ import { resolvePageComponent } from '@adonisjs/inertia/helpers'
 const appName = import.meta.env.VITE_APP_NAME || 'poesia.pics'
 
 createInertiaApp({
-  title: (title) => (title ? (title.includes(appName) ? title : `${title} — ${appName}`) : appName),
+  title: (title) => {
+    if (!title) {
+      return appName
+    }
+    if (title.includes(appName) || title.includes('poesia.pics')) {
+      return title
+    }
+    return `${title} — ${appName}`
+  },
   resolve: (name) => {
     return resolvePageComponent(
       `./pages/${name}.vue`,

@@ -12,12 +12,16 @@
     }
   },
   "meta": {
-    "description": "One photo, one poem. It lasts 24 hours."
+    "homeTitle": "Turn a Photo into a Poem — Free, No Account | poesia.pics",
+    "appName": "poesia.pics — Turn a photo into a poem",
+    "description": "Turn a photo into a unique poem for free, with no account needed. Drop an image, choose how it should feel, and get a poem that lasts 24 hours. Start now.",
+    "ogImageAlt": "poesia.pics — Turn a photo into a poem"
   },
   "localeSwitcher": {
     "label": "Language"
   },
   "home": {
+    "heroTitle": "Turn a photo into a poem",
     "fileInputAria": "Choose a photo",
     "cameraInputAria": "Take a photo",
     "uploadAreaAria": "Photo upload area",
@@ -94,6 +98,7 @@
     }
   },
   "poem": {
+    "metaDescription": "“{title}” — a {mood} poem written for a photograph on poesia.pics. It disappears after 24 hours.",
     "fieldAria": "Photograph and mood",
     "newPhotoMobile": "New photo",
     "newPhotoDesktop": "A poem for another photo",

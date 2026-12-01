@@ -12,12 +12,16 @@
     }
   },
   "meta": {
-    "description": "Una foto, un poema. Dura 24 horas."
+    "homeTitle": "Convierte una foto en un poema gratis | poesia.pics",
+    "appName": "poesia.pics — Convierte una foto en un poema",
+    "description": "Convierte una foto en un poema único, gratis y sin cuenta. Elige una imagen y su tono para recibir un poema que dura 24 horas. Empieza con una foto.",
+    "ogImageAlt": "poesia.pics — Convierte una foto en un poema"
   },
   "localeSwitcher": {
     "label": "Idioma"
   },
   "home": {
+    "heroTitle": "Convierte una foto en un poema",
     "fileInputAria": "Elegir una foto",
     "cameraInputAria": "Tomar una foto",
     "uploadAreaAria": "Área para subir una foto",
@@ -94,6 +98,7 @@
     }
   },
   "poem": {
+    "metaDescription": "«{title}» — un poema en tono {mood} escrito para una fotografía en poesia.pics. Desaparece después de 24 horas.",
     "fieldAria": "Fotografía y tono",
     "newPhotoMobile": "Nueva foto",
     "newPhotoDesktop": "Un poema para otra foto",

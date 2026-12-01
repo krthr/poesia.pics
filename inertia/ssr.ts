@@ -10,8 +10,15 @@ const appName = import.meta.env.VITE_APP_NAME || 'poesia.pics'
 export default function render(page: any) {
   return createInertiaApp({
     page,
-    title: (title) =>
-      title ? (title.includes(appName) ? title : `${title} — ${appName}`) : appName,
+    title: (title) => {
+      if (!title) {
+        return appName
+      }
+      if (title.includes(appName) || title.includes('poesia.pics')) {
+        return title
+      }
+      return `${title} — ${appName}`
+    },
     render: renderToString,
     resolve: (name) => {
       return resolvePageComponent(
