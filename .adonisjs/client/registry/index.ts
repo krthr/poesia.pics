@@ -50,12 +50,6 @@ const routes = {
     tokens: [[0,"en"],[0,"p"],[1,"id"]],
     types: placeholder as Registry['en.poem.show']['types'],
   },
-  'sitemap': {
-    methods: ["GET","HEAD"],
-    pattern: '/sitemap.xml',
-    tokens: [[0,"sitemap.xml"]],
-    types: placeholder as Registry['sitemap']['types'],
-  },
   'health.live': {
     methods: ["GET","HEAD"],
     pattern: '/health/live',

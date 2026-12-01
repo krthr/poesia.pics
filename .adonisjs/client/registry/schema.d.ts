@@ -99,19 +99,6 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['show']>>>
     }
   }
-  'sitemap': {
-    methods: ["GET","HEAD"]
-    pattern: '/sitemap.xml'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/show_sitemap_controller').default['handle']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/show_sitemap_controller').default['handle']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/show_sitemap_controller').default['handle']>>>
-    }
-  }
   'health.live': {
     methods: ["GET","HEAD"]
     pattern: '/health/live'

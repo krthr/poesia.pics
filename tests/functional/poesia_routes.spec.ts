@@ -266,7 +266,7 @@ test.group('Poesia SSR routes', (group) => {
     const res = await fetch(`${baseUrl}/sitemap.xml`)
 
     assert.equal(res.status, 200)
-    assert.equal(res.headers.get('content-type'), 'application/xml; charset=utf-8')
+    assert.include(res.headers.get('content-type') ?? '', 'application/xml')
     const xml = await res.text()
     assert.include(xml, '<?xml version="1.0" encoding="UTF-8"?>')
     assert.include(

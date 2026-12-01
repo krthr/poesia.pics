@@ -5,5 +5,4 @@
 
 export const controllers = {
   Poems: () => import('#controllers/poems_controller'),
-  ShowSitemap: () => import('#controllers/show_sitemap_controller'),
 }

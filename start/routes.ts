@@ -24,5 +24,4 @@ router
   .prefix('/en')
   .as('en')
 
-router.get('/sitemap.xml', [controllers.ShowSitemap]).as('sitemap')
 router.get('/health/live', () => ({ status: 'ok' })).as('health.live')
