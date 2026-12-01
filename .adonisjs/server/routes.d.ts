@@ -4,6 +4,7 @@ type ParamValue = string | number | bigint | boolean
 
 export type ScannedRoutes = {
   ALL: {
+    'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'home': { paramsTuple?: []; params?: {} }
     'poem.sample': { paramsTuple?: []; params?: {} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -14,6 +15,7 @@ export type ScannedRoutes = {
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
   GET: {
+    'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'home': { paramsTuple?: []; params?: {} }
     'poem.sample': { paramsTuple?: []; params?: {} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -24,6 +26,7 @@ export type ScannedRoutes = {
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
+    'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'home': { paramsTuple?: []; params?: {} }
     'poem.sample': { paramsTuple?: []; params?: {} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

@@ -11,8 +11,28 @@
   --border: #e6e6e6;
   --btn-disabled: #d4d4d4;
 
-  /* Fluid unit: 1px at 1440x900, 1.2px at 1920x1080, 1.6px at 2560x1440 / 3440x1440 */
-  --u: clamp(0.84px, min(calc(100vw / 1440), calc(100vh / 900)), 1.6px);
+  /*
+   * Layout unit — sizes display type, photos, paddings and structural gaps.
+   * Follows the width (1px per 1440px) for as long as the layout fits the height:
+   * up to 16:9 it needs 810 units of height, easing to 900 by 21:9 so ultrawide
+   * screens keep the roomier proportions.
+   * 1px at 1440×900 · 1.333px at 1920×1080 · 1.778px at 2560×1440
+   * 1.2px at 2560×1080 · 1.6px at 3440×1440
+   */
+  --u: clamp(
+    0.84px,
+    min(
+      calc(100vw / 1440),
+      clamp(calc(100vh / 900), calc(100vh / 810 - (900vw - 1600vh) / 40500), calc(100vh / 810))
+    ),
+    1.7778px
+  );
+
+  /* Interface unit — labels, buttons and print borders. Above 1440 it grows at half the layout's rate */
+  --ui: min(var(--u), calc((1px + var(--u)) / 2));
+
+  /* Interface unit that never shrinks — icons and the small gaps beside them */
+  --ui-grow: max(1px, var(--ui));
 }
 
 *,

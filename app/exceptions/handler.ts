@@ -2,7 +2,7 @@ import app from '@adonisjs/core/services/app'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
-import { getLocaleFromUrl } from '#shared/locale'
+import { Locale } from '#shared/locale'
 
 const KNOWN_STATUSES = new Set([403, 404, 410, 429, 500, 503])
 
@@ -24,7 +24,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   protected statusPages: Record<StatusPageRange, StatusPageRenderer> = {
     '400..599': (error, ctx) => {
       const status = error.status || 500
-      const i18n = ctx.i18n ?? i18nManager.locale(getLocaleFromUrl(ctx.request.url()))
+      const i18n = ctx.i18n ?? i18nManager.locale(Locale.fromUrl(ctx.request.url()).code)
       const key = KNOWN_STATUSES.has(status) ? String(status) : status >= 500 ? '500' : 'default'
 
       return ctx.inertia.render('error', {

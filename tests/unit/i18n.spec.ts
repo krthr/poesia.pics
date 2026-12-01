@@ -1,18 +1,8 @@
 import { test } from '@japa/runner'
 import i18nManager from '@adonisjs/i18n/services/main'
+import { Locale } from '#shared/locale'
 import { MOODS } from '#shared/moods'
-import { buildLocalePath, buildSwitchLocalePath, getLocaleFromUrl } from '#shared/locale'
-
-function extractPlaceholders(text: string): string[] {
-  const placeholders = new Set<string>()
-  for (const match of text.matchAll(/\{(\w+)(?:,|\})/g)) {
-    const name = match[1]!
-    if (name !== 'count') {
-      placeholders.add(name)
-    }
-  }
-  return Array.from(placeholders).sort()
-}
+import { extractPlaceholders } from '#tests/helpers/i18n'
 
 test.group('i18n locale catalogues', () => {
   test('keeps identical key sets across Spanish and English', ({ assert }) => {
@@ -84,21 +74,21 @@ test.group('i18n locale catalogues', () => {
   test('builds locale paths and switches locales with prefix_except_default strategy', ({
     assert,
   }) => {
-    assert.equal(getLocaleFromUrl('/'), 'es')
-    assert.equal(getLocaleFromUrl('/p/k3v9'), 'es')
-    assert.equal(getLocaleFromUrl('/en'), 'en')
-    assert.equal(getLocaleFromUrl('/en/p/k3v9'), 'en')
+    assert.equal(Locale.fromUrl('/').code, 'es')
+    assert.equal(Locale.fromUrl('/p/k3v9').code, 'es')
+    assert.equal(Locale.fromUrl('/en').code, 'en')
+    assert.equal(Locale.fromUrl('/en/p/k3v9').code, 'en')
 
-    assert.equal(buildLocalePath('es', '/'), '/')
-    assert.equal(buildLocalePath('en', '/'), '/en')
-    assert.equal(buildLocalePath('es', { name: 'p-id', params: { id: 'k3v9' } }), '/p/k3v9')
-    assert.equal(buildLocalePath('en', { name: 'p-id', params: { id: 'k3v9' } }), '/en/p/k3v9')
+    assert.equal(new Locale('es').pathTo('/'), '/')
+    assert.equal(new Locale('en').pathTo('/'), '/en')
+    assert.equal(new Locale('es').pathTo({ name: 'p-id', params: { id: 'k3v9' } }), '/p/k3v9')
+    assert.equal(new Locale('en').pathTo({ name: 'p-id', params: { id: 'k3v9' } }), '/en/p/k3v9')
 
-    assert.equal(buildSwitchLocalePath('/', 'en'), '/en')
-    assert.equal(buildSwitchLocalePath('/en', 'es'), '/')
-    assert.equal(buildSwitchLocalePath('/p/k3v9', 'en'), '/en/p/k3v9')
-    assert.equal(buildSwitchLocalePath('/en/p/k3v9', 'es'), '/p/k3v9')
-    assert.equal(buildSwitchLocalePath('/poem', 'en'), '/en/poem')
-    assert.equal(buildSwitchLocalePath('/en/poem', 'es'), '/poem')
+    assert.equal(new Locale('en').localize('/'), '/en')
+    assert.equal(new Locale('es').localize('/en'), '/')
+    assert.equal(new Locale('en').localize('/p/k3v9'), '/en/p/k3v9')
+    assert.equal(new Locale('es').localize('/en/p/k3v9'), '/p/k3v9')
+    assert.equal(new Locale('en').localize('/poem'), '/en/poem')
+    assert.equal(new Locale('es').localize('/en/poem'), '/poem')
   })
 })
