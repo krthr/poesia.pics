@@ -126,7 +126,8 @@ function acceptFile(file: File | undefined) {
   fileErrorKey.value = null
   form.clearErrors()
 
-  const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp)$/i.test(file.name)
+  const isImage =
+    file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|avif)$/i.test(file.name)
 
   if (!isImage) {
     fileErrorKey.value = 'invalidType'
@@ -218,7 +219,7 @@ function writePoem() {
     <input
       ref="fileInputRef"
       type="file"
-      accept="image/jpeg,image/png,image/heic,image/heif,image/webp,image/*"
+      accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif,image/*"
       class="sr-only"
       :aria-label="t('home.fileInputAria')"
       @change="onFileChange"

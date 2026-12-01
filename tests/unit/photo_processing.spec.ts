@@ -66,6 +66,30 @@ test.group('PhotoProcessingService', () => {
     }
   })
 
+  test('processes AVIF images natively while preserving aspect ratio', async ({ assert }) => {
+    const raw = await createTestImageBuffer({
+      width: 1400,
+      height: 1050,
+      r: 70,
+      g: 120,
+      b: 150,
+      format: 'avif',
+    })
+    const file = await createTempFile('harbour.avif', raw)
+
+    try {
+      const service = new PhotoProcessingService()
+      const processed = await service.process(file.path)
+
+      assert.equal(processed.displayExtension, 'webp')
+      assert.equal(processed.width, 1200)
+      assert.equal(processed.height, 900)
+      assert.match(processed.palette.colorA, /^#[0-9A-F]{6}$/)
+    } finally {
+      await file.cleanup()
+    }
+  })
+
   test('throws InvalidPhotoException for corrupt non-image files', async ({ assert }) => {
     const file = await createTempFile('fake.jpg', 'not really an image file')
 

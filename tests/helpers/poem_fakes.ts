@@ -55,7 +55,7 @@ export async function createTestImageBuffer(options: {
   r?: number
   g?: number
   b?: number
-  format?: 'jpeg' | 'png' | 'webp'
+  format?: 'jpeg' | 'png' | 'webp' | 'avif'
   withExif?: boolean
 }): Promise<Buffer> {
   const { width, height, r = 176, g = 106, b = 42, format = 'jpeg', withExif = false } = options
@@ -84,6 +84,9 @@ export async function createTestImageBuffer(options: {
   }
   if (format === 'webp') {
     return pipeline.webp().toBuffer()
+  }
+  if (format === 'avif') {
+    return pipeline.avif().toBuffer()
   }
   return pipeline.jpeg({ quality: 90 }).toBuffer()
 }
