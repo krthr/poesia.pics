@@ -4,7 +4,7 @@ import { HttpContext } from '@adonisjs/core/http'
 import { BaseTransformer } from '@adonisjs/core/transformers'
 import drive from '@adonisjs/drive/services/main'
 import type Poem from '#models/poem'
-import { DEFAULT_PHOTO_PALETTE, modulatePaletteForMood } from '#shared/photo_palette'
+import { PhotoPalette } from '#shared/photo_palette'
 
 const LIFESPAN_MS = 24 * 60 * 60 * 1000
 
@@ -17,15 +17,15 @@ export default class PoemTransformer extends BaseTransformer<Poem> {
 
     const basePalette =
       poem.paletteColorA && poem.paletteColorB && poem.paletteColorC && poem.paletteSeed !== null
-        ? {
-            colorA: poem.paletteColorA,
-            colorB: poem.paletteColorB,
-            colorC: poem.paletteColorC,
-            seed: poem.paletteSeed,
-          }
-        : DEFAULT_PHOTO_PALETTE
+        ? PhotoPalette.fromHex(
+            poem.paletteColorA,
+            poem.paletteColorB,
+            poem.paletteColorC,
+            poem.paletteSeed
+          )
+        : PhotoPalette.default()
 
-    const palette = modulatePaletteForMood(basePalette, poem.mood)
+    const palette = basePalette.forMood(poem.mood).toData()
     const photoUrl = poem.photoKey ? await drive.use().getUrl(poem.photoKey) : null
     const stanzas = (poem.body ?? '')
       .split(/\n{2,}/)

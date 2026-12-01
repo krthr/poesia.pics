@@ -5,7 +5,8 @@ export type IconName =
 withDefaults(
   defineProps<{
     name: IconName
-    size?: number | string
+    /** Size in design pixels at 1440×900; grows with the interface unit on larger screens */
+    size?: number
     strokeWidth?: number
   }>(),
   {
@@ -19,6 +20,10 @@ withDefaults(
   <svg
     :width="size"
     :height="size"
+    :style="{
+      width: `calc(${size} * var(--ui-grow, 1px))`,
+      height: `calc(${size} * var(--ui-grow, 1px))`,
+    }"
     viewBox="0 0 24 24"
     fill="none"
     stroke="currentColor"

@@ -11,8 +11,8 @@ import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
 import { getClampedPhotoRatio } from '~/utils/photo_frame'
-import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER, type MoodId } from '#shared/moods'
-import { modulatePaletteForMood } from '#shared/photo_palette'
+import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER } from '#shared/moods'
+import type { MoodId } from '#types/moods'
 
 const { locale, localePath, t } = useI18n()
 const page = usePage()
@@ -51,9 +51,7 @@ const hasPhoto = computed(() => Boolean(draft.value.photoFile && draft.value.pho
 const hasPhotoPalette = computed(() => hasPhoto.value && draft.value.paletteReady)
 const activeMood = computed(() => MOODS_BY_ID[draft.value.moodId])
 const photoPalette = computed(() => draft.value.photoPalette)
-const activePalette = computed(() =>
-  modulatePaletteForMood(photoPalette.value, activeMood.value.id)
-)
+const activePalette = computed(() => photoPalette.value.forMood(activeMood.value.id))
 
 const photoRatioStyle = computed(() => {
   const ratio = getClampedPhotoRatio(draft.value.photoWidth, draft.value.photoHeight)
@@ -97,7 +95,7 @@ const moodSwatches = computed(() => {
         grain: 0.06,
       }
     }
-    const modulated = modulatePaletteForMood(basePalette, mood.id)
+    const modulated = basePalette.forMood(mood.id)
     return {
       mood,
       colorA: modulated.colorA,
@@ -570,7 +568,7 @@ function writePoem() {
 
 .field-state {
   font-family: var(--font-sans);
-  font-size: calc(13 * var(--u));
+  font-size: calc(13 * var(--ui));
   line-height: 1.3;
   color: var(--ink-muted);
 }
@@ -647,12 +645,12 @@ function writePoem() {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: calc(14 * var(--u)) calc(22 * var(--u));
+  padding: calc(14 * var(--ui)) calc(22 * var(--ui));
   background: var(--ink);
   color: #ffffff;
   border-radius: 4px;
   font-family: var(--font-sans);
-  font-size: calc(15 * var(--u));
+  font-size: calc(15 * var(--ui));
   font-weight: 500;
   line-height: 1.2;
   transition:
@@ -671,7 +669,7 @@ function writePoem() {
 .drop-formats {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: calc(13 * var(--u));
+  font-size: calc(13 * var(--ui));
   color: var(--ink-muted);
   text-align: center;
 }
@@ -686,12 +684,12 @@ function writePoem() {
 .photo-print {
   margin: 0;
   width: fit-content;
-  max-width: min(100%, calc(428 * var(--u)));
+  max-width: min(100%, calc(400 * var(--u) + 28 * var(--ui)));
   background: #ffffff;
-  padding: calc(14 * var(--u));
+  padding: calc(14 * var(--ui));
   display: flex;
   flex-direction: column;
-  gap: calc(12 * var(--u));
+  gap: calc(12 * var(--ui));
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
   transition:
     transform 220ms ease,
@@ -699,7 +697,11 @@ function writePoem() {
 }
 
 .photo-print.has-ratio {
-  width: min(100%, calc(428 * var(--u)), calc(500 * var(--u) * var(--photo-ratio) + 28 * var(--u)));
+  width: min(
+    100%,
+    calc(400 * var(--u) + 28 * var(--ui)),
+    calc(500 * var(--u) * var(--photo-ratio) + 28 * var(--ui))
+  );
 }
 
 .mood-field.is-dragging .photo-print {
@@ -751,7 +753,7 @@ function writePoem() {
 
 .photo-fallback-name {
   font-family: var(--font-sans);
-  font-size: calc(13 * var(--u));
+  font-size: calc(13 * var(--ui));
   word-break: break-word;
 }
 
@@ -765,7 +767,7 @@ function writePoem() {
 
 .file-name {
   font-family: var(--font-sans);
-  font-size: calc(13 * var(--u));
+  font-size: calc(13 * var(--ui));
   color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
@@ -776,10 +778,10 @@ function writePoem() {
 .replace-btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: calc(6 * var(--ui-grow));
   flex-shrink: 0;
   font-family: var(--font-sans);
-  font-size: calc(13 * var(--u));
+  font-size: calc(13 * var(--ui));
   font-weight: 500;
   color: var(--ink);
   transition: opacity 150ms ease;
@@ -792,7 +794,7 @@ function writePoem() {
 .field-hint {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: calc(13 * var(--u));
+  font-size: calc(13 * var(--ui));
   line-height: 1.4;
   color: var(--ink-muted);
   text-align: center;
@@ -826,12 +828,12 @@ function writePoem() {
 }
 
 .nav-note {
-  font-size: calc(14 * var(--u));
+  font-size: calc(14 * var(--ui));
   color: var(--ink-soft);
 }
 
 .nav-about {
-  font-size: calc(14 * var(--u));
+  font-size: calc(14 * var(--ui));
   color: var(--ink);
   transition: opacity 150ms ease;
 }
@@ -858,7 +860,7 @@ function writePoem() {
   margin: 0;
   font-family: var(--font-sans);
   font-weight: 400;
-  font-size: calc(15 * var(--u));
+  font-size: calc(15 * var(--ui));
   line-height: 1.4;
   color: var(--ink-soft);
 }
@@ -887,7 +889,7 @@ function writePoem() {
 .mood-option {
   display: inline-flex;
   align-items: center;
-  gap: calc(10 * var(--u));
+  gap: calc(10 * var(--ui));
   color: var(--ink-faint);
   transition: color 180ms ease;
 }
@@ -925,20 +927,20 @@ function writePoem() {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: calc(14 * var(--u));
+  gap: calc(14 * var(--ui));
 }
 
 .write-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: calc(10 * var(--u));
-  padding: calc(16 * var(--u)) calc(26 * var(--u));
+  gap: calc(10 * var(--ui));
+  padding: calc(16 * var(--ui)) calc(26 * var(--ui));
   border-radius: 4px;
   background: var(--btn-disabled);
   color: #ffffff;
   font-family: var(--font-sans);
-  font-size: calc(16 * var(--u));
+  font-size: calc(16 * var(--ui));
   font-weight: 500;
   line-height: 1.2;
   transition:
@@ -968,7 +970,7 @@ function writePoem() {
 .submit-error {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: calc(14 * var(--u));
+  font-size: calc(14 * var(--ui));
   line-height: 1.45;
   color: #9e2a2b;
 }
@@ -976,7 +978,7 @@ function writePoem() {
 .write-hint {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: calc(14 * var(--u));
+  font-size: calc(14 * var(--ui));
   line-height: 1.45;
   color: var(--ink-soft);
   transition: color 200ms ease;
@@ -984,6 +986,19 @@ function writePoem() {
 
 .write-hint.is-active {
   color: var(--ink);
+}
+
+/* ===========================
+   WIDE / SHORT WINDOWS (> 1240px)
+   When height, not width, limits the scale (ultrawide monitors, short windows),
+   the compose content keeps its 1440 proportions and centres in the column.
+   =========================== */
+@media (min-width: 1241px) {
+  .compose-body {
+    width: 100%;
+    max-width: calc(624 * var(--u));
+    align-self: center;
+  }
 }
 
 /* ===========================

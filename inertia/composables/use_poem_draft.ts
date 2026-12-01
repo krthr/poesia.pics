@@ -1,6 +1,6 @@
 import { ref, type Ref } from 'vue'
-import type { MoodId } from '#shared/moods'
-import { DEFAULT_PHOTO_PALETTE, type PhotoPalette } from '#shared/photo_palette'
+import { PhotoPalette } from '#shared/photo_palette'
+import type { MoodId } from '#types/moods'
 import { extractPaletteFromImageUrl } from '~/utils/photo_palette_browser'
 
 export interface PoemDraftState {
@@ -25,7 +25,7 @@ function createInitialDraft(): PoemDraftState {
     photoHeight: null,
     previewFailed: false,
     isObjectUrl: false,
-    photoPalette: { ...DEFAULT_PHOTO_PALETTE },
+    photoPalette: PhotoPalette.default(),
     paletteReady: false,
     moodId: 'nostalgic',
   }

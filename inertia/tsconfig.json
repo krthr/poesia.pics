@@ -7,6 +7,7 @@
     "paths": {
       "~/*": ["./*"],
       "#shared/*": ["../shared/*"],
+      "#types/*": ["../types/*"],
       "@generated/*": ["../.adonisjs/client/*"]
     }
   },

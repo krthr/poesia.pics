@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { promisify } from 'node:util'
 import sharp from 'sharp'
 import InvalidPhotoException from '#exceptions/invalid_photo_exception'
-import { analyzeImagePixels } from '#shared/photo_palette'
+import { PhotoPalette } from '#shared/photo_palette'
 import type { ProcessedPhoto } from '#types/poem'
 
 const execFileAsync = promisify(execFile)
@@ -55,9 +55,9 @@ export default class PhotoProcessingService {
         throw new InvalidPhotoException()
       }
 
-      const palette = analyzeImagePixels(
+      const palette = PhotoPalette.fromPixels(
         new Uint8ClampedArray(paletteRaw.buffer, paletteRaw.byteOffset, paletteRaw.byteLength)
-      )
+      ).toData()
 
       return {
         displayBuffer,

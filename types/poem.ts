@@ -1,6 +1,6 @@
-import type { LocaleCode } from '#shared/locale'
-import type { MoodId } from '#shared/moods'
-import type { PhotoPalette } from '#shared/photo_palette'
+import type { LocaleCode } from '#types/locale'
+import type { MoodId } from '#types/moods'
+import type { PhotoPaletteData } from '#types/photo_palette'
 
 export interface ProcessedPhoto {
   displayBuffer: Buffer
@@ -9,7 +9,7 @@ export interface ProcessedPhoto {
   height: number
   aiBuffer: Buffer
   aiMediaType: 'image/jpeg'
-  palette: PhotoPalette
+  palette: PhotoPaletteData
 }
 
 export interface PoemGenerationInput {

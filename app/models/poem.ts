@@ -2,8 +2,8 @@ import { DateTime } from 'luxon'
 import { column, scope } from '@adonisjs/lucid/orm'
 import drive from '@adonisjs/drive/services/main'
 import { PoemSchema } from '#database/schema'
-import type { LocaleCode } from '#shared/locale'
-import type { MoodId } from '#shared/moods'
+import type { LocaleCode } from '#types/locale'
+import type { MoodId } from '#types/moods'
 
 export default class Poem extends PoemSchema {
   @column()

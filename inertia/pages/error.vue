@@ -169,7 +169,7 @@ const pageTitle = computed(() => `${props.status} — poesia.pics`)
 .error-eyebrow {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: calc(13 * var(--u));
+  font-size: calc(13 * var(--ui));
   color: var(--ink-soft);
 }
 
@@ -186,7 +186,7 @@ const pageTitle = computed(() => `${props.status} — poesia.pics`)
 .error-description {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: calc(15 * var(--u));
+  font-size: calc(15 * var(--ui));
   line-height: 1.55;
   color: var(--ink-muted);
 }
@@ -199,12 +199,12 @@ const pageTitle = computed(() => `${props.status} — poesia.pics`)
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: calc(14 * var(--u)) calc(22 * var(--u));
+  padding: calc(14 * var(--ui)) calc(22 * var(--ui));
   border-radius: 4px;
   background: var(--ink);
   color: #ffffff;
   font-family: var(--font-sans);
-  font-size: calc(15 * var(--u));
+  font-size: calc(15 * var(--ui));
   font-weight: 500;
   line-height: 1.2;
   transition:

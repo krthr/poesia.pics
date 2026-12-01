@@ -12,7 +12,7 @@ import PhotoProcessingService from '#services/photo_processing_service'
 import PoemGenerationService from '#services/poem_generation_service'
 import PoemTransformer from '#transformers/poem_transformer'
 import { createPoemValidator } from '#validators/poem'
-import type { LocaleCode } from '#shared/locale'
+import type { LocaleCode } from '#types/locale'
 
 const POEM_LIFESPAN_HOURS = 24
 const SLUG_LENGTH = 10

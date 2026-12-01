@@ -3,8 +3,9 @@ import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import { z } from 'zod'
 import PoemGenerationFailedException from '#exceptions/poem_generation_failed_exception'
 import env from '#start/env'
-import { SITE_BASE_URL, type LocaleCode } from '#shared/locale'
-import type { MoodId } from '#shared/moods'
+import { SITE_BASE_URL } from '#shared/locale'
+import type { LocaleCode } from '#types/locale'
+import type { MoodId } from '#types/moods'
 import type {
   GeneratedPoem,
   MoodPoeticVoice,

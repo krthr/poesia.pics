@@ -1,3 +1,5 @@
+import type { MoodDefinition, MoodId, ShaderUniforms } from '#types/moods'
+
 export const MOOD_IDS = [
   'romantic',
   'erotic',
@@ -7,34 +9,7 @@ export const MOOD_IDS = [
   'restless',
   'hopeful',
   'wry',
-] as const
-
-export type MoodId = (typeof MOOD_IDS)[number]
-
-export interface ShaderUniforms {
-  colorA: string
-  colorB: string
-  colorC: string
-  scale: number
-  seed: number
-  grain: number
-  speed: number
-  textureMode: number
-}
-
-export interface MoodDefinition {
-  id: MoodId
-  // Signature mood swatch colors (used before a photo is chosen)
-  colorA: string
-  colorB: string
-  colorC: string
-  swatchSeed: number
-  // Mood-driven shader parameters applied over the photo's modulated palette
-  textureMode: number
-  textureScale: number
-  textureGrain: number
-  textureSpeed: number
-}
+] as const satisfies readonly MoodId[]
 
 export const NEUTRAL_SHADER: ShaderUniforms = {
   colorA: '#E2E2E2',

@@ -1,38 +1,9 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
+import { extractInertiaPage } from '#tests/helpers/inertia'
 import { createSeededPoem } from '#tests/helpers/poem_fakes'
-
-interface InertiaPagePayload {
-  component: string
-  version: string
-  props: {
-    locale: string
-    translations: Record<string, string>
-    poem?: { slug: string } | null
-    preferences?: unknown
-    user?: unknown
-  }
-}
-
-function extractInertiaPage(html: string): InertiaPagePayload {
-  const scriptMatch = html.match(/<script[^>]+data-page="app"[^>]*>([\s\S]*?)<\/script>/)
-  if (scriptMatch?.[1]) {
-    return JSON.parse(scriptMatch[1]) as InertiaPagePayload
-  }
-
-  const attrMatch = html.match(/data-page="([^"]+)"/)
-  if (!attrMatch?.[1]) {
-    throw new Error('Could not find Inertia page payload in HTML response')
-  }
-  const decoded = attrMatch[1]
-    .replaceAll('&quot;', '"')
-    .replaceAll('&amp;', '&')
-    .replaceAll('&#39;', "'")
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-  return JSON.parse(decoded) as InertiaPagePayload
-}
+import type { InertiaPagePayload } from '#tests/helpers/types'
 
 test.group('Poesia routes', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -107,7 +78,8 @@ test.group('Poesia routes', (group) => {
     expectedCanonical,
   } of routes) {
     test(`GET ${path} server-renders ${component} with locale ${locale}`, async ({ assert }) => {
-      using _fakeDisk = drive.fake('fs')
+      using fakeDisk = drive.fake('fs')
+      void fakeDisk
       if (seedSlug) {
         await createSeededPoem({
           slug: seedSlug,
