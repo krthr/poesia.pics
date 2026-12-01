@@ -69,7 +69,7 @@ test.group('Poesia SSR routes', (group) => {
       }
     )
 
-  test('GET {path} emits es, en, and x-default hreflang alternates without noindex')
+  test('GET {path} emits a self-referencing canonical link')
     .with([
       { path: '/', expectedCanonical: 'https://poesia.pics/' },
       { path: '/en', expectedCanonical: 'https://poesia.pics/en' },
@@ -79,10 +79,20 @@ test.group('Poesia SSR routes', (group) => {
       const res = await fetch(`${baseUrl}${path}`)
 
       assert.equal(res.status, 200)
-      assert.isNull(res.headers.get('x-robots-tag'))
       const html = await res.text()
       const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
       assert.match(head, new RegExp(`<link[^>]*rel="canonical"[^>]*href="${expectedCanonical}"`))
+    })
+
+  test('GET {$self} emits es, en, and x-default hreflang alternates')
+    .with(['/', '/en'])
+    .run(async ({ assert }, path) => {
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 200)
+      const html = await res.text()
+      const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
       assert.match(
         head,
         /<link[^>]*rel="alternate"[^>]*hreflang="es"[^>]*href="https:\/\/poesia\.pics\/"/
@@ -95,10 +105,31 @@ test.group('Poesia SSR routes', (group) => {
         head,
         /<link[^>]*rel="alternate"[^>]*hreflang="x-default"[^>]*href="https:\/\/poesia\.pics\/"/
       )
+    })
+
+  test('GET {$self} omits meta robots tags on indexable pages')
+    .with(['/', '/en'])
+    .run(async ({ assert }, path) => {
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 200)
+      const html = await res.text()
+      const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
       assert.notInclude(head, 'name="robots"')
     })
 
-  test('GET {path} emits noindex, nofollow and omits hreflang alternates on ephemeral poem pages')
+  test('GET {$self} omits X-Robots-Tag header on non-upload pages')
+    .with(['/', '/en'])
+    .run(async ({ assert }, path) => {
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 200)
+      assert.isNull(res.headers.get('x-robots-tag'))
+    })
+
+  test('GET {path} emits noindex, nofollow on ephemeral poem pages')
     .with([
       { path: '/p/abc123', slug: 'abc123', locale: 'es' as LocaleCode },
       { path: '/en/p/abc123', slug: 'abc123', locale: 'en' as LocaleCode },
@@ -116,13 +147,82 @@ test.group('Poesia SSR routes', (group) => {
       const html = await res.text()
       const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
       assert.match(head, /<meta[^>]*name="robots"[^>]*content="noindex, nofollow"/)
+    })
+
+  test('GET {path} omits hreflang alternates on ephemeral poem pages')
+    .with([
+      { path: '/p/abc123', slug: 'abc123', locale: 'es' as LocaleCode },
+      { path: '/en/p/abc123', slug: 'abc123', locale: 'en' as LocaleCode },
+    ])
+    .run(async ({ assert }, { path, slug, locale }) => {
+      using fakeDisk = drive.fake('fs')
+      void fakeDisk
+
+      await setupActivePoem({ slug, locale })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 200)
+      const html = await res.text()
+      const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
       assert.notInclude(head, 'rel="alternate"')
       assert.notInclude(head, 'hreflang=')
     })
 
-  test(
-    'GET {path} emits noindex and omits canonical, hreflang, and homepage description on error pages'
-  )
+  test('GET {path} emits noindex on error pages')
+    .with([
+      { path: '/p/expiredseo1', slug: 'expiredseo1', locale: 'es' as LocaleCode },
+      { path: '/en/p/expiredseo2', slug: 'expiredseo2', locale: 'en' as LocaleCode },
+    ])
+    .run(async ({ assert }, { path, slug, locale }) => {
+      await setupExpiredPoem({ slug, locale })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 410)
+      const html = await res.text()
+      const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
+      assert.match(head, /<meta[^>]*name="robots"[^>]*content="noindex"/)
+    })
+
+  test('GET {path} omits canonical link on error pages')
+    .with([
+      { path: '/p/expiredseo1', slug: 'expiredseo1', locale: 'es' as LocaleCode },
+      { path: '/en/p/expiredseo2', slug: 'expiredseo2', locale: 'en' as LocaleCode },
+    ])
+    .run(async ({ assert }, { path, slug, locale }) => {
+      await setupExpiredPoem({ slug, locale })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 410)
+      const html = await res.text()
+      const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
+      assert.notInclude(head, 'rel="canonical"')
+    })
+
+  test('GET {path} omits hreflang alternates on error pages')
+    .with([
+      { path: '/p/expiredseo1', slug: 'expiredseo1', locale: 'es' as LocaleCode },
+      { path: '/en/p/expiredseo2', slug: 'expiredseo2', locale: 'en' as LocaleCode },
+    ])
+    .run(async ({ assert }, { path, slug, locale }) => {
+      await setupExpiredPoem({ slug, locale })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+
+      assert.equal(res.status, 410)
+      const html = await res.text()
+      const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
+      assert.notInclude(head, 'rel="alternate"')
+      assert.notInclude(head, 'hreflang=')
+    })
+
+  test('GET {path} emits the localized error description instead of the homepage description')
     .with([
       {
         path: '/p/expiredseo1',
@@ -151,10 +251,6 @@ test.group('Poesia SSR routes', (group) => {
         assert.equal(res.status, 410)
         const html = await res.text()
         const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
-        assert.match(head, /<meta[^>]*name="robots"[^>]*content="noindex"/)
-        assert.notInclude(head, 'rel="canonical"')
-        assert.notInclude(head, 'rel="alternate"')
-        assert.notInclude(head, 'hreflang=')
         assert.notInclude(head, homepageDescription)
         assert.match(
           head,
@@ -163,7 +259,7 @@ test.group('Poesia SSR routes', (group) => {
       }
     )
 
-  test('GET /sitemap.xml serves an XML sitemap with reciprocal hreflang entries', async ({
+  test('GET /sitemap.xml serves an XML urlset containing only evergreen localized URLs', async ({
     assert,
   }) => {
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
@@ -177,38 +273,38 @@ test.group('Poesia SSR routes', (group) => {
       xml,
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">'
     )
-    assert.include(xml, '<loc>https://poesia.pics/</loc>')
-    assert.include(xml, '<loc>https://poesia.pics/en</loc>')
-    assert.equal(
-      (
-        xml.match(
-          /<xhtml:link rel="alternate" hreflang="es" href="https:\/\/poesia\.pics\/" \/>/g
-        ) ?? []
-      ).length,
-      2
+    const locs = Array.from(xml.matchAll(/<url>[\s\S]*?<loc>(.*?)<\/loc>[\s\S]*?<\/url>/g)).map(
+      (match) => match[1]
     )
-    assert.equal(
-      (
-        xml.match(
-          /<xhtml:link rel="alternate" hreflang="en" href="https:\/\/poesia\.pics\/en" \/>/g
-        ) ?? []
-      ).length,
-      2
-    )
-    assert.equal(
-      (
-        xml.match(
-          /<xhtml:link rel="alternate" hreflang="x-default" href="https:\/\/poesia\.pics\/" \/>/g
-        ) ?? []
-      ).length,
-      2
-    )
-    assert.notInclude(xml, '/p/')
-    assert.notInclude(xml, '/uploads/')
-    assert.notInclude(xml, '/health/')
+    assert.deepEqual(locs, ['https://poesia.pics/', 'https://poesia.pics/en'])
   })
 
-  test('GET /robots.txt disallows uploads and health, keeps poems crawlable, and declares the sitemap', async ({
+  test('GET /sitemap.xml includes reciprocal es, en, and x-default alternates inside {$self}')
+    .with(['https://poesia.pics/', 'https://poesia.pics/en'])
+    .run(async ({ assert }, loc) => {
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}/sitemap.xml`)
+
+      assert.equal(res.status, 200)
+      const xml = await res.text()
+      const urlEntries = xml.match(/<url>[\s\S]*?<\/url>/g) ?? []
+      const entry = urlEntries.find((block) => block.includes(`<loc>${loc}</loc>`))
+      assert.isDefined(entry)
+      assert.include(
+        entry!,
+        '<xhtml:link rel="alternate" hreflang="es" href="https://poesia.pics/" />'
+      )
+      assert.include(
+        entry!,
+        '<xhtml:link rel="alternate" hreflang="en" href="https://poesia.pics/en" />'
+      )
+      assert.include(
+        entry!,
+        '<xhtml:link rel="alternate" hreflang="x-default" href="https://poesia.pics/" />'
+      )
+    })
+
+  test('GET /robots.txt disallows uploads and health while keeping poem pages crawlable', async ({
     assert,
   }) => {
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
@@ -219,11 +315,19 @@ test.group('Poesia SSR routes', (group) => {
     assert.include(body, 'User-agent: *')
     assert.include(body, 'Disallow: /uploads/')
     assert.include(body, 'Disallow: /health/')
-    assert.include(body, 'Sitemap: https://poesia.pics/sitemap.xml')
     assert.notInclude(body, 'Disallow: /p/')
   })
 
-  test('GET /uploads/* serves uploaded files with X-Robots-Tag: noindex, noimageindex', async ({
+  test('GET /robots.txt declares the XML sitemap', async ({ assert }) => {
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/robots.txt`)
+
+    assert.equal(res.status, 200)
+    const body = await res.text()
+    assert.include(body, 'Sitemap: https://poesia.pics/sitemap.xml')
+  })
+
+  test('GET /uploads/* attaches X-Robots-Tag: noindex, noimageindex', async ({
     assert,
     cleanup,
   }) => {
@@ -238,6 +342,19 @@ test.group('Poesia SSR routes', (group) => {
 
     assert.equal(res.status, 200)
     assert.equal(res.headers.get('x-robots-tag'), 'noindex, noimageindex')
+  })
+
+  test('GET /uploads/* serves stored WebP file bytes intact', async ({ assert, cleanup }) => {
+    const key = 'poems/seo-robots-bytes-test.webp'
+    const imageBuffer = await createTestImageBuffer({ width: 16, height: 16, format: 'webp' })
+    const disk = drive.use('fs')
+    await disk.put(key, imageBuffer, { contentType: 'image/webp' })
+    cleanup(() => disk.delete(key))
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/uploads/${key}`)
+
+    assert.equal(res.status, 200)
     assert.include(res.headers.get('content-type') ?? '', 'image/webp')
     const receivedBytes = Buffer.from(await res.arrayBuffer())
     assert.deepEqual(receivedBytes, imageBuffer)
