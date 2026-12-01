@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
-import { Link, useRouter } from '@adonisjs/inertia/vue'
+import { Link } from '@adonisjs/inertia/vue'
 import type { Data } from '@generated/data'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
@@ -18,7 +18,6 @@ const props = defineProps<{
 }>()
 
 const { locale, homeRoute, localePath, t } = useI18n()
-const router = useRouter()
 const { resetDraft } = usePoemDraft()
 const fieldCanvasRef = ref<{ getCanvas: () => HTMLCanvasElement | null } | null>(null)
 const nowMs = ref<number | null>(null)
@@ -39,7 +38,6 @@ const photoRatioStyle = computed(() => {
 
 const poemPath = computed(() => localePath({ name: 'p-id', params: { id: props.poem.slug } }))
 const poemDisplayUrl = computed(() => `poesia.pics${poemPath.value}`)
-const pageTitle = computed(() => `${props.poem.title} — poesia.pics`)
 
 const fieldInkClass = computed(() =>
   activePalette.value.inkTone === 'dark' ? 'is-dark-ink' : 'is-light-ink'
@@ -419,11 +417,6 @@ async function saveAsImage() {
   }
 }
 
-function startNewPhoto() {
-  resetDraft()
-  router.visit({ route: homeRoute.value })
-}
-
 onMounted(() => {
   void nextTick(updateLinkLabelFit)
   if (typeof ResizeObserver !== 'undefined') {
@@ -455,7 +448,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PoesiaHead :title="pageTitle" />
+  <PoesiaHead
+    :title="poem.title"
+    :description="poem.metaDescription"
+    og-type="article"
+    robots="noindex, nofollow"
+    :include-alternates="false"
+  />
 
   <div class="poem-page">
     <!-- Left (Desktop) / Top (Mobile) Mood Field -->
@@ -477,10 +476,10 @@ onBeforeUnmount(() => {
         <Link :route="homeRoute" class="wordmark">poesia.pics</Link>
         <div class="mobile-field-actions mobile-only">
           <LocaleSwitcher tone="field" />
-          <button type="button" class="mobile-new-photo" @click="startNewPhoto">
+          <Link :route="homeRoute" class="mobile-new-photo" @click="resetDraft">
             <LucideIcon name="image-plus" :size="16" :stroke-width="1.8" />
             <span>{{ t('poem.newPhotoMobile') }}</span>
-          </button>
+          </Link>
         </div>
       </header>
 
@@ -518,10 +517,10 @@ onBeforeUnmount(() => {
     <main class="poem-column">
       <div class="poem-top-bar desktop-only">
         <LocaleSwitcher tone="surface" />
-        <button type="button" class="new-photo-link" @click="startNewPhoto">
+        <Link :route="homeRoute" class="new-photo-link" @click="resetDraft">
           <LucideIcon name="image-plus" :size="16" :stroke-width="1.8" />
           <span>{{ t('poem.newPhotoDesktop') }}</span>
-        </button>
+        </Link>
       </div>
 
       <article class="poem-text" :lang="poem.locale">
