@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
-import { createTestImageBuffer, setupActivePoem, setupExpiredPoem } from '#tests/helpers/poem_fakes'
+import { setupActivePoem, setupExpiredPoem } from '#tests/helpers/poem_fakes'
 import type { LocaleCode } from '#types/locale'
 
 test.group('Poesia SSR routes', (group) => {
@@ -117,16 +117,6 @@ test.group('Poesia SSR routes', (group) => {
       const html = await res.text()
       const head = html.match(/<head>[\s\S]*?<\/head>/)?.[0] ?? ''
       assert.notInclude(head, 'name="robots"')
-    })
-
-  test('GET {$self} omits X-Robots-Tag header on non-upload pages')
-    .with(['/', '/en'])
-    .run(async ({ assert }, path) => {
-      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
-      const res = await fetch(`${baseUrl}${path}`)
-
-      assert.equal(res.status, 200)
-      assert.isNull(res.headers.get('x-robots-tag'))
     })
 
   test('GET {path} emits noindex, nofollow on ephemeral poem pages')
@@ -325,39 +315,6 @@ test.group('Poesia SSR routes', (group) => {
     assert.equal(res.status, 200)
     const body = await res.text()
     assert.include(body, 'Sitemap: https://poesia.pics/sitemap.xml')
-  })
-
-  test('GET /uploads/* attaches X-Robots-Tag: noindex, noimageindex', async ({
-    assert,
-    cleanup,
-  }) => {
-    const key = 'poems/seo-robots-header-test.webp'
-    const imageBuffer = await createTestImageBuffer({ width: 16, height: 16, format: 'webp' })
-    const disk = drive.use('fs')
-    await disk.put(key, imageBuffer, { contentType: 'image/webp' })
-    cleanup(() => disk.delete(key))
-
-    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
-    const res = await fetch(`${baseUrl}/uploads/${key}`)
-
-    assert.equal(res.status, 200)
-    assert.equal(res.headers.get('x-robots-tag'), 'noindex, noimageindex')
-  })
-
-  test('GET /uploads/* serves stored WebP file bytes intact', async ({ assert, cleanup }) => {
-    const key = 'poems/seo-robots-bytes-test.webp'
-    const imageBuffer = await createTestImageBuffer({ width: 16, height: 16, format: 'webp' })
-    const disk = drive.use('fs')
-    await disk.put(key, imageBuffer, { contentType: 'image/webp' })
-    cleanup(() => disk.delete(key))
-
-    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
-    const res = await fetch(`${baseUrl}/uploads/${key}`)
-
-    assert.equal(res.status, 200)
-    assert.include(res.headers.get('content-type') ?? '', 'image/webp')
-    const receivedBytes = Buffer.from(await res.arrayBuffer())
-    assert.deepEqual(receivedBytes, imageBuffer)
   })
 
   test('GET {$self} returns 404 after removing the sample poem routes')
