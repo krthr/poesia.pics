@@ -37,6 +37,30 @@ function hexRgb(hex: string): [number, number, number] {
   return [(value >> 16) & 255, (value >> 8) & 255, value & 255]
 }
 
+/** WCAG relative luminance, the measure ink contrast is judged on */
+function hexRelativeLuminance(hex: string): number {
+  const [r, g, b] = hexRgb(hex).map((v) => {
+    const c = v / 255
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+  }) as [number, number, number]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+// Bounds the field ink needs: white ink over anchors no lighter than 0.46,
+// dark ink over anchors no darker than 0.5 (small tolerance for hex rounding)
+function assertAnchorsCarryInk(
+  assert: { isAtMost: Function; isAtLeast: Function },
+  p: PhotoPalette
+) {
+  for (const hex of [p.colorA, p.colorB, p.colorC]) {
+    if (p.inkTone === 'light') {
+      assert.isAtMost(hexRelativeLuminance(hex), 0.47, `${hex} is too light for white ink`)
+    } else {
+      assert.isAtLeast(hexRelativeLuminance(hex), 0.49, `${hex} is too dark for dark ink`)
+    }
+  }
+}
+
 const ALL_MOODS: MoodId[] = [
   'romantic',
   'erotic',
@@ -77,6 +101,41 @@ test.group('analyzeImagePixels', () => {
     assert.equal(palette.lifespanColorA, palette.colorA)
     assert.equal(palette.lifespanColorC, palette.colorC)
     assert.isBelow(hexLuminance(palette.colorC), 0.25)
+  })
+
+  test('leads with a small warm accent instead of the black of a night scene', ({ assert }) => {
+    const pixels = makePixels([
+      { r: 4, g: 8, b: 12, count: 1400 },
+      { r: 19, g: 46, b: 63, count: 1900 },
+      { r: 162, g: 59, b: 65, count: 350 },
+      { r: 141, g: 49, b: 83, count: 300 },
+    ])
+    const palette = analyzeImagePixels(pixels)
+    const [ar, ag, ab] = hexRgb(palette.colorA)
+    const [br, , bb] = hexRgb(palette.colorB)
+
+    assert.isAbove(ar, ag + 60, 'anchor A is the neon red, not near-black')
+    assert.isAbove(ar, ab + 60)
+    assert.isAbove(bb, br, 'anchor B is the navy of the street')
+    assert.isAbove(hexLuminance(palette.colorB), 0.15, 'navy is lifted enough to read as colour')
+    assert.equal(palette.inkTone, 'light')
+  })
+
+  test('never anchors on the near-white of a bright sky', ({ assert }) => {
+    const pixels = makePixels([
+      { r: 229, g: 231, b: 233, count: 1800 },
+      { r: 1, g: 119, b: 168, count: 700 },
+      { r: 214, g: 170, b: 150, count: 1000 },
+      { r: 46, g: 47, b: 47, count: 600 },
+    ])
+    const palette = analyzeImagePixels(pixels)
+    const [ar, , ab] = hexRgb(palette.colorA)
+    const [br, , bb] = hexRgb(palette.colorB)
+
+    assert.equal(palette.inkTone, 'light')
+    assert.isAbove(ar, ab, 'anchor A is the warm dusk light')
+    assert.isAbove(bb, br, 'anchor B is the sky blue')
+    assertAnchorsCarryInk(assert, palette)
   })
 
   test('keeps monochrome B&W images neutral and selects contrast by brightness', ({ assert }) => {
@@ -166,6 +225,35 @@ test.group('modulatePaletteForMood', () => {
     const [baseR, , baseB] = hexRgb(base.colorA)
     const [sadR, , sadB] = hexRgb(sad.colorA)
     assert.isAbove(baseR - baseB, sadR - sadB, 'sad cools warm photo anchors')
+  })
+
+  test('keeps every anchor readable under the chosen ink for all moods', ({ assert }) => {
+    const mixed: PhotoPalette = {
+      colorA: '#0177A8',
+      colorB: '#E5E7E9',
+      colorC: '#2E2F2F',
+      seed: 3.5,
+      inkTone: 'light',
+      lifespanColorA: '#0177A8',
+      lifespanColorB: '#E5E7E9',
+      lifespanColorC: '#2E2F2F',
+    }
+    const winterFog: PhotoPalette = {
+      colorA: '#D5E1EC',
+      colorB: '#ECEFF2',
+      colorC: '#B9C6D2',
+      seed: 34,
+      inkTone: 'dark',
+      lifespanColorA: '#708496',
+      lifespanColorB: '#9EA8B2',
+      lifespanColorC: '#4D5C69',
+    }
+
+    for (const base of [DEFAULT_PHOTO_PALETTE, mixed, winterFog]) {
+      for (const moodId of ALL_MOODS) {
+        assertAnchorsCarryInk(assert, modulatePaletteForMood(base, moodId))
+      }
+    }
   })
 
   test('recomputes adaptive dark ink and deeper lifespan colors on high-key photos without darkening tender', ({

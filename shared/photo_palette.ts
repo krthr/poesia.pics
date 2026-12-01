@@ -383,11 +383,14 @@ export function analyzeImagePixels(data: Uint8ClampedArray): PhotoPalette {
   }
 
   const binHue = (i: number) => (i + 0.5) * HUE_BIN_WIDTH
+  // Tapered so a family's mass peaks on its own centre rather than anywhere within reach of it
   const windowSum = (values: number[], hue: number) =>
-    values.reduce(
-      (sum, v, i) => (hueDistance(binHue(i), hue) <= FAMILY_HALF_WIDTH ? sum + v : sum),
-      0
-    )
+    values.reduce((sum, v, i) => {
+      const distance = hueDistance(binHue(i), hue)
+      return distance <= FAMILY_HALF_WIDTH
+        ? sum + v * (1 - distance / (FAMILY_HALF_WIDTH + HUE_BIN_WIDTH))
+        : sum
+    }, 0)
   // Colour mass of the hue family centred on each bin
   const mass = hist.map((_, i) => windowSum(hist, binHue(i)))
   const meanSat = hist.map((_, i) => (mass[i]! > 0 ? windowSum(satHist, binHue(i)) / mass[i]! : 0))

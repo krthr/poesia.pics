@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
@@ -98,6 +98,37 @@ const savingImage = ref(false)
 
 let textTimer: ReturnType<typeof setTimeout> | null = null
 let linkTimer: ReturnType<typeof setTimeout> | null = null
+
+// The desktop footer keeps the countdown and the actions on one row. When the link button's
+// full label ("Copy link · poesia.pics/p/…") would push the actions onto a second row, it
+// falls back to the short label instead.
+const footerRef = ref<HTMLElement | null>(null)
+const lifespanRef = ref<HTMLElement | null>(null)
+const actionsRef = ref<HTMLElement | null>(null)
+const fullLinkLabelRef = ref<HTMLElement | null>(null)
+const shortLinkLabelRef = ref<HTMLElement | null>(null)
+const compactLinkLabel = ref(false)
+let footerObserver: ResizeObserver | null = null
+
+function updateLinkLabelFit() {
+  const footer = footerRef.value
+  const lifespan = lifespanRef.value
+  const actions = actionsRef.value
+  const full = fullLinkLabelRef.value
+  const short = shortLinkLabelRef.value
+  if (!footer || !lifespan || !actions || !full || !short) return
+
+  const fullWidth = full.getBoundingClientRect().width
+  // Zero width means the desktop label is not rendered (mobile layout has its own label)
+  if (fullWidth === 0) return
+
+  const shownWidth = (compactLinkLabel.value ? short : full).getBoundingClientRect().width
+  const actionsWidth = actions.getBoundingClientRect().width - shownWidth + fullWidth
+  const gap = Number.parseFloat(getComputedStyle(footer).columnGap) || 0
+  const lifespanMin = Number.parseFloat(getComputedStyle(lifespan).minWidth) || 0
+
+  compactLinkLabel.value = lifespanMin + gap + actionsWidth > footer.clientWidth + 0.5
+}
 
 async function writeClipboard(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
@@ -304,9 +335,21 @@ function startNewPhoto() {
   router.visit(localePath('/'))
 }
 
+onMounted(() => {
+  void nextTick(updateLinkLabelFit)
+  if (typeof ResizeObserver !== 'undefined') {
+    footerObserver = new ResizeObserver(updateLinkLabelFit)
+    for (const el of [footerRef, actionsRef, fullLinkLabelRef, shortLinkLabelRef]) {
+      if (el.value) footerObserver.observe(el.value)
+    }
+  }
+  void document.fonts?.ready.then(updateLinkLabelFit)
+})
+
 onBeforeUnmount(() => {
   if (textTimer) clearTimeout(textTimer)
   if (linkTimer) clearTimeout(linkTimer)
+  footerObserver?.disconnect()
 })
 </script>
 
@@ -394,8 +437,8 @@ onBeforeUnmount(() => {
         </p>
       </article>
 
-      <footer class="poem-footer">
-        <div class="lifespan">
+      <footer ref="footerRef" class="poem-footer" :class="{ 'is-compact': compactLinkLabel }">
+        <div ref="lifespanRef" class="lifespan">
           <div class="lifespan-head">
             <p class="lifespan-title">{{ formattedDates.countdown }}</p>
             <span class="lifespan-mobile-detail mobile-only">
@@ -432,36 +475,40 @@ onBeforeUnmount(() => {
           </p>
         </div>
 
-        <div class="poem-actions">
-          <button type="button" class="action-link desktop-order-1" @click="copyPoemText">
-            <LucideIcon :name="copiedText ? 'check' : 'copy'" :size="16" :stroke-width="1.75" />
-            <span class="desktop-only">{{
-              copiedText ? t('poem.copied') : t('poem.copyText')
-            }}</span>
-            <span class="mobile-only">{{
-              copiedText ? t('poem.copied') : t('poem.copyTextMobile')
-            }}</span>
-          </button>
+        <div ref="actionsRef" class="poem-actions">
+          <div class="action-links">
+            <button type="button" class="action-link" @click="copyPoemText">
+              <LucideIcon :name="copiedText ? 'check' : 'copy'" :size="16" :stroke-width="1.75" />
+              <span class="desktop-only">{{
+                copiedText ? t('poem.copied') : t('poem.copyText')
+              }}</span>
+              <span class="mobile-only">{{
+                copiedText ? t('poem.copied') : t('poem.copyTextMobile')
+              }}</span>
+            </button>
 
-          <button
-            type="button"
-            class="action-link desktop-order-2"
-            :disabled="savingImage"
-            @click="saveAsImage"
-          >
-            <LucideIcon name="download" :size="16" :stroke-width="1.75" />
-            <span class="desktop-only">{{
-              savingImage ? t('poem.saving') : t('poem.saveImage')
-            }}</span>
-            <span class="mobile-only">{{
-              savingImage ? t('poem.saving') : t('poem.saveImageMobile')
-            }}</span>
-          </button>
+            <button type="button" class="action-link" :disabled="savingImage" @click="saveAsImage">
+              <LucideIcon name="download" :size="16" :stroke-width="1.75" />
+              <span class="desktop-only">{{
+                savingImage ? t('poem.saving') : t('poem.saveImage')
+              }}</span>
+              <span class="mobile-only">{{
+                savingImage ? t('poem.saving') : t('poem.saveImageMobile')
+              }}</span>
+            </button>
+          </div>
 
-          <button type="button" class="copy-link-btn desktop-order-3" @click="copyPoemLink">
+          <button type="button" class="copy-link-btn" @click="copyPoemLink">
             <LucideIcon :name="copiedLink ? 'check' : 'link'" :size="16" :stroke-width="1.8" />
-            <span class="desktop-only">
-              {{ copiedLink ? t('poem.linkCopied') : t('poem.copyLink', { url: poemDisplayUrl }) }}
+            <span class="desktop-only copy-link-label">
+              <span ref="fullLinkLabelRef" class="copy-link-full">
+                {{
+                  copiedLink ? t('poem.linkCopied') : t('poem.copyLink', { url: poemDisplayUrl })
+                }}
+              </span>
+              <span ref="shortLinkLabelRef" class="copy-link-short">
+                {{ copiedLink ? t('poem.linkCopied') : t('poem.copyLinkMobile') }}
+              </span>
             </span>
             <span class="mobile-only">
               {{ copiedLink ? t('poem.copied') : t('poem.copyLinkMobile') }}
@@ -543,15 +590,16 @@ onBeforeUnmount(() => {
 }
 
 .poem-photo-print {
+  /* 300 photo + 12 border each side; sized here so the frame always hugs the photo */
+  width: min(100%, calc(324 * var(--u)));
   background: #ffffff;
   padding: calc(12 * var(--u));
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
-  max-width: 100%;
 }
 
 .poem-photo {
   display: block;
-  width: min(100%, calc(300 * var(--u)));
+  width: 100%;
   aspect-ratio: 4 / 5;
   object-fit: cover;
   background: #f2f2f2;
@@ -658,9 +706,10 @@ onBeforeUnmount(() => {
 }
 
 .lifespan {
-  flex: 1 1 240px;
+  flex: 1 1 calc(248 * var(--u));
   max-width: calc(360 * var(--u));
-  min-width: 220px;
+  /* Room for the countdown title on one line */
+  min-width: calc(248 * var(--u));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -668,9 +717,10 @@ onBeforeUnmount(() => {
 
 .lifespan-head {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: flex-end;
-  gap: 12px;
+  gap: 2px 12px;
 }
 
 .lifespan-title {
@@ -680,6 +730,7 @@ onBeforeUnmount(() => {
   font-size: calc(23 * var(--u));
   line-height: 1.1;
   color: var(--ink);
+  white-space: nowrap;
 }
 
 .lifespan-track {
@@ -705,10 +756,16 @@ onBeforeUnmount(() => {
 }
 
 .poem-actions {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   gap: calc(24 * var(--u));
-  flex-wrap: wrap;
+}
+
+.action-links {
+  display: flex;
+  align-items: center;
+  gap: calc(24 * var(--u));
 }
 
 .action-link {
@@ -744,6 +801,29 @@ onBeforeUnmount(() => {
   transition:
     opacity 150ms ease,
     transform 150ms ease;
+}
+
+.copy-link-label {
+  position: relative;
+  display: inline-flex;
+  /* Clips the hidden measuring label so it cannot widen the page */
+  overflow: hidden;
+}
+
+/* Both labels stay laid out so the fit check can measure them; only one is shown */
+.copy-link-short,
+.poem-footer.is-compact .copy-link-full {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.poem-footer.is-compact .copy-link-short {
+  position: static;
+  visibility: visible;
+  pointer-events: auto;
 }
 
 .copy-link-btn:hover {
@@ -886,6 +966,10 @@ onBeforeUnmount(() => {
     gap: 8px;
   }
 
+  .lifespan-head {
+    gap: 2px 12px;
+  }
+
   .lifespan-title {
     font-size: 20px;
   }
@@ -897,28 +981,30 @@ onBeforeUnmount(() => {
     white-space: nowrap;
   }
 
+  /* The link button fills the row; on phones too narrow for all three actions
+     the two text actions drop to a centred second row instead of overflowing */
   .poem-actions {
     width: 100%;
-    flex-wrap: nowrap;
-    gap: 18px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px 18px;
   }
 
   .copy-link-btn {
     order: 1;
-    flex: 1;
+    flex: 1 1 auto;
     padding: 15px 14px;
     font-size: 15px;
     gap: 8px;
   }
 
-  .action-link.desktop-order-1 {
+  .action-links {
     order: 2;
-    gap: 6px;
-    font-size: 15px;
+    flex: 0 0 auto;
+    gap: 18px;
   }
 
-  .action-link.desktop-order-2 {
-    order: 3;
+  .action-link {
     gap: 6px;
     font-size: 15px;
   }
