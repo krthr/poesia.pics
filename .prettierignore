@@ -12,3 +12,4 @@ yarn.lock
 .claude/agents/flow-*
 .agents/skills/flow-*
 .codex/agents/flow-*
+.cursor/agents/flow-*
