@@ -47,19 +47,6 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'poem.sample': {
-    methods: ["GET","HEAD"]
-    pattern: '/poem'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: unknown
-      errorResponse: unknown
-      rawResponse: ExtractRawResponse<unknown>
-    }
-  }
   'poem.show': {
     methods: ["GET","HEAD"]
     pattern: '/p/:id'
@@ -97,19 +84,6 @@ export interface Registry {
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'en.poem.sample': {
-    methods: ["GET","HEAD"]
-    pattern: '/en/poem'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: unknown
-      errorResponse: unknown
-      rawResponse: ExtractRawResponse<unknown>
     }
   }
   'en.poem.show': {

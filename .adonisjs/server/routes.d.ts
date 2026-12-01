@@ -7,31 +7,25 @@ export type ScannedRoutes = {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'home': { paramsTuple?: []; params?: {} }
     'poems.store': { paramsTuple?: []; params?: {} }
-    'poem.sample': { paramsTuple?: []; params?: {} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
     'en.poems.store': { paramsTuple?: []; params?: {} }
-    'en.poem.sample': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'home': { paramsTuple?: []; params?: {} }
-    'poem.sample': { paramsTuple?: []; params?: {} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
-    'en.poem.sample': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'drive.fs.serve': { paramsTuple: [...ParamValue[]]; params: {'*': ParamValue[]} }
     'home': { paramsTuple?: []; params?: {} }
-    'poem.sample': { paramsTuple?: []; params?: {} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
-    'en.poem.sample': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }

@@ -5,14 +5,9 @@ import DefaultLayout from '~/layouts/default.vue'
 
 defineOptions({ layout: DefaultLayout })
 
-withDefaults(
-  defineProps<{
-    poem?: Data.Poem | null
-  }>(),
-  {
-    poem: null,
-  }
-)
+defineProps<{
+  poem: Data.Poem
+}>()
 </script>
 
 <template>

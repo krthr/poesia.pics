@@ -39,8 +39,6 @@ test.group('Locale', () => {
       { code: 'es' as LocaleCode, url: '/en', expected: '/' },
       { code: 'en' as LocaleCode, url: '/p/k3v9', expected: '/en/p/k3v9' },
       { code: 'es' as LocaleCode, url: '/en/p/k3v9', expected: '/p/k3v9' },
-      { code: 'en' as LocaleCode, url: '/poem', expected: '/en/poem' },
-      { code: 'es' as LocaleCode, url: '/en/poem', expected: '/poem' },
     ])
     .run(({ assert }, { code, url, expected }) => {
       assert.equal(new Locale(code).localize(url), expected)

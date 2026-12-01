@@ -97,8 +97,6 @@
     "fieldAria": "Photograph and mood",
     "newPhotoMobile": "New photo",
     "newPhotoDesktop": "A poem for another photo",
-    "sampleMonthLong": "November",
-    "sampleMonthShort": "Nov",
     "writtenDesktop": "Written {day} {month} {year}, {time}",
     "writtenMobile": "Written {day} {month}, {time}",
     "countdown": "Disappears in {hours} h {minutes} min",
@@ -118,67 +116,35 @@
   "moods": {
     "romantic": {
       "label": "Romantic",
-      "fieldState": "photo palette · romantic silk",
-      "poem": {
-        "title": "Where the evening leaned in",
-        "body": "We stood where the light stayed warm\na little past its promised hour,\nas if the sky had heard your name.\n\nEverything ordinary softened at the edge:\nthe salt on the rail, the hush of the tide,\nthe coat you folded over my shoulder.\n\nIf tomorrow asks what we kept,\nI will point to this small frame\nand say: the whole world held its breath."
-      }
+      "fieldState": "photo palette · romantic silk"
     },
     "erotic": {
       "label": "Erotic",
-      "fieldState": "photo palette · erotic velvet",
-      "poem": {
-        "title": "Low fever at dusk",
-        "body": "The dark comes in slowly, collar undone,\nleaving amber along the glass\nwhere your palm still warms the sill.\n\nNothing here asks to be explained —\nonly the quiet pull of breath,\nthe rustle of linen against the floor.\n\nStay until the horizon cools to ash\nand the last lamp gives up\ntrying to keep us polite."
-      }
+      "fieldState": "photo palette · erotic velvet"
     },
     "sad": {
       "label": "Sad",
-      "fieldState": "photo palette · sad rain",
-      "poem": {
-        "title": "After the last ferry",
-        "body": "The water settles back to slate\nwith the patience of a room\nnobody plans to enter again.\n\nA single rope knocks on the pier,\nmarking time for two coats\nthat already took separate trains.\n\nEven the clouds drift out of frame\nas if polite enough not to stare\nat what stays behind."
-      }
+      "fieldState": "photo palette · sad rain"
     },
     "nostalgic": {
       "label": "Nostalgic",
-      "fieldState": "photo palette · nostalgic wash",
-      "poem": {
-        "title": "What the water kept",
-        "body": "The boats have not moved\nsince you last counted them —\nfour, and the one with no name.\n\nEvening lays its copper down\nthe way she laid the table:\nslowly, for people already late.\n\nI was nine here. I am nine here still,\nsomewhere under the reflection\nwhere the light keeps its old address."
-      }
+      "fieldState": "photo palette · nostalgic wash"
     },
     "tender": {
       "label": "Tender",
-      "fieldState": "photo palette · tender halo",
-      "poem": {
-        "title": "Small mercies in late light",
-        "body": "Nothing needed to be grand today —\nonly the pale warmth on the wall\nand the quiet hum of the kettle.\n\nYou left your keys beside the bowl\nthe way people leave a lantern lit\nfor someone almost home.\n\nHow gently a single second holds\nwhen nobody tries to hurry it\ninto becoming a memory."
-      }
+      "fieldState": "photo palette · tender halo"
     },
     "restless": {
       "label": "Restless",
-      "fieldState": "photo palette · restless ripples",
-      "poem": {
-        "title": "Engine still ticking",
-        "body": "The frame barely holds the wind —\nevery shadow pulling at its anchor\nlike a train bored of the platform.\n\nWe packed too fast, forgot the map,\nand still the road ahead tastes sharp\nas rain on warm asphalt.\n\nDon’t ask me to stay still for the shot;\nthe best part of this hour\nis already two miles down the coast."
-      }
+      "fieldState": "photo palette · restless ripples"
     },
     "hopeful": {
       "label": "Hopeful",
-      "fieldState": "photo palette · hopeful sun-shafts",
-      "poem": {
-        "title": "Clear weather ahead",
-        "body": "Look how the cloud line lifts at last,\nopening a clean band of blue\nwide enough for a new beginning.\n\nEvery window catches its share of gold,\nas if the morning decided early\nto forgive whatever yesterday weighed.\n\nStep out before the dew has dried —\nthe day is still unwritten\nand already on our side."
-      }
+      "fieldState": "photo palette · hopeful sun-shafts"
     },
     "wry": {
       "label": "Wry",
-      "fieldState": "photo palette · wry offset",
-      "poem": {
-        "title": "Postcard from the minor leagues",
-        "body": "Nature put on its finest sunset\nfor an audience of four parked boats\nand one photographer missing dinner.\n\nEveryone swears the horizon means something,\nthough mostly it means the bar closes\nin forty-five minutes.\n\nStill, I kept the picture —\neven irony likes a good reflection\nwhen nobody is looking."
-      }
+      "fieldState": "photo palette · wry offset"
     }
   }
 }

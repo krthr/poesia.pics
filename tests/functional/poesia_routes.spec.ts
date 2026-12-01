@@ -68,4 +68,12 @@ test.group('Poesia SSR routes', (group) => {
         assert.notInclude(html, '<!--teleport start-->')
       }
     )
+
+  test('GET {$self} returns 404 after removing the sample poem routes')
+    .with(['/poem', '/en/poem'])
+    .run(async ({ assert }, path) => {
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}${path}`)
+      assert.equal(res.status, 404)
+    })
 })

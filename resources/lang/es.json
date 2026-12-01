@@ -97,8 +97,6 @@
     "fieldAria": "Fotografía y tono",
     "newPhotoMobile": "Nueva foto",
     "newPhotoDesktop": "Un poema para otra foto",
-    "sampleMonthLong": "noviembre",
-    "sampleMonthShort": "nov",
     "writtenDesktop": "Escrito el {day} de {month} de {year}, {time}",
     "writtenMobile": "Escrito el {day} {month}, {time}",
     "countdown": "Desaparece en {hours} h {minutes} min",
@@ -118,67 +116,35 @@
   "moods": {
     "romantic": {
       "label": "Romántico",
-      "fieldState": "paleta de la foto · seda romántica",
-      "poem": {
-        "title": "Donde se inclinó la tarde",
-        "body": "Nos quedamos donde la luz siguió tibia\nun poco más allá de su hora prometida,\ncomo si el cielo hubiera oído tu nombre.\n\nTodo lo cotidiano se suavizó en los bordes:\nla sal en la baranda, el murmullo de la marea,\nel abrigo que doblaste sobre mi hombro.\n\nSi el mañana pregunta qué guardamos,\nseñalaré este pequeño encuadre\ny diré: el mundo entero contuvo el aliento."
-      }
+      "fieldState": "paleta de la foto · seda romántica"
     },
     "erotic": {
       "label": "Erótico",
-      "fieldState": "paleta de la foto · terciopelo erótico",
-      "poem": {
-        "title": "Fiebre baja al anochecer",
-        "body": "La oscuridad entra despacio, sin apuro,\ndejando un trazo ámbar sobre el vidrio\ndonde tu palma aún entibia el marco.\n\nNada aquí pide una explicación —\nsolo el pulso callado de la respiración,\nel roce del lino al caer al suelo.\n\nQuédate hasta que el horizonte se enfríe en ceniza\ny la última lámpara se rinda\nen su intento de mantenernos discretos."
-      }
+      "fieldState": "paleta de la foto · terciopelo erótico"
     },
     "sad": {
       "label": "Triste",
-      "fieldState": "paleta de la foto · lluvia triste",
-      "poem": {
-        "title": "Después del último ferri",
-        "body": "El agua vuelve a su quietud de pizarra\ncon la paciencia de un cuarto\nal que nadie planea regresar.\n\nUna sola cuerda golpea el muelle,\nmarcando el tiempo para dos abrigos\nque ya tomaron trenes distintos.\n\nIncluso las nubes salen del encuadre,\ncomo si fueran demasiado corteses para mirar\nlo que se queda atrás."
-      }
+      "fieldState": "paleta de la foto · lluvia triste"
     },
     "nostalgic": {
       "label": "Nostálgico",
-      "fieldState": "paleta de la foto · veladura nostálgica",
-      "poem": {
-        "title": "Lo que guardó el agua",
-        "body": "Las barcas no se han movido\ndesde la última vez que las contaste —\ncuatro, y la que no tiene nombre.\n\nLa tarde tiende su luz de cobre\ncomo ella ponía la mesa:\ndespacio, para quienes ya llegan tarde.\n\nAquí tuve nueve años. Aún los tengo,\nen algún lugar bajo el reflejo\ndonde la luz conserva su antigua dirección."
-      }
+      "fieldState": "paleta de la foto · veladura nostálgica"
     },
     "tender": {
       "label": "Tierno",
-      "fieldState": "paleta de la foto · halo tierno",
-      "poem": {
-        "title": "Pequeñas treguas en la luz tardía",
-        "body": "Hoy nada necesitó ser grandioso —\nsolo la tibieza pálida en la pared\ny el zumbido sereno de la tetera.\n\nDejaste tus llaves junto al cuenco\ncomo se deja una lámpara encendida\npara alguien que ya casi llega a casa.\n\nCon qué suavidad se sostiene un segundo\ncuando nadie intenta apurarlo\npara convertirlo en recuerdo."
-      }
+      "fieldState": "paleta de la foto · halo tierno"
     },
     "restless": {
       "label": "Inquieto",
-      "fieldState": "paleta de la foto · ondas inquietas",
-      "poem": {
-        "title": "El motor aún latiendo",
-        "body": "El encuadre apenas contiene el viento —\ncada sombra tira de su ancla\ncomo un tren aburrido del andén.\n\nEmpacamos demasiado rápido, olvidamos el mapa,\ny aun así el camino por delante sabe nítido\ncomo la lluvia sobre el asfalto tibio.\n\nNo me pidas que me quede quieto para la foto;\nlo mejor de esta hora\nya va kilómetros abajo por la costa."
-      }
+      "fieldState": "paleta de la foto · ondas inquietas"
     },
     "hopeful": {
       "label": "Esperanzado",
-      "fieldState": "paleta de la foto · rayos de esperanza",
-      "poem": {
-        "title": "Cielo despejado adelante",
-        "body": "Mira cómo al fin se levanta la línea de nubes,\nabriendo una franja limpia de azul\nlo bastante ancha para un nuevo comienzo.\n\nCada ventana atrapa su parte de oro,\ncomo si la mañana hubiera decidido temprano\nperdonar todo lo que ayer pesaba.\n\nSal antes de que se seque el rocío —\nel día sigue sin escribirse\ny ya está de nuestro lado."
-      }
+      "fieldState": "paleta de la foto · rayos de esperanza"
     },
     "wry": {
       "label": "Irónico",
-      "fieldState": "paleta de la foto · desvío irónico",
-      "poem": {
-        "title": "Postal desde segunda fila",
-        "body": "La naturaleza montó su mejor atardecer\npara un público de cuatro botes estacionados\ny un fotógrafo perdiéndose la cena.\n\nTodos juran que el horizonte significa algo,\naunque sobre todo significa que el bar cierra\nen cuarenta y cinco minutos.\n\nAun así, guardé la foto —\nincluso a la ironía le gusta un buen reflejo\ncuando nadie está mirando."
-      }
+      "fieldState": "paleta de la foto · desvío irónico"
     }
   }
 }
