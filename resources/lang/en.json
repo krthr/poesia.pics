@@ -54,17 +54,13 @@
     "writeHintMobileEmptyLine1": "No account needed. One photo gets one poem,",
     "writeHintMobileEmptyLine2": "and the poem lasts 24 hours."
   },
-  "about": {
-    "closeAria": "Dismiss notification",
-    "p1": "Drop a photograph, choose how it should feel, and receive a single poem written for that frame.",
-    "p2": "No account needed. One photo gets one poem, it can’t be rewritten, and both the photo and its poem disappear 24 hours later.",
-    "action": "Back to the field"
+  "flash": {
+    "dismissAria": "Dismiss notification"
   },
   "editorial": {
     "navAria": "Site navigation",
-    "studio": "Studio",
-    "writePoemCta": "Write a poem",
-    "backToStudio": "Back to the studio"
+    "home": "Home",
+    "writePoemCta": "Write a poem"
   },
   "aboutPage": {
     "metaTitle": "About",
@@ -104,7 +100,8 @@
       "q5": "Can I save a copy before it disappears?",
       "a5": "Yes. While the link is live, you can copy the poem text or choose “Save as image” to download a framed card containing both the photograph and the poem."
     },
-    "privacyLinkNote": "Read how we handle your photographs in our"
+    "privacyLinkNote": "Read how we handle your photographs in our",
+    "privacyLinkLabel": "Privacy Policy"
   },
   "privacyPage": {
     "metaTitle": "Privacy Policy",
@@ -126,10 +123,11 @@
       "rateLimitLabel": "Abuse-prevention counters:",
       "rateLimitBody": "short-lived IP-based rate-limit counters (10 poems per hour per IP) used strictly to prevent automated abuse."
     },
-    "aiHeading": "Third-party AI processing",
+    "aiHeading": "Third-party services and AI",
     "aiP1": "To write your poem, the resized photograph along with your chosen mood and language is sent to vision-capable language models routed through OpenRouter solely for the purpose of generating the poem text.",
     "aiP2": "poesia.pics does not sell photographs, serve ads, or build user profiles. Model requests are made strictly for inference to compose the poem you asked for. You can review how OpenRouter handles API requests in its privacy policy:",
     "aiLinkLabel": "OpenRouter Privacy Policy",
+    "fontsP": "To load the EB Garamond and Geist typefaces, your browser requests font files from Google Fonts (fonts.googleapis.com and fonts.gstatic.com), which receive your IP address and basic browser headers.",
     "deletionHeading": "Automatic 24-hour deletion (410 Gone)",
     "deletionP1": "Every poem is created with a strict 24-hour lifespan. A scheduled background sweep automatically deletes the stored photograph file and clears the poem title, text, dimensions, and color palette from our database.",
     "deletionP2": "If anyone visits an expired link before the next scheduled sweep runs, deletion happens on the spot and the server returns HTTP 410 Gone. Once deleted, neither the photo nor the poem can be recovered.",
@@ -140,7 +138,8 @@
     "contactHeading": "Contact and inquiries",
     "contactP1": "If you have privacy questions or would like a poem removed before its 24-hour window ends, email us with the poem’s URL at",
     "contactEmail": "hola@poesia.pics",
-    "aboutLinkNote": "Want to learn how the studio works? Read"
+    "aboutLinkNote": "Want to learn how it works? Read",
+    "aboutLinkLabel": "about poesia.pics"
   },
   "error": {
     "eyebrow": "Error {status}",
@@ -200,41 +199,49 @@
     "romantic": {
       "label": "Romantic",
       "fieldState": "photo palette · romantic silk",
+      "texture": "romantic silk",
       "description": "Luminous devotion and sensory closeness, softened into crimson and rose silk washes drawn from your photo’s light."
     },
     "erotic": {
       "label": "Erotic",
       "fieldState": "photo palette · erotic velvet",
+      "texture": "erotic velvet",
       "description": "Restrained heat, skin, and low shadow in a literary register, paired with deep garnet and ember velvet tones."
     },
     "sad": {
       "label": "Sad",
       "fieldState": "photo palette · sad rain",
+      "texture": "sad rain",
       "description": "Unsentimental precision and quiet stillness, cooled into slate blues and rainfall hues."
     },
     "nostalgic": {
       "label": "Nostalgic",
       "fieldState": "photo palette · nostalgic wash",
+      "texture": "nostalgic wash",
       "description": "Memory anchored in ordinary objects, late light, and the weight of time, warmed by amber and weathered blue."
     },
     "tender": {
       "label": "Tender",
       "fieldState": "photo palette · tender halo",
+      "texture": "tender halo",
       "description": "Quiet domestic grace and gentle attention to fragile detail, framed in a soft peach and sage halo."
     },
     "restless": {
       "label": "Restless",
       "fieldState": "photo palette · restless ripples",
+      "texture": "restless ripples",
       "description": "Kinetic energy and motion at the edge of the frame, rippled with mineral green and sharp chartreuse."
     },
     "hopeful": {
       "label": "Hopeful",
       "fieldState": "photo palette · hopeful sun-shafts",
+      "texture": "hopeful sun-shafts",
       "description": "Clear morning air and grounded wonder without cliché, lifted by sunlight gold, mint, and open sky blue."
     },
     "wry": {
       "label": "Wry",
       "fieldState": "photo palette · wry offset",
+      "texture": "wry offset",
       "description": "Dry understatement and affectionate wit about everyday life, balanced in stone, olive, and terracotta."
     }
   }

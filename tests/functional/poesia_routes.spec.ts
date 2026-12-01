@@ -104,7 +104,13 @@ test.group('Poesia SSR routes', (group) => {
         expectedEsHref: 'https://poesia.pics/privacidad',
         expectedEnHref: 'https://poesia.pics/en/privacy',
         expectedSwitchHref: 'href="/en/privacy"',
-        expectedContentSnippets: ['OpenRouter', '410 Gone', 'XSRF-TOKEN', 'hola@poesia.pics'],
+        expectedContentSnippets: [
+          'OpenRouter',
+          'Google Fonts',
+          '410 Gone',
+          'XSRF-TOKEN',
+          'hola@poesia.pics',
+        ],
       },
       {
         path: '/en/privacy',
@@ -115,7 +121,13 @@ test.group('Poesia SSR routes', (group) => {
         expectedEsHref: 'https://poesia.pics/privacidad',
         expectedEnHref: 'https://poesia.pics/en/privacy',
         expectedSwitchHref: 'href="/privacidad"',
-        expectedContentSnippets: ['OpenRouter', '410 Gone', 'XSRF-TOKEN', 'hola@poesia.pics'],
+        expectedContentSnippets: [
+          'OpenRouter',
+          'Google Fonts',
+          '410 Gone',
+          'XSRF-TOKEN',
+          'hola@poesia.pics',
+        ],
       },
     ])
     .run(
@@ -171,11 +183,14 @@ test.group('Poesia SSR routes', (group) => {
       assert.include(html, `href="${privacyHref}"`)
     })
 
-  test('GET {$self} returns 404 after removing the sample poem routes')
-    .with(['/poem', '/en/poem'])
+  test('GET {$self} returns 404 without canonical or hreflang tags')
+    .with(['/poem', '/en/poem', '/about', '/privacy'])
     .run(async ({ assert }, path) => {
       const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
       const res = await fetch(`${baseUrl}${path}`)
       assert.equal(res.status, 404)
+      const html = await res.text()
+      assert.notInclude(html, 'rel="canonical"')
+      assert.notInclude(html, 'rel="alternate"')
     })
 })

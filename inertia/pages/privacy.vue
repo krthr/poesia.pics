@@ -51,9 +51,9 @@ const dataItems = [
           target="_blank"
           rel="noopener noreferrer"
           class="inline-link"
-        >
-          {{ t('privacyPage.aiLinkLabel') }} </a>.
+          >{{ t('privacyPage.aiLinkLabel') }}</a>.
       </p>
+      <p class="section-body">{{ t('privacyPage.fontsP') }}</p>
     </section>
 
     <section class="editorial-section" aria-labelledby="privacy-deletion-heading">
@@ -79,40 +79,15 @@ const dataItems = [
       </h2>
       <p class="section-body">
         {{ t('privacyPage.contactP1') }}
-        <a :href="`mailto:${t('privacyPage.contactEmail')}`" class="inline-link">
-          {{ t('privacyPage.contactEmail') }} </a>.
+        <a :href="`mailto:${t('privacyPage.contactEmail')}`" class="inline-link">{{
+          t('privacyPage.contactEmail')
+        }}</a>.
       </p>
     </section>
   </EditorialShell>
 </template>
 
 <style scoped>
-.editorial-section {
-  padding-top: calc(32 * var(--u));
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: calc(16 * var(--u));
-}
-
-.section-heading {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: calc(28 * var(--u));
-  line-height: 1.15;
-  letter-spacing: -0.005em;
-  color: var(--ink);
-}
-
-.section-body {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: calc(15 * var(--ui));
-  line-height: 1.65;
-  color: var(--ink-muted);
-}
-
 .detail-list {
   margin: 0;
   padding-left: calc(18 * var(--u));
@@ -133,29 +108,7 @@ const dataItems = [
   color: var(--ink);
 }
 
-.inline-link {
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--ink-faint);
-  text-underline-offset: 3px;
-  transition: text-decoration-color 150ms ease;
-}
-
-.inline-link:hover {
-  text-decoration-color: var(--ink);
-}
-
 @media (max-width: 959px) {
-  .editorial-section {
-    padding-top: 24px;
-    gap: 14px;
-  }
-
-  .section-heading {
-    font-size: 24px;
-  }
-
-  .section-body,
   .detail-item {
     font-size: 15px;
   }

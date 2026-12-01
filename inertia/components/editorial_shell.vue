@@ -36,8 +36,8 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
         <Link :route="homeRoute" class="wordmark">poesia.pics</Link>
         <div class="mobile-header-actions mobile-only">
           <LocaleSwitcher tone="field" />
-          <Link :route="homeRoute" class="mobile-studio-link">
-            {{ t('editorial.studio') }}
+          <Link :route="homeRoute" class="mobile-home-link">
+            {{ t('editorial.home') }}
           </Link>
         </div>
       </header>
@@ -47,7 +47,7 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
 
     <main class="editorial-column">
       <nav class="editorial-nav desktop-only" :aria-label="t('editorial.navAria')">
-        <Link :route="homeRoute" class="nav-link">{{ t('editorial.studio') }}</Link>
+        <Link :route="homeRoute" class="nav-link">{{ t('editorial.home') }}</Link>
         <Link
           :route="aboutRoute"
           class="nav-link"
@@ -91,11 +91,15 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
             <p class="editorial-crosslink">
               <template v-if="currentPage === 'about'">
                 {{ t('aboutPage.privacyLinkNote') }}
-                <Link :route="privacyRoute" class="inline-link">{{ t('home.privacy') }}</Link>.
+                <Link :route="privacyRoute" class="inline-link">{{
+                  t('aboutPage.privacyLinkLabel')
+                }}</Link>.
               </template>
               <template v-else>
                 {{ t('privacyPage.aboutLinkNote') }}
-                <Link :route="aboutRoute" class="inline-link">{{ t('home.about') }}</Link>.
+                <Link :route="aboutRoute" class="inline-link">{{
+                  t('privacyPage.aboutLinkLabel')
+                }}</Link>.
               </template>
             </p>
           </div>
@@ -251,6 +255,32 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
   gap: calc(40 * var(--u));
 }
 
+.editorial-sections :deep(.editorial-section) {
+  padding-top: calc(32 * var(--u));
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: calc(16 * var(--u));
+}
+
+.editorial-sections :deep(.section-heading) {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: calc(28 * var(--u));
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.editorial-sections :deep(.section-body) {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: calc(15 * var(--ui));
+  line-height: 1.65;
+  color: var(--ink-muted);
+}
+
 .editorial-footer {
   padding-top: calc(32 * var(--u));
   border-top: 1px solid var(--border);
@@ -305,7 +335,8 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
   color: var(--ink-soft);
 }
 
-.inline-link {
+.inline-link,
+.editorial-sections :deep(.inline-link) {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-color: var(--ink-faint);
@@ -313,7 +344,8 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
   transition: text-decoration-color 150ms ease;
 }
 
-.inline-link:hover {
+.inline-link:hover,
+.editorial-sections :deep(.inline-link:hover) {
   text-decoration-color: var(--ink);
 }
 
@@ -361,7 +393,7 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
     color: inherit;
   }
 
-  .mobile-studio-link {
+  .mobile-home-link {
     font-size: 14px;
     color: inherit;
   }
@@ -399,6 +431,19 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
 
   .editorial-sections {
     gap: 32px;
+  }
+
+  .editorial-sections :deep(.editorial-section) {
+    padding-top: 24px;
+    gap: 14px;
+  }
+
+  .editorial-sections :deep(.section-heading) {
+    font-size: 24px;
+  }
+
+  .editorial-sections :deep(.section-body) {
+    font-size: 15px;
   }
 
   .editorial-footer {

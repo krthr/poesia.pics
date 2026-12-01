@@ -67,7 +67,7 @@ const faqs = [
             />
             <h3 class="mood-name">{{ t(`moods.${mood.id}.label`) }}</h3>
           </div>
-          <p class="mood-register">{{ t(`moods.${mood.id}.fieldState`) }}</p>
+          <p class="mood-register">{{ t(`moods.${mood.id}.texture`) }}</p>
           <p class="mood-description">{{ t(`moods.${mood.id}.description`) }}</p>
         </li>
       </ul>
@@ -96,32 +96,6 @@ const faqs = [
 </template>
 
 <style scoped>
-.editorial-section {
-  padding-top: calc(32 * var(--u));
-  border-top: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  gap: calc(16 * var(--u));
-}
-
-.section-heading {
-  margin: 0;
-  font-family: var(--font-serif);
-  font-weight: 400;
-  font-size: calc(28 * var(--u));
-  line-height: 1.15;
-  letter-spacing: -0.005em;
-  color: var(--ink);
-}
-
-.section-body {
-  margin: 0;
-  font-family: var(--font-sans);
-  font-size: calc(15 * var(--ui));
-  line-height: 1.65;
-  color: var(--ink-muted);
-}
-
 .step-list {
   margin: calc(8 * var(--u)) 0 0;
   padding: 0;
@@ -238,16 +212,6 @@ const faqs = [
 }
 
 @media (max-width: 959px) {
-  .editorial-section {
-    padding-top: 24px;
-    gap: 14px;
-  }
-
-  .section-heading {
-    font-size: 24px;
-  }
-
-  .section-body,
   .step-title,
   .faq-answer {
     font-size: 15px;
