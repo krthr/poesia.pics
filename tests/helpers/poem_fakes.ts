@@ -1,15 +1,13 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import type { DateTime } from 'luxon'
 import sharp from 'sharp'
 import drive from '@adonisjs/drive/services/main'
 import { PoemFactory } from '#database/factories/poem_factory'
 import PoemGenerationFailedException from '#exceptions/poem_generation_failed_exception'
 import type Poem from '#models/poem'
 import PoemGenerationService from '#services/poem_generation_service'
-import type { LocaleCode } from '#types/locale'
-import type { MoodId } from '#types/moods'
+import type { PoemScenarioOverrides } from '#tests/helpers/types'
 import type { GeneratedPoem, PoemGenerationInput } from '#types/poem'
 
 export class FakePoemGenerationService extends PoemGenerationService {
@@ -105,16 +103,6 @@ export async function createTempFile(
     path: filePath,
     cleanup: () => rm(dir, { recursive: true, force: true }),
   }
-}
-
-interface PoemScenarioOverrides {
-  slug?: string
-  mood?: MoodId
-  locale?: LocaleCode
-  title?: string
-  body?: string
-  createdAt?: DateTime
-  expiresAt?: DateTime
 }
 
 async function storeFakePhoto(photoKey: string) {

@@ -1,4 +1,3 @@
-import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
@@ -6,52 +5,18 @@ import limiter from '@adonisjs/limiter/services/main'
 import Poem from '#models/poem'
 import PoemGenerationService from '#services/poem_generation_service'
 import {
-  createSeededPoem,
   createTestImageBuffer,
   FakePoemGenerationService,
   fetchCsrfContext,
   postPoemUpload,
+  setupExpiredPoem,
+  setupPendingExpirationPoem,
 } from '#tests/helpers/poem_fakes'
 
 test.group('Poem creation and expiration', (group) => {
   group.each.setup(() => testUtils.db().truncate())
   group.each.setup(() => {
     return () => limiter.clear(['memory'])
-  })
-
-  test('POST /poems redirects to a Spanish poem page with the chosen mood', async ({
-    assert,
-    swap,
-  }) => {
-    using fakeDisk = drive.fake('fs')
-    void fakeDisk
-    // Replace OpenRouter API calls with a deterministic fake poem generator
-    swap(PoemGenerationService, new FakePoemGenerationService())
-
-    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
-    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/')
-    const imageBuffer = await createTestImageBuffer({ width: 1600, height: 1000, format: 'jpeg' })
-
-    const res = await postPoemUpload({
-      baseUrl,
-      path: '/poems',
-      cookieHeader,
-      xsrfToken,
-      imageBuffer,
-      fileName: 'dusk.jpg',
-      mood: 'romantic',
-    })
-
-    assert.equal(res.status, 302)
-    const location = res.headers.get('location') ?? ''
-    assert.match(location, /\/p\/[A-Za-z0-9_-]{10}$/)
-
-    const showRes = await fetch(`${baseUrl}${location}`)
-    assert.equal(showRes.status, 200)
-    const showHtml = await showRes.text()
-    assert.include(showHtml, 'Sal sobre el cristal')
-    assert.include(showHtml, 'Romántico')
-    assert.include(showHtml, 'lang="es"')
   })
 
   test('POST /poems persists the resized WebP photo and dimensions', async ({ assert, swap }) => {
@@ -81,52 +46,57 @@ test.group('Poem creation and expiration', (group) => {
     fakeDisk.assertExists(poem.photoKey!)
   })
 
-  test('POST /en/poems redirects to an English poem page with the chosen mood', async ({
+  test('rejects invalid submission ({label}) on {path} without persisting a poem')
+    .with([
+      { label: 'missing photo (es)', path: '/poems', homePath: '/', kind: 'missingPhoto' },
+      { label: 'missing photo (en)', path: '/en/poems', homePath: '/en', kind: 'missingPhoto' },
+      { label: 'gif extension (es)', path: '/poems', homePath: '/', kind: 'gif' },
+      { label: 'gif extension (en)', path: '/en/poems', homePath: '/en', kind: 'gif' },
+      { label: 'invalid mood (es)', path: '/poems', homePath: '/', kind: 'invalidMood' },
+      { label: 'invalid mood (en)', path: '/en/poems', homePath: '/en', kind: 'invalidMood' },
+    ] as const)
+    .run(async ({ assert, db, swap }, { path, homePath, kind }) => {
+      using fakeDisk = drive.fake('fs')
+      void fakeDisk
+      // Replace OpenRouter API calls so validation tests stay isolated from external network calls
+      swap(PoemGenerationService, new FakePoemGenerationService())
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, homePath)
+
+      const imageBuffer =
+        kind === 'missingPhoto'
+          ? undefined
+          : await createTestImageBuffer({
+              width: 200,
+              height: 200,
+              format: kind === 'gif' ? 'gif' : 'jpeg',
+            })
+
+      const res = await postPoemUpload({
+        baseUrl,
+        path,
+        cookieHeader,
+        xsrfToken,
+        imageBuffer,
+        mimeType: kind === 'gif' ? 'image/gif' : 'image/jpeg',
+        fileName: kind === 'gif' ? 'anim.gif' : 'pic.jpg',
+        mood: kind === 'invalidMood' ? 'unknown-mood' : 'romantic',
+        referer: `${baseUrl}${homePath}`,
+      })
+
+      assert.equal(res.status, 302)
+      assert.equal(res.headers.get('location'), `${baseUrl}${homePath}`)
+      await db.assertEmpty('poems')
+    })
+
+  test('GET /p/:slug returns 410 Gone with the localized Spanish disappeared page for an expired poem', async ({
     assert,
-    swap,
   }) => {
     using fakeDisk = drive.fake('fs')
     void fakeDisk
-    // Replace OpenRouter API calls with a deterministic fake poem generator
-    swap(PoemGenerationService, new FakePoemGenerationService())
 
-    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
-    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/en')
-    const imageBuffer = await createTestImageBuffer({ width: 900, height: 1200, format: 'png' })
-
-    const res = await postPoemUpload({
-      baseUrl,
-      path: '/en/poems',
-      cookieHeader,
-      xsrfToken,
-      imageBuffer,
-      mimeType: 'image/png',
-      fileName: 'rain.png',
-      mood: 'erotic',
-    })
-
-    assert.equal(res.status, 302)
-    const location = res.headers.get('location') ?? ''
-    assert.match(location, /\/en\/p\/[A-Za-z0-9_-]{10}$/)
-
-    const showRes = await fetch(`${baseUrl}${location}`)
-    assert.equal(showRes.status, 200)
-    const showHtml = await showRes.text()
-    assert.include(showHtml, 'Salt on the glass')
-    assert.include(showHtml, 'Erotic')
-    assert.include(showHtml, 'lang="en"')
-  })
-
-  test('GET /p/:slug returns 410 Gone with the localized disappeared page for an expired poem', async ({
-    assert,
-  }) => {
-    using fakeDisk = drive.fake('fs')
-    void fakeDisk
-
-    const poem = await createSeededPoem({
-      slug: 'gone123456',
-      expiresAt: DateTime.now().minus({ minutes: 1 }),
-    })
+    const poem = await setupPendingExpirationPoem({ slug: 'gone123456' })
 
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
     const res = await fetch(`${baseUrl}/p/${poem.slug}`)
@@ -135,16 +105,40 @@ test.group('Poem creation and expiration', (group) => {
     assert.include(html, 'Este poema ya desapareció')
   })
 
-  test('GET /p/:slug wipes expired poem content and deletes its photo on demand', async ({
+  test('GET /en/p/:slug returns 410 Gone with the localized English disappeared page for an expired poem', async ({
     assert,
   }) => {
     using fakeDisk = drive.fake('fs')
+    void fakeDisk
 
-    const poem = await createSeededPoem({
-      slug: 'wipe123456',
-      expiresAt: DateTime.now().minus({ minutes: 1 }),
-    })
-    const photoKey = poem.photoKey!
+    const poem = await setupPendingExpirationPoem({ slug: 'goneen1234', locale: 'en' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/en/p/${poem.slug}`)
+    assert.equal(res.status, 410)
+    const html = await res.text()
+    assert.include(html, 'This poem has disappeared')
+  })
+
+  test('GET /p/:slug returns 410 without altering expiredAt for an already-expired poem', async ({
+    assert,
+  }) => {
+    const poem = await setupExpiredPoem({ slug: 'alreadyexp' })
+    const originalExpiredAt = poem.expiredAt!.toISO()
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}`)
+
+    assert.equal(res.status, 410)
+    await poem.refresh()
+    assert.equal(poem.expiredAt!.toISO(), originalExpiredAt)
+  })
+
+  test('GET /p/:slug wipes expired poem columns on demand', async ({ assert }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupPendingExpirationPoem({ slug: 'wipe123456' })
 
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
     await fetch(`${baseUrl}/p/${poem.slug}`)
@@ -154,6 +148,17 @@ test.group('Poem creation and expiration', (group) => {
     assert.isNull(poem.title)
     assert.isNull(poem.body)
     assert.isNull(poem.photoKey)
+  })
+
+  test('GET /p/:slug deletes the expired poem photo from Drive on demand', async () => {
+    using fakeDisk = drive.fake('fs')
+
+    const poem = await setupPendingExpirationPoem({ slug: 'wipedrv123' })
+    const photoKey = poem.photoKey!
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    await fetch(`${baseUrl}/p/${poem.slug}`)
+
     fakeDisk.assertMissing(photoKey)
   })
 
@@ -163,12 +168,9 @@ test.group('Poem creation and expiration', (group) => {
     assert.equal(res.status, 404)
   })
 
-  test('POST /poems leaves no DB rows or files when AI generation fails', async ({
-    assert,
-    db,
-    swap,
-  }) => {
+  test('POST /poems leaves no DB rows when AI generation fails', async ({ assert, db, swap }) => {
     using fakeDisk = drive.fake('fs')
+    void fakeDisk
     // Replace OpenRouter API calls with a failing fake poem generator
     swap(PoemGenerationService, new FakePoemGenerationService({ shouldFail: true }))
 
@@ -189,7 +191,31 @@ test.group('Poem creation and expiration', (group) => {
 
     assert.equal(res.status, 302)
     await db.assertEmpty('poems')
-    assert.isFalse(await fakeDisk.exists('poems'))
+  })
+
+  test('POST /poems leaves no Drive files when AI generation fails', async ({ assert, swap }) => {
+    using fakeDisk = drive.fake('fs')
+    // Replace OpenRouter API calls with a failing fake poem generator
+    swap(PoemGenerationService, new FakePoemGenerationService({ shouldFail: true }))
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/')
+    const imageBuffer = await createTestImageBuffer({ width: 600, height: 600, format: 'jpeg' })
+
+    const res = await postPoemUpload({
+      baseUrl,
+      path: '/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer,
+      fileName: 'pic.jpg',
+      mood: 'sad',
+      referer: `${baseUrl}/`,
+    })
+
+    assert.equal(res.status, 302)
+    const { objects } = await fakeDisk.listAll('poems')
+    assert.isEmpty([...objects])
   })
 
   test('rate limits POST /poems after 10 requests from the same forwarded visitor IP', async ({

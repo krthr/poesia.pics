@@ -1,10 +1,9 @@
-import { DateTime } from 'luxon'
 import { test } from '@japa/runner'
 import ace from '@adonisjs/core/services/ace'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
 import ExpirePoems from '#commands/expire_poems'
-import { createSeededPoem } from '#tests/helpers/poem_fakes'
+import { setupActivePoem, setupPendingExpirationPoem } from '#tests/helpers/poem_fakes'
 
 test.group('Command poems:expire', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -17,10 +16,7 @@ test.group('Command poems:expire', (group) => {
     using fakeDisk = drive.fake('fs')
     void fakeDisk
 
-    await createSeededPoem({
-      slug: 'exp1234567',
-      expiresAt: DateTime.now().minus({ minutes: 5 }),
-    })
+    await setupPendingExpirationPoem({ slug: 'exp1234567' })
 
     const command = await ace.create(ExpirePoems, ['--json'])
     await command.exec()
@@ -33,10 +29,7 @@ test.group('Command poems:expire', (group) => {
     using fakeDisk = drive.fake('fs')
     void fakeDisk
 
-    await createSeededPoem({
-      slug: 'act1234567',
-      expiresAt: DateTime.now().plus({ hours: 12 }),
-    })
+    await setupActivePoem({ slug: 'act1234567' })
 
     const command = await ace.create(ExpirePoems, ['--json'])
     await command.exec()
@@ -49,10 +42,7 @@ test.group('Command poems:expire', (group) => {
     using fakeDisk = drive.fake('fs')
     void fakeDisk
 
-    await createSeededPoem({
-      slug: 'hum1234567',
-      expiresAt: DateTime.now().minus({ minutes: 5 }),
-    })
+    await setupPendingExpirationPoem({ slug: 'hum1234567' })
 
     const command = await ace.create(ExpirePoems, [])
     await command.exec()

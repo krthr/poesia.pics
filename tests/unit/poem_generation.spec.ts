@@ -71,6 +71,30 @@ test.group('PoemGenerationService', () => {
     )
   })
 
+  test('throws PoemGenerationFailedException when normalized title is empty', async ({
+    assert,
+  }) => {
+    // Replace OpenRouter model invocation with a deterministic stub
+    const service = new PoemGenerationService({
+      runModel: async () => ({
+        title: '«.»',
+        stanzas: ['A quiet room after rain'],
+        modelId: 'mistralai/mistral-large-2512',
+      }),
+    })
+
+    await assert.rejects(
+      () =>
+        service.generate({
+          imageBuffer: Buffer.from('fake-jpeg'),
+          imageMediaType: 'image/jpeg',
+          mood: 'sad',
+          locale: 'en',
+        }),
+      PoemGenerationFailedException
+    )
+  })
+
   test('falls back to secondary model when primary returns refusal text inside JSON', async ({
     assert,
   }) => {
@@ -156,6 +180,85 @@ test.group('PoemGenerationService', () => {
 
     assert.equal(result.title, 'Fiebre baja al caer la tarde')
     assert.equal(result.model, 'mistralai/mistral-small-3.2-24b-instruct')
+  })
+
+  test('falls back to secondary model when primary throws a provider refusal error message', async ({
+    assert,
+  }) => {
+    // Replace OpenRouter model invocation with a stub throwing a provider moderation error
+    const service = new PoemGenerationService({
+      primaryModel: 'mistralai/mistral-large-2512',
+      runModel: async (request) => {
+        if (request.modelId === 'mistralai/mistral-large-2512') {
+          throw new Error('Request blocked by content_filter policy')
+        }
+        return {
+          title: 'Low fever at dusk',
+          stanzas: ['Amber on the glass\nwarmth along the sill'],
+          modelId: request.modelId,
+        }
+      },
+    })
+
+    const result = await service.generate({
+      imageBuffer: Buffer.from('fake-jpeg'),
+      imageMediaType: 'image/jpeg',
+      mood: 'erotic',
+      locale: 'en',
+    })
+
+    assert.equal(result.title, 'Low fever at dusk')
+    assert.equal(result.model, 'mistralai/mistral-small-3.2-24b-instruct')
+  })
+
+  test('throws PoemGenerationFailedException without fallback on non-refusal primary errors', async ({
+    assert,
+  }) => {
+    let attempts = 0
+    // Replace OpenRouter model invocation with a stub simulating an upstream network timeout
+    const service = new PoemGenerationService({
+      primaryModel: 'mistralai/mistral-large-2512',
+      runModel: async () => {
+        attempts++
+        throw new Error('Upstream gateway timeout')
+      },
+    })
+
+    await assert.rejects(
+      () =>
+        service.generate({
+          imageBuffer: Buffer.from('fake-jpeg'),
+          imageMediaType: 'image/jpeg',
+          mood: 'nostalgic',
+          locale: 'es',
+        }),
+      PoemGenerationFailedException
+    )
+    assert.equal(attempts, 1)
+  })
+
+  test('wraps unexpected fallback errors in PoemGenerationFailedException', async ({ assert }) => {
+    // Replace OpenRouter model invocation with a stub where primary refuses and fallback crashes
+    const service = new PoemGenerationService({
+      primaryModel: 'mistralai/mistral-large-2512',
+      runModel: async (request) => {
+        if (request.modelId === 'mistralai/mistral-large-2512') {
+          throw new Error('Blocked by moderation')
+        }
+        throw new Error('Fallback provider unavailable')
+      },
+    })
+
+    await assert.rejects(
+      () =>
+        service.generate({
+          imageBuffer: Buffer.from('fake-jpeg'),
+          imageMediaType: 'image/jpeg',
+          mood: 'erotic',
+          locale: 'en',
+        }),
+      PoemGenerationFailedException
+    )
   })
 
   test('throws PoemGenerationFailedException when both primary and fallback refuse', async ({

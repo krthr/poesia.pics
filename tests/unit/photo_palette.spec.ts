@@ -19,6 +19,34 @@ const ALL_MOODS: MoodId[] = [
   'wry',
 ]
 
+const MIXED_PALETTE = new PhotoPalette({
+  colorA: '#0177A8',
+  colorB: '#E5E7E9',
+  colorC: '#2E2F2F',
+  seed: 3.5,
+  inkTone: 'light',
+  lifespanColorA: '#0177A8',
+  lifespanColorB: '#E5E7E9',
+  lifespanColorC: '#2E2F2F',
+})
+
+const WINTER_FOG_PALETTE = new PhotoPalette({
+  colorA: '#D5E1EC',
+  colorB: '#ECEFF2',
+  colorC: '#B9C6D2',
+  seed: 34,
+  inkTone: 'dark',
+  lifespanColorA: '#708496',
+  lifespanColorB: '#9EA8B2',
+  lifespanColorC: '#4D5C69',
+})
+
+const READABILITY_CASES = [
+  { name: 'default', base: PhotoPalette.default() },
+  { name: 'mixed', base: MIXED_PALETTE },
+  { name: 'winterFog', base: WINTER_FOG_PALETTE },
+].flatMap(({ name, base }) => ALL_MOODS.map((moodId) => ({ name, base, moodId })))
+
 test.group('PhotoPalette.fromPixels', () => {
   test('returns the default palette for fully transparent input', ({ assert }) => {
     const pixels = makePixels([{ r: 200, g: 100, b: 50, a: 0, count: 100 }])
@@ -98,18 +126,20 @@ test.group('PhotoPalette.fromPixels', () => {
 })
 
 test.group('PhotoPalette.forMood', () => {
-  test('preserves the photo main colors on nostalgic and produces valid hex for all 8 moods', ({
-    assert,
-  }) => {
+  test('preserves the photo main colors on nostalgic', ({ assert }) => {
     const nostalgic = PhotoPalette.default().forMood('nostalgic')
     assert.equal(nostalgic.colorA, PhotoPalette.default().colorA)
     assert.equal(nostalgic.colorB, PhotoPalette.default().colorB)
     assert.equal(nostalgic.colorC, PhotoPalette.default().colorC)
     assert.equal(nostalgic.seed, PhotoPalette.default().seed)
+  })
 
-    const hexPattern = /^#[0-9A-F]{6}$/
-    for (const moodId of ALL_MOODS) {
+  test('produces valid hex colors and keeps seed for mood {$self}')
+    .with(ALL_MOODS)
+    .run(({ assert }, moodId) => {
+      const hexPattern = /^#[0-9A-F]{6}$/
       const mod = PhotoPalette.default().forMood(moodId)
+
       assert.match(mod.colorA, hexPattern)
       assert.match(mod.colorB, hexPattern)
       assert.match(mod.colorC, hexPattern)
@@ -117,8 +147,7 @@ test.group('PhotoPalette.forMood', () => {
       assert.match(mod.lifespanColorB, hexPattern)
       assert.match(mod.lifespanColorC, hexPattern)
       assert.equal(mod.seed, PhotoPalette.default().seed)
-    }
-  })
+    })
 
   test('keeps each photo’s color identity across moods rather than collapsing to a fixed mood color', ({
     assert,
@@ -157,72 +186,51 @@ test.group('PhotoPalette.forMood', () => {
     assert.notEqual(terraRomantic.colorA, forestRomantic.colorA)
   })
 
-  test('applies distinct emotional tone shifts: tender lifts, erotic deepens, sad cools and mutes', ({
-    assert,
-  }) => {
+  test('lifts luminance on tender mood', ({ assert }) => {
     const base = PhotoPalette.default()
     const tender = base.forMood('tender')
-    const erotic = base.forMood('erotic')
-    const sad = base.forMood('sad')
 
     assert.isAbove(hexLuminance(tender.colorA), hexLuminance(base.colorA))
     assert.isAbove(hexLuminance(tender.colorC), hexLuminance(base.colorC))
-    assert.isBelow(hexLuminance(erotic.colorC), hexLuminance(base.colorC))
+  })
 
+  test('deepens dark anchor luminance on erotic mood', ({ assert }) => {
+    const base = PhotoPalette.default()
+    const erotic = base.forMood('erotic')
+
+    assert.isBelow(hexLuminance(erotic.colorC), hexLuminance(base.colorC))
+  })
+
+  test('cools warm photo anchors on sad mood', ({ assert }) => {
+    const base = PhotoPalette.default()
+    const sad = base.forMood('sad')
     const [baseR, , baseB] = hexRgb(base.colorA)
     const [sadR, , sadB] = hexRgb(sad.colorA)
+
     assert.isAbove(baseR - baseB, sadR - sadB, 'sad cools warm photo anchors')
   })
 
-  test('keeps every anchor readable under the chosen ink for all moods', ({ assert }) => {
-    const mixed = new PhotoPalette({
-      colorA: '#0177A8',
-      colorB: '#E5E7E9',
-      colorC: '#2E2F2F',
-      seed: 3.5,
-      inkTone: 'light',
-      lifespanColorA: '#0177A8',
-      lifespanColorB: '#E5E7E9',
-      lifespanColorC: '#2E2F2F',
-    })
-    const winterFog = new PhotoPalette({
-      colorA: '#D5E1EC',
-      colorB: '#ECEFF2',
-      colorC: '#B9C6D2',
-      seed: 34,
-      inkTone: 'dark',
-      lifespanColorA: '#708496',
-      lifespanColorB: '#9EA8B2',
-      lifespanColorC: '#4D5C69',
+  test('keeps every anchor readable under the chosen ink for {name} / {moodId}')
+    .with(READABILITY_CASES)
+    .run(({ assert }, { base, moodId }) => {
+      assertAnchorsCarryInk(assert, base.forMood(moodId))
     })
 
-    for (const base of [PhotoPalette.default(), mixed, winterFog]) {
-      for (const moodId of ALL_MOODS) {
-        assertAnchorsCarryInk(assert, base.forMood(moodId))
-      }
-    }
-  })
-
-  test('recomputes adaptive dark ink and deeper lifespan colors on high-key photos without darkening tender', ({
+  test('keeps dark ink and deeper lifespan colors without darkening tender on high-key photos', ({
     assert,
   }) => {
-    const winterFog = new PhotoPalette({
-      colorA: '#D5E1EC',
-      colorB: '#ECEFF2',
-      colorC: '#B9C6D2',
-      seed: 34,
-      inkTone: 'dark',
-      lifespanColorA: '#708496',
-      lifespanColorB: '#9EA8B2',
-      lifespanColorC: '#4D5C69',
-    })
+    const tender = WINTER_FOG_PALETTE.forMood('tender')
 
-    const tender = winterFog.forMood('tender')
     assert.equal(tender.inkTone, 'dark')
     assert.isAbove(hexLuminance(tender.colorA), 0.78)
     assert.isBelow(hexLuminance(tender.lifespanColorA), hexLuminance(tender.colorA) - 0.2)
+  })
 
-    const hopeful = winterFog.forMood('hopeful')
+  test('recomputes adaptive dark ink and deeper lifespan colors for hopeful on high-key photos', ({
+    assert,
+  }) => {
+    const hopeful = WINTER_FOG_PALETTE.forMood('hopeful')
+
     assert.equal(hopeful.inkTone, 'dark')
     assert.isBelow(hexLuminance(hopeful.lifespanColorA), hexLuminance(hopeful.colorA) - 0.2)
   })
