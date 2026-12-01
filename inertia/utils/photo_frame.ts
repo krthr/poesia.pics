@@ -1,17 +1,10 @@
-export function getClampedPhotoStyle(
+export function getClampedPhotoRatio(
   width: number | null | undefined,
   height: number | null | undefined
-): { aspectRatio: string; objectFit: 'cover' } | undefined {
+): number | null {
   if (!width || !height) {
-    return undefined
+    return null
   }
 
-  const ratio = width / height
-  if (ratio > 2.2) {
-    return { aspectRatio: '2.2 / 1', objectFit: 'cover' }
-  }
-  if (ratio < 0.45) {
-    return { aspectRatio: '0.45 / 1', objectFit: 'cover' }
-  }
-  return undefined
+  return Math.max(0.45, Math.min(2.2, width / height))
 }

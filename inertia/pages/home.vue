@@ -10,7 +10,7 @@ import MoodSwatch from '~/components/mood_swatch.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
-import { getClampedPhotoStyle } from '~/utils/photo_frame'
+import { getClampedPhotoRatio } from '~/utils/photo_frame'
 import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER, type MoodId } from '#shared/moods'
 import { modulatePaletteForMood } from '#shared/photo_palette'
 
@@ -55,9 +55,11 @@ const activePalette = computed(() =>
   modulatePaletteForMood(photoPalette.value, activeMood.value.id)
 )
 
-const clampedPhotoStyle = computed(() =>
-  getClampedPhotoStyle(draft.value.photoWidth, draft.value.photoHeight)
-)
+const photoRatioStyle = computed(() => {
+  const ratio = getClampedPhotoRatio(draft.value.photoWidth, draft.value.photoHeight)
+  if (!ratio) return undefined
+  return { '--photo-ratio': String(ratio) } as Record<string, string>
+})
 
 const fieldShader = computed(() => {
   if (!hasPhotoPalette.value) {
@@ -316,7 +318,11 @@ function writePoem() {
 
         <div v-else class="photo-print-wrap">
           <!-- Desktop Print Card -->
-          <figure class="photo-print desktop-only">
+          <figure
+            class="photo-print desktop-only"
+            :class="{ 'has-ratio': Boolean(photoRatioStyle) }"
+            :style="photoRatioStyle"
+          >
             <div class="photo-frame">
               <div v-if="draft.previewFailed" class="photo-fallback">
                 <LucideIcon name="image-plus" :size="28" :stroke-width="1.5" />
@@ -326,7 +332,6 @@ function writePoem() {
                 v-else
                 :src="draft.photoUrl!"
                 :alt="draft.photoFileName || t('home.selectedPhotoAlt')"
-                :style="clampedPhotoStyle"
                 class="chosen-photo"
                 @load="onPhotoLoad"
                 @error="onPhotoError"
@@ -352,6 +357,8 @@ function writePoem() {
           <button
             type="button"
             class="photo-print-mobile mobile-only"
+            :class="{ 'has-ratio': Boolean(photoRatioStyle) }"
+            :style="photoRatioStyle"
             :disabled="isSubmitting"
             :aria-label="t('home.replacePhotoMobileAria')"
             @click="openFilePicker"
@@ -363,7 +370,6 @@ function writePoem() {
               v-else
               :src="draft.photoUrl!"
               :alt="draft.photoFileName || t('home.selectedPhotoAlt')"
-              :style="clampedPhotoStyle"
               class="chosen-photo-mobile"
               @load="onPhotoLoad"
               @error="onPhotoError"
@@ -692,17 +698,26 @@ function writePoem() {
     box-shadow 220ms ease;
 }
 
+.photo-print.has-ratio {
+  width: min(100%, calc(428 * var(--u)), calc(500 * var(--u) * var(--photo-ratio) + 28 * var(--u)));
+}
+
 .mood-field.is-dragging .photo-print {
   transform: scale(0.985);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.2);
 }
 
 .photo-frame {
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
-  background: #f2f2f2;
+  background: transparent;
+}
+
+.photo-print.has-ratio .photo-frame {
+  aspect-ratio: var(--photo-ratio);
 }
 
 .chosen-photo {
@@ -711,6 +726,14 @@ function writePoem() {
   height: auto;
   max-width: min(100%, calc(400 * var(--u)));
   max-height: calc(500 * var(--u));
+}
+
+.photo-print.has-ratio .chosen-photo {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
 }
 
 .photo-fallback {
@@ -1058,12 +1081,25 @@ function writePoem() {
     display: inline-flex !important;
   }
 
+  .photo-print-mobile.has-ratio {
+    width: min(256px, calc(210px * var(--photo-ratio) + 16px));
+  }
+
   .chosen-photo-mobile {
     display: block;
     width: auto;
     height: auto;
     max-width: 240px;
     max-height: 210px;
+  }
+
+  .photo-print-mobile.has-ratio .chosen-photo-mobile {
+    width: 100%;
+    aspect-ratio: var(--photo-ratio);
+    height: auto;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
   }
 
   .photo-fallback-mobile {

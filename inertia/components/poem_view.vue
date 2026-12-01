@@ -9,7 +9,7 @@ import MoodFieldCanvas from '~/components/mood_field_canvas.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
-import { getClampedPhotoStyle } from '~/utils/photo_frame'
+import { getClampedPhotoRatio } from '~/utils/photo_frame'
 import { DEFAULT_SAMPLE_PHOTO, MOODS_BY_ID } from '#shared/moods'
 import { DEFAULT_PHOTO_PALETTE, modulatePaletteForMood } from '#shared/photo_palette'
 
@@ -47,7 +47,11 @@ const photoUrl = computed(() => props.poem?.photoUrl || DEFAULT_SAMPLE_PHOTO.url
 const photoWidth = computed(() => props.poem?.photoWidth ?? undefined)
 const photoHeight = computed(() => props.poem?.photoHeight ?? undefined)
 
-const clampedPhotoStyle = computed(() => getClampedPhotoStyle(photoWidth.value, photoHeight.value))
+const photoRatioStyle = computed(() => {
+  const ratio = getClampedPhotoRatio(photoWidth.value, photoHeight.value)
+  if (!ratio) return undefined
+  return { '--photo-ratio': String(ratio) } as Record<string, string>
+})
 
 const poemContent = computed(() => {
   if (props.poem) {
@@ -472,12 +476,15 @@ onBeforeUnmount(() => {
       </header>
 
       <!-- Desktop Photo Print -->
-      <div class="poem-photo-print desktop-only">
+      <div
+        class="poem-photo-print desktop-only"
+        :class="{ 'has-ratio': Boolean(photoRatioStyle) }"
+        :style="photoRatioStyle"
+      >
         <img
           :src="photoUrl"
           :width="photoWidth"
           :height="photoHeight"
-          :style="clampedPhotoStyle"
           :crossorigin="
             photoUrl.startsWith('blob:') || photoUrl.startsWith('data:') ? undefined : 'anonymous'
           "
@@ -494,12 +501,15 @@ onBeforeUnmount(() => {
 
       <!-- Mobile Photo + Meta Row -->
       <div class="mobile-photo-row mobile-only">
-        <div class="mobile-photo-print">
+        <div
+          class="mobile-photo-print"
+          :class="{ 'has-ratio': Boolean(photoRatioStyle) }"
+          :style="photoRatioStyle"
+        >
           <img
             :src="photoUrl"
             :width="photoWidth"
             :height="photoHeight"
-            :style="clampedPhotoStyle"
             :crossorigin="
               photoUrl.startsWith('blob:') || photoUrl.startsWith('data:') ? undefined : 'anonymous'
             "
@@ -687,6 +697,10 @@ onBeforeUnmount(() => {
   max-width: 100%;
 }
 
+.poem-photo-print.has-ratio {
+  width: min(100%, calc(364 * var(--u)), calc(440 * var(--u) * var(--photo-ratio) + 24 * var(--u)));
+}
+
 .poem-photo {
   display: block;
   width: auto;
@@ -694,6 +708,15 @@ onBeforeUnmount(() => {
   max-width: min(100%, calc(340 * var(--u)));
   max-height: calc(440 * var(--u));
   background: #f2f2f2;
+}
+
+.poem-photo-print.has-ratio .poem-photo {
+  width: 100%;
+  aspect-ratio: var(--photo-ratio);
+  height: auto;
+  max-width: none;
+  max-height: none;
+  object-fit: cover;
 }
 
 .poem-meta {
@@ -968,6 +991,10 @@ onBeforeUnmount(() => {
     flex-shrink: 0;
   }
 
+  .mobile-photo-print.has-ratio {
+    width: min(144px, calc(125px * var(--photo-ratio) + 12px));
+  }
+
   .mobile-poem-photo {
     display: block;
     width: auto;
@@ -975,6 +1002,15 @@ onBeforeUnmount(() => {
     max-width: 132px;
     max-height: 125px;
     background: #f2f2f2;
+  }
+
+  .mobile-photo-print.has-ratio .mobile-poem-photo {
+    width: 100%;
+    aspect-ratio: var(--photo-ratio);
+    height: auto;
+    max-width: none;
+    max-height: none;
+    object-fit: cover;
   }
 
   .mobile-poem-meta {
