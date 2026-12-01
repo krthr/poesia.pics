@@ -1,3 +1,5 @@
+# syntax=docker/dockerfile:1
+
 FROM node:26-alpine AS base
 
 RUN apk add --no-cache curl
@@ -10,8 +12,11 @@ RUN apk add --no-cache python3 py3-setuptools make g++
 # ----------------------------
 FROM build-tools AS deps
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci
+COPY package*.json .npmrc ./
+RUN --mount=type=secret,id=ADONISJS_PLUS_TOKEN \
+    printf '\n//plus.adonisjs.com/registry/:_authToken=%s\n' "$(cat /run/secrets/ADONISJS_PLUS_TOKEN)" >> .npmrc \
+    && npm ci \
+    && rm -f .npmrc
 
 # ----------------------------
 # Stage 2: Build the application
@@ -26,8 +31,11 @@ RUN node ace build
 # ----------------------------
 FROM build-tools AS prod-deps
 WORKDIR /app
-COPY package*.json ./
-RUN npm ci --omit=dev
+COPY package*.json .npmrc ./
+RUN --mount=type=secret,id=ADONISJS_PLUS_TOKEN \
+    printf '\n//plus.adonisjs.com/registry/:_authToken=%s\n' "$(cat /run/secrets/ADONISJS_PLUS_TOKEN)" >> .npmrc \
+    && npm ci --omit=dev \
+    && rm -f .npmrc
 
 # ----------------------------
 # Stage 4: Production runtime

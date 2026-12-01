@@ -2,7 +2,7 @@ import './css/app.css'
 import { client } from '~/client'
 import { createInertiaApp } from '@inertiajs/vue3'
 import { TuyauProvider } from '@adonisjs/inertia/vue'
-import { createApp, type DefineComponent, h } from 'vue'
+import { createApp, createSSRApp, type DefineComponent, h } from 'vue'
 import { resolvePageComponent } from '@adonisjs/inertia/helpers'
 
 const appName = import.meta.env.VITE_APP_NAME || 'poesia.pics'
@@ -16,7 +16,8 @@ createInertiaApp({
     )
   },
   setup({ el, App, props, plugin }) {
-    createApp({ render: () => h(TuyauProvider, { client }, { default: () => h(App, props) }) })
+    const createVueApp = el.hasAttribute('data-server-rendered') ? createSSRApp : createApp
+    createVueApp({ render: () => h(TuyauProvider, { client }, { default: () => h(App, props) }) })
       .use(plugin)
       .mount(el)
   },

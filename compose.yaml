@@ -21,6 +21,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      secrets:
+        - ADONISJS_PLUS_TOKEN
     command: ['node', 'ace.js', 'migration:run', '--force']
     restart: 'no'
     exclude_from_hc: true
@@ -33,6 +35,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      secrets:
+        - ADONISJS_PLUS_TOKEN
     restart: unless-stopped
     depends_on:
       migrate:
@@ -52,6 +56,10 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+
+secrets:
+  ADONISJS_PLUS_TOKEN:
+    environment: ADONISJS_PLUS_TOKEN
 
 volumes:
   database:
