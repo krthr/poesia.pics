@@ -103,7 +103,7 @@ let linkTimer: ReturnType<typeof setTimeout> | null = null
 // full label ("Copy link · poesia.pics/p/…") would push the actions onto a second row, it
 // falls back to the short label instead.
 const footerRef = ref<HTMLElement | null>(null)
-const lifespanRef = ref<HTMLElement | null>(null)
+const lifespanTitleRef = ref<HTMLElement | null>(null)
 const actionsRef = ref<HTMLElement | null>(null)
 const fullLinkLabelRef = ref<HTMLElement | null>(null)
 const shortLinkLabelRef = ref<HTMLElement | null>(null)
@@ -112,11 +112,11 @@ let footerObserver: ResizeObserver | null = null
 
 function updateLinkLabelFit() {
   const footer = footerRef.value
-  const lifespan = lifespanRef.value
+  const title = lifespanTitleRef.value
   const actions = actionsRef.value
   const full = fullLinkLabelRef.value
   const short = shortLinkLabelRef.value
-  if (!footer || !lifespan || !actions || !full || !short) return
+  if (!footer || !title || !actions || !full || !short) return
 
   const fullWidth = full.getBoundingClientRect().width
   // Zero width means the desktop label is not rendered (mobile layout has its own label)
@@ -125,7 +125,8 @@ function updateLinkLabelFit() {
   const shownWidth = (compactLinkLabel.value ? short : full).getBoundingClientRect().width
   const actionsWidth = actions.getBoundingClientRect().width - shownWidth + fullWidth
   const gap = Number.parseFloat(getComputedStyle(footer).columnGap) || 0
-  const lifespanMin = Number.parseFloat(getComputedStyle(lifespan).minWidth) || 0
+  // The countdown block can shrink to its title and no further
+  const lifespanMin = title.getBoundingClientRect().width
 
   compactLinkLabel.value = lifespanMin + gap + actionsWidth > footer.clientWidth + 0.5
 }
@@ -339,7 +340,13 @@ onMounted(() => {
   void nextTick(updateLinkLabelFit)
   if (typeof ResizeObserver !== 'undefined') {
     footerObserver = new ResizeObserver(updateLinkLabelFit)
-    for (const el of [footerRef, actionsRef, fullLinkLabelRef, shortLinkLabelRef]) {
+    for (const el of [
+      footerRef,
+      lifespanTitleRef,
+      actionsRef,
+      fullLinkLabelRef,
+      shortLinkLabelRef,
+    ]) {
       if (el.value) footerObserver.observe(el.value)
     }
   }
@@ -438,9 +445,9 @@ onBeforeUnmount(() => {
       </article>
 
       <footer ref="footerRef" class="poem-footer" :class="{ 'is-compact': compactLinkLabel }">
-        <div ref="lifespanRef" class="lifespan">
+        <div class="lifespan">
           <div class="lifespan-head">
-            <p class="lifespan-title">{{ formattedDates.countdown }}</p>
+            <p ref="lifespanTitleRef" class="lifespan-title">{{ formattedDates.countdown }}</p>
             <span class="lifespan-mobile-detail mobile-only">
               {{ t('poem.cantBeRewrittenMobile') }}
             </span>
@@ -707,10 +714,10 @@ onBeforeUnmount(() => {
 }
 
 .lifespan {
-  flex: 1 1 calc(248 * var(--u));
+  flex: 1 1 0;
   max-width: calc(380 * var(--ui));
-  /* Room for the countdown title on one line */
-  min-width: calc(248 * var(--u));
+  /* Never narrower than the countdown title, which stays on one line */
+  min-width: min-content;
   display: flex;
   flex-direction: column;
   gap: calc(10 * var(--ui-grow));
