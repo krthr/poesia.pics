@@ -33,7 +33,8 @@ export class Locale {
   pathTo(target: LocaleTarget): string {
     const basePath =
       typeof target === 'string' ? target : `/p/${encodeURIComponent(target.params.id)}`
-    const normalized = basePath.startsWith('/') ? basePath : `/${basePath}`
+    const withLeadingSlash = basePath.startsWith('/') ? basePath : `/${basePath}`
+    const normalized = withLeadingSlash.replace(/\/+$/, '') || '/'
 
     if (this.code === DEFAULT_LOCALE) {
       return normalized
@@ -57,13 +58,14 @@ export class Locale {
     const match = url.match(/^([^?#]*)(.*)$/)
     const rawPath = match?.[1] || '/'
     const suffix = match?.[2] || ''
+    const trimmedPath = rawPath.replace(/\/+$/, '') || '/'
 
-    if (rawPath === '/en' || rawPath === '/en/') {
+    if (trimmedPath === '/en') {
       return { path: '/', suffix }
     }
-    if (rawPath.startsWith('/en/')) {
-      return { path: rawPath.slice(3), suffix }
+    if (trimmedPath.startsWith('/en/')) {
+      return { path: trimmedPath.slice(3), suffix }
     }
-    return { path: rawPath, suffix }
+    return { path: trimmedPath, suffix }
   }
 }

@@ -23,6 +23,7 @@ export interface ApiDefinition {
       show: typeof routes['en.poem.show']
     }
   }
+  sitemap: typeof routes['sitemap']
   health: {
     live: typeof routes['health.live']
   }

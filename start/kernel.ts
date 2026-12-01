@@ -26,6 +26,7 @@ router.use([
   () => import('@adonisjs/core/bodyparser_middleware'),
   () => import('@adonisjs/session/session_middleware'),
   () => import('@adonisjs/shield/shield_middleware'),
+  () => import('#middleware/upload_robots_header_middleware'),
 ])
 
 export const middleware = router.named({})

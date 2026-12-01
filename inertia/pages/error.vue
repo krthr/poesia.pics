@@ -40,7 +40,13 @@ const pageTitle = computed(() => `${props.status} — poesia.pics`)
 </script>
 
 <template>
-  <PoesiaHead :title="pageTitle" />
+  <PoesiaHead
+    :title="pageTitle"
+    :description="body"
+    noindex
+    :include-canonical="false"
+    :include-alternates="false"
+  />
 
   <div class="error-page">
     <aside class="error-field">
