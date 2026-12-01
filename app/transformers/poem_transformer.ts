@@ -37,12 +37,12 @@ export default class PoemTransformer extends BaseTransformer<Poem> {
     const timeStr = i18n.formatTime(createdAt, {
       hour: '2-digit',
       minute: '2-digit',
-      hour12: false,
+      hourCycle: 'h23',
     })
     const expiresTimeStr = i18n.formatTime(expiresAt, {
       hour: '2-digit',
       minute: '2-digit',
-      hour12: false,
+      hourCycle: 'h23',
     })
 
     const remainingMs = Math.max(0, expiresAt.toMillis() - DateTime.now().toMillis())

@@ -13,52 +13,66 @@ const execFileAsync = promisify(execFile)
 const DISPLAY_MAX_DIMENSION = 1200
 const AI_MAX_DIMENSION = 1024
 const PALETTE_SAMPLE_SIZE = 64
+const MAX_INPUT_PIXELS = 64_000_000
 
 export default class PhotoProcessingService {
   async process(filePath: string): Promise<ProcessedPhoto> {
     const sourceBuffer = await this.#loadDecodableBuffer(filePath)
 
-    const { data: displayBuffer, info: displayInfo } = await sharp(sourceBuffer, {
-      failOn: 'error',
-    })
-      .rotate()
-      .resize(DISPLAY_MAX_DIMENSION, DISPLAY_MAX_DIMENSION, {
-        fit: 'inside',
-        withoutEnlargement: true,
-      })
-      .webp({ quality: 82 })
-      .toBuffer({ resolveWithObject: true })
+    try {
+      const oriented = sharp(sourceBuffer, {
+        failOn: 'error',
+        limitInputPixels: MAX_INPUT_PIXELS,
+      }).rotate()
 
-    if (!displayInfo.width || !displayInfo.height) {
-      throw new InvalidPhotoException()
-    }
+      const [{ data: displayBuffer, info: displayInfo }, aiBuffer, { data: paletteRaw }] =
+        await Promise.all([
+          oriented
+            .clone()
+            .resize(DISPLAY_MAX_DIMENSION, DISPLAY_MAX_DIMENSION, {
+              fit: 'inside',
+              withoutEnlargement: true,
+            })
+            .webp({ quality: 82 })
+            .toBuffer({ resolveWithObject: true }),
+          oriented
+            .clone()
+            .resize(AI_MAX_DIMENSION, AI_MAX_DIMENSION, {
+              fit: 'inside',
+              withoutEnlargement: true,
+            })
+            .jpeg({ quality: 78, mozjpeg: true })
+            .toBuffer(),
+          oriented
+            .clone()
+            .resize(PALETTE_SAMPLE_SIZE, PALETTE_SAMPLE_SIZE, { fit: 'fill' })
+            .ensureAlpha()
+            .raw()
+            .toBuffer({ resolveWithObject: true }),
+        ])
 
-    const aiBuffer = await sharp(displayBuffer)
-      .resize(AI_MAX_DIMENSION, AI_MAX_DIMENSION, {
-        fit: 'inside',
-        withoutEnlargement: true,
-      })
-      .jpeg({ quality: 78, mozjpeg: true })
-      .toBuffer()
+      if (!displayInfo.width || !displayInfo.height) {
+        throw new InvalidPhotoException()
+      }
 
-    const { data: paletteRaw } = await sharp(displayBuffer)
-      .resize(PALETTE_SAMPLE_SIZE, PALETTE_SAMPLE_SIZE, { fit: 'fill' })
-      .ensureAlpha()
-      .raw()
-      .toBuffer({ resolveWithObject: true })
+      const palette = analyzeImagePixels(
+        new Uint8ClampedArray(paletteRaw.buffer, paletteRaw.byteOffset, paletteRaw.byteLength)
+      )
 
-    const palette = analyzeImagePixels(
-      new Uint8ClampedArray(paletteRaw.buffer, paletteRaw.byteOffset, paletteRaw.byteLength)
-    )
-
-    return {
-      displayBuffer,
-      displayExtension: 'webp',
-      width: displayInfo.width,
-      height: displayInfo.height,
-      aiBuffer,
-      aiMediaType: 'image/jpeg',
-      palette,
+      return {
+        displayBuffer,
+        displayExtension: 'webp',
+        width: displayInfo.width,
+        height: displayInfo.height,
+        aiBuffer,
+        aiMediaType: 'image/jpeg',
+        palette,
+      }
+    } catch (error) {
+      if (error instanceof InvalidPhotoException) {
+        throw error
+      }
+      throw new InvalidPhotoException(undefined, { cause: error })
     }
   }
 
@@ -66,7 +80,10 @@ export default class PhotoProcessingService {
     const rawBuffer = await readFile(filePath)
 
     try {
-      await sharp(rawBuffer, { failOn: 'error' }).metadata()
+      await sharp(rawBuffer, {
+        failOn: 'error',
+        limitInputPixels: MAX_INPUT_PIXELS,
+      }).metadata()
       return rawBuffer
     } catch (error) {
       if (!this.#isHeifError(error)) {

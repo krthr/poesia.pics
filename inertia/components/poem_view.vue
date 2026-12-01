@@ -9,6 +9,7 @@ import MoodFieldCanvas from '~/components/mood_field_canvas.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
+import { getClampedPhotoStyle } from '~/utils/photo_frame'
 import { DEFAULT_SAMPLE_PHOTO, MOODS_BY_ID } from '#shared/moods'
 import { DEFAULT_PHOTO_PALETTE, modulatePaletteForMood } from '#shared/photo_palette'
 
@@ -46,20 +47,7 @@ const photoUrl = computed(() => props.poem?.photoUrl || DEFAULT_SAMPLE_PHOTO.url
 const photoWidth = computed(() => props.poem?.photoWidth ?? undefined)
 const photoHeight = computed(() => props.poem?.photoHeight ?? undefined)
 
-const clampedPhotoStyle = computed(() => {
-  const width = photoWidth.value
-  const height = photoHeight.value
-  if (!width || !height) return undefined
-
-  const ratio = width / height
-  if (ratio > 2.2) {
-    return { aspectRatio: '2.2 / 1', objectFit: 'cover' as const }
-  }
-  if (ratio < 0.45) {
-    return { aspectRatio: '0.45 / 1', objectFit: 'cover' as const }
-  }
-  return undefined
-})
+const clampedPhotoStyle = computed(() => getClampedPhotoStyle(photoWidth.value, photoHeight.value))
 
 const poemContent = computed(() => {
   if (props.poem) {
@@ -105,13 +93,57 @@ const formattedDates = computed(() => {
     }
   }
 
+  let desktopWritten = props.poem.createdAt.formattedDesktop
+  let mobileWritten = props.poem.createdAt.formattedMobile
+  let expiresDetail = props.poem.expiresAt.formattedDetail
   let countdown = props.poem.expiresAt.countdown
   let remainingRatio = props.poem.expiresAt.remainingRatio
 
-  if (nowMs.value !== null && props.poem.expiresAt.raw) {
-    const expiresMs = Date.parse(props.poem.expiresAt.raw)
-    if (!Number.isNaN(expiresMs)) {
-      const remainingMs = Math.max(0, expiresMs - nowMs.value)
+  if (nowMs.value !== null) {
+    const intlLocale = locale.value === 'es' ? 'es' : 'en-GB'
+    const createdDate = props.poem.createdAt.raw ? new Date(props.poem.createdAt.raw) : null
+    if (createdDate && !Number.isNaN(createdDate.getTime())) {
+      // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
+      const monthLong = new Intl.DateTimeFormat(intlLocale, { month: 'long' }).format(createdDate)
+      // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
+      const monthShort = new Intl.DateTimeFormat(intlLocale, { month: 'short' })
+        .format(createdDate)
+        .replace(/\.$/, '')
+      // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
+      const timeStr = new Intl.DateTimeFormat(intlLocale, {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(createdDate)
+
+      desktopWritten = t('poem.writtenDesktop', {
+        day: createdDate.getDate(),
+        month: monthLong,
+        year: createdDate.getFullYear(),
+        time: timeStr,
+      })
+      mobileWritten = t('poem.writtenMobile', {
+        day: createdDate.getDate(),
+        month: monthShort,
+        time: timeStr,
+      })
+    }
+
+    const expiresDate = props.poem.expiresAt.raw ? new Date(props.poem.expiresAt.raw) : null
+    if (expiresDate && !Number.isNaN(expiresDate.getTime())) {
+      // flow-allow transformers.md: Browser local timezone is only known on the client after mount; SSR renders PoemTransformer formatted strings
+      const expiresTimeStr = new Intl.DateTimeFormat(intlLocale, {
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23',
+      }).format(expiresDate)
+
+      expiresDetail = t('poem.expiresDetail', {
+        time: expiresTimeStr,
+        count: expiresDate.getHours() === 1 ? 1 : 2,
+      })
+
+      const remainingMs = Math.max(0, expiresDate.getTime() - nowMs.value)
       const totalMinutes = Math.floor(remainingMs / 60_000)
       const hours = Math.floor(totalMinutes / 60)
       const minutes = totalMinutes % 60
@@ -121,10 +153,10 @@ const formattedDates = computed(() => {
   }
 
   return {
-    desktopWritten: props.poem.createdAt.formattedDesktop,
-    mobileWritten: props.poem.createdAt.formattedMobile,
+    desktopWritten,
+    mobileWritten,
     countdown,
-    expiresDetail: props.poem.expiresAt.formattedDetail,
+    expiresDetail,
     remainingRatio,
   }
 })

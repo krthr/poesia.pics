@@ -185,4 +185,57 @@ test.group('Poem creation and expiration', (group) => {
     await db.assertEmpty('poems')
     assert.isFalse(await fakeDisk.exists('poems'))
   })
+
+  test('rate limits per forwarded visitor IP and redirects back with localized Inertia flash on 429', async ({
+    assert,
+    swap,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    swap(PoemGenerationService, new FakePoemGenerationService())
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/')
+    const imageBuffer = await createTestImageBuffer({ width: 400, height: 300, format: 'jpeg' })
+
+    const makeRequest = (forwardedIp: string) => {
+      const formData = new FormData()
+      formData.append(
+        'photo',
+        new Blob([new Uint8Array(imageBuffer)], { type: 'image/jpeg' }),
+        'pic.jpg'
+      )
+      formData.append('mood', 'hopeful')
+
+      return fetch(`${baseUrl}/poems`, {
+        method: 'POST',
+        redirect: 'manual',
+        headers: {
+          'Cookie': cookieHeader,
+          'X-XSRF-TOKEN': xsrfToken,
+          'X-Forwarded-For': forwardedIp,
+          'Referer': `${baseUrl}/`,
+          'X-Inertia': 'true',
+        },
+        body: formData,
+      })
+    }
+
+    for (let i = 0; i < 10; i++) {
+      const okRes = await makeRequest('203.0.113.10')
+      assert.equal(okRes.status, 302)
+      assert.match(okRes.headers.get('location') ?? '', /\/p\/[A-Za-z0-9_-]{10}$/)
+    }
+
+    const limitedRes = await makeRequest('203.0.113.10')
+    assert.equal(limitedRes.status, 302)
+    assert.equal(limitedRes.headers.get('location'), `${baseUrl}/`)
+    assert.isNotNull(limitedRes.headers.get('retry-after'))
+
+    const otherVisitorRes = await makeRequest('203.0.113.20')
+    assert.equal(otherVisitorRes.status, 302)
+    const otherLocation = otherVisitorRes.headers.get('location') ?? ''
+    assert.match(otherLocation, /\/p\/[A-Za-z0-9_-]{10}$/)
+    const otherSlug = otherLocation.split('/p/')[1]!
+    fakeDisk.assertExists(`poems/${otherSlug}.webp`)
+  })
 })

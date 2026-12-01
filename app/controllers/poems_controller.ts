@@ -1,3 +1,4 @@
+import { rm } from 'node:fs/promises'
 import { DateTime } from 'luxon'
 // flow-allow cryptography.md: User explicitly requested nanoid for public poem URL slugs instead of string.random
 import { nanoid } from 'nanoid'
@@ -31,54 +32,64 @@ export default class PoemsController {
     photoProcessing: PhotoProcessingService,
     poemGeneration: PoemGenerationService
   ) {
-    const { photo, mood } = await request.validateUsing(createPoemValidator)
-    if (!photo.tmpPath) {
-      throw new InvalidPhotoException()
-    }
-
-    const locale: LocaleCode = i18n.locale === 'en' ? 'en' : 'es'
-    const processed = await photoProcessing.process(photo.tmpPath)
-    const generated = await poemGeneration.generate({
-      imageBuffer: processed.aiBuffer,
-      imageMediaType: processed.aiMediaType,
-      mood,
-      locale,
-    })
-
-    // flow-allow cryptography.md: User explicitly requested nanoid for public poem URL slugs instead of string.random
-    const slug = nanoid(SLUG_LENGTH)
-    const photoKey = `poems/${slug}.${processed.displayExtension}`
-    await drive.use().put(photoKey, processed.displayBuffer, {
-      contentType: 'image/webp',
-    })
-
     try {
-      await Poem.create({
-        slug,
+      const { photo, mood } = await request.validateUsing(createPoemValidator)
+      if (!photo.tmpPath) {
+        throw new InvalidPhotoException()
+      }
+
+      const locale: LocaleCode = i18n.locale === 'en' ? 'en' : 'es'
+      const processed = await photoProcessing.process(photo.tmpPath)
+      const generated = await poemGeneration.generate({
+        imageBuffer: processed.aiBuffer,
+        imageMediaType: processed.aiMediaType,
         mood,
         locale,
-        title: generated.title,
-        body: generated.body,
-        photoKey,
-        photoWidth: processed.width,
-        photoHeight: processed.height,
-        paletteColorA: processed.palette.colorA,
-        paletteColorB: processed.palette.colorB,
-        paletteColorC: processed.palette.colorC,
-        paletteSeed: processed.palette.seed,
-        model: generated.model,
-        expiresAt: DateTime.now().plus({ hours: POEM_LIFESPAN_HOURS }),
       })
-    } catch (error) {
-      await drive
-        .use()
-        .delete(photoKey)
-        .catch(() => {})
-      throw error
-    }
 
-    const targetRoute = locale === 'en' ? 'en.poem.show' : 'poem.show'
-    return response.redirect().toRoute(targetRoute, { id: slug })
+      // flow-allow cryptography.md: User explicitly requested nanoid for public poem URL slugs instead of string.random
+      const slug = nanoid(SLUG_LENGTH)
+      const photoKey = `poems/${slug}.${processed.displayExtension}`
+      await drive.use().put(photoKey, processed.displayBuffer, {
+        contentType: 'image/webp',
+      })
+
+      try {
+        await Poem.create({
+          slug,
+          mood,
+          locale,
+          title: generated.title,
+          body: generated.body,
+          photoKey,
+          photoWidth: processed.width,
+          photoHeight: processed.height,
+          paletteColorA: processed.palette.colorA,
+          paletteColorB: processed.palette.colorB,
+          paletteColorC: processed.palette.colorC,
+          paletteSeed: processed.palette.seed,
+          model: generated.model,
+          expiresAt: DateTime.now().plus({ hours: POEM_LIFESPAN_HOURS }),
+        })
+      } catch (error) {
+        await drive
+          .use()
+          .delete(photoKey)
+          .catch(() => {})
+        throw error
+      }
+
+      const targetRoute = locale === 'en' ? 'en.poem.show' : 'poem.show'
+      return response.redirect().toRoute(targetRoute, { id: slug })
+    } finally {
+      const files = Object.values(request.allFiles()).flat()
+      await Promise.all(
+        files
+          .map((file) => file.tmpPath)
+          .filter((tmpPath): tmpPath is string => Boolean(tmpPath))
+          .map((tmpPath) => rm(tmpPath, { force: true }).catch(() => {}))
+      )
+    }
   }
 
   show({ inertia, params }: HttpContext) {

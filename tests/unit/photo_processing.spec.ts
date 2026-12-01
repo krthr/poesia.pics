@@ -76,4 +76,19 @@ test.group('PhotoProcessingService', () => {
       await file.cleanup()
     }
   })
+
+  test('throws InvalidPhotoException for truncated JPEG pixel data with valid header', async ({
+    assert,
+  }) => {
+    const valid = await createTestImageBuffer({ width: 800, height: 600, format: 'jpeg' })
+    const truncated = valid.subarray(0, Math.floor(valid.length / 3))
+    const file = await createTempFile('truncated.jpg', truncated)
+
+    try {
+      const service = new PhotoProcessingService()
+      await assert.rejects(() => service.process(file.path), InvalidPhotoException)
+    } finally {
+      await file.cleanup()
+    }
+  })
 })

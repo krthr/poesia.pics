@@ -10,6 +10,7 @@ import MoodSwatch from '~/components/mood_swatch.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
+import { getClampedPhotoStyle } from '~/utils/photo_frame'
 import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER, type MoodId } from '#shared/moods'
 import { modulatePaletteForMood } from '#shared/photo_palette'
 
@@ -54,20 +55,9 @@ const activePalette = computed(() =>
   modulatePaletteForMood(photoPalette.value, activeMood.value.id)
 )
 
-const clampedPhotoStyle = computed(() => {
-  const width = draft.value.photoWidth
-  const height = draft.value.photoHeight
-  if (!width || !height) return undefined
-
-  const ratio = width / height
-  if (ratio > 2.2) {
-    return { aspectRatio: '2.2 / 1', objectFit: 'cover' as const }
-  }
-  if (ratio < 0.45) {
-    return { aspectRatio: '0.45 / 1', objectFit: 'cover' as const }
-  }
-  return undefined
-})
+const clampedPhotoStyle = computed(() =>
+  getClampedPhotoStyle(draft.value.photoWidth, draft.value.photoHeight)
+)
 
 const fieldShader = computed(() => {
   if (!hasPhotoPalette.value) {
@@ -212,8 +202,10 @@ function writePoem() {
   form.post(localePath('/poems'), {
     forceFormData: true,
     preserveScroll: true,
-    onSuccess: () => {
-      resetDraft()
+    onSuccess: (nextPage) => {
+      if (!nextPage.flash?.error) {
+        resetDraft()
+      }
     },
   })
 }

@@ -30,11 +30,7 @@ export default class Poem extends PoemSchema {
     }
 
     if (this.photoKey) {
-      try {
-        await drive.use().delete(this.photoKey)
-      } catch {
-        // Ignore missing files on disk so database tombstone still completes
-      }
+      await drive.use().delete(this.photoKey)
     }
 
     this.title = null

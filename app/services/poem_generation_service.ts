@@ -1,15 +1,22 @@
-import { generateText, Output } from 'ai'
+import { generateText, NoObjectGeneratedError, Output } from 'ai'
 import { createOpenRouter } from '@openrouter/ai-sdk-provider'
 import { z } from 'zod'
 import PoemGenerationFailedException from '#exceptions/poem_generation_failed_exception'
 import env from '#start/env'
 import { SITE_BASE_URL, type LocaleCode } from '#shared/locale'
 import type { MoodId } from '#shared/moods'
-import type { GeneratedPoem, MoodPoeticVoice, PoemGenerationInput } from '#types/poem'
+import type {
+  GeneratedPoem,
+  MoodPoeticVoice,
+  PoemGenerationInput,
+  PoemGenerationServiceOptions,
+  PoemModelRawOutput,
+  PoemModelRequest,
+} from '#types/poem'
 
-const DEFAULT_PRIMARY_MODEL = 'x-ai/grok-4.1-fast'
+const DEFAULT_PRIMARY_MODEL = 'mistralai/mistral-large-2512'
 const DEFAULT_FALLBACK_MODELS = [
-  'mistralai/mistral-large-2512',
+  'qwen/qwen3-vl-235b-a22b-instruct',
   'mistralai/mistral-small-3.2-24b-instruct',
 ]
 const SOFT_REFUSAL_FALLBACK_MODEL = 'mistralai/mistral-small-3.2-24b-instruct'
@@ -112,71 +119,90 @@ const REFUSAL_PATTERNS = [
   /\blo\s*siento,?\s*(?:pero\s*)?no\s*puedo\b/i,
 ]
 
+const REFUSAL_ERROR_PATTERNS = [
+  /content[_\s-]?filter/i,
+  /image[_\s-]?safety/i,
+  /prohibited[_\s-]?content/i,
+  /moderation/i,
+  /safety\s*(?:policy|filter|block|system)/i,
+  /refus(?:ed|al)/i,
+]
+
 export default class PoemGenerationService {
+  #options: PoemGenerationServiceOptions
+
+  constructor(options: PoemGenerationServiceOptions = {}) {
+    this.#options = options
+  }
+
   async generate(input: PoemGenerationInput): Promise<GeneratedPoem> {
-    const apiKey = env.get('OPENROUTER_API_KEY')?.release()
-    if (!apiKey) {
+    const apiKey = this.#options.apiKey ?? env.get('OPENROUTER_API_KEY')?.release()
+    if (!this.#options.runModel && !apiKey) {
       throw new PoemGenerationFailedException('OPENROUTER_API_KEY is not configured')
     }
 
-    const openrouter = createOpenRouter({
-      apiKey,
-      appName: 'poesia.pics',
-      appUrl: SITE_BASE_URL,
-    })
-
-    const primaryModel = env.get('OPENROUTER_MODEL')?.trim() || DEFAULT_PRIMARY_MODEL
+    const primaryModel =
+      this.#options.primaryModel?.trim() ||
+      env.get('OPENROUTER_MODEL')?.trim() ||
+      DEFAULT_PRIMARY_MODEL
     const fallbackModels = this.#parseFallbackModels(primaryModel)
     const modelChain = [primaryModel, ...fallbackModels]
 
-    const systemPrompt = this.#buildSystemPrompt(input.mood, input.locale)
+    const system = this.#buildSystemPrompt(input.mood, input.locale)
     const userPrompt = this.#buildUserPrompt(input.mood, input.locale)
 
-    try {
-      const primaryResult = await this.#runGeneration(
-        openrouter.chat(primaryModel, {
-          models: modelChain,
-          reasoning: { enabled: false, effort: 'none' },
-          plugins: [{ id: 'response-healing' }],
-          provider: {
-            require_parameters: true,
-            allow_fallbacks: true,
-            sort: 'latency',
-            data_collection: 'deny',
-            ignore: IGNORED_PROVIDERS,
-          },
-        }),
-        systemPrompt,
-        userPrompt,
-        input
-      )
+    const runModel =
+      this.#options.runModel ??
+      ((request: PoemModelRequest) => this.#runOpenRouterModel(apiKey!, request))
 
-      if (!this.#looksLikeRefusal(primaryResult.title, primaryResult.body)) {
-        return primaryResult
+    let shouldRetryWithFallback = false
+
+    try {
+      const primaryRaw = await runModel({
+        modelId: primaryModel,
+        fallbackModels: modelChain,
+        system,
+        userPrompt,
+        imageBuffer: input.imageBuffer,
+        imageMediaType: input.imageMediaType,
+      })
+
+      const primaryPoem = this.#normalizePoem(primaryRaw)
+      if (!this.#looksLikeRefusal(primaryPoem.title, primaryPoem.body)) {
+        return primaryPoem
       }
 
-      const fallbackResult = await this.#runGeneration(
-        openrouter.chat(SOFT_REFUSAL_FALLBACK_MODEL, {
-          reasoning: { enabled: false, effort: 'none' },
-          plugins: [{ id: 'response-healing' }],
-          provider: {
-            order: ['venice', 'deepinfra'],
-            require_parameters: true,
-            allow_fallbacks: true,
-            data_collection: 'deny',
-            ignore: IGNORED_PROVIDERS,
-          },
-        }),
-        systemPrompt,
-        userPrompt,
-        input
-      )
+      shouldRetryWithFallback = true
+    } catch (error) {
+      if (this.#shouldRetryOnRefusalError(error)) {
+        shouldRetryWithFallback = true
+      } else if (error instanceof PoemGenerationFailedException) {
+        throw error
+      } else {
+        throw new PoemGenerationFailedException('Poem generation request failed', { cause: error })
+      }
+    }
 
-      if (this.#looksLikeRefusal(fallbackResult.title, fallbackResult.body)) {
+    if (!shouldRetryWithFallback) {
+      throw new PoemGenerationFailedException('Poem generation request failed')
+    }
+
+    try {
+      const fallbackRaw = await runModel({
+        modelId: SOFT_REFUSAL_FALLBACK_MODEL,
+        providerOrder: ['venice', 'deepinfra'],
+        system,
+        userPrompt,
+        imageBuffer: input.imageBuffer,
+        imageMediaType: input.imageMediaType,
+      })
+
+      const fallbackPoem = this.#normalizePoem(fallbackRaw)
+      if (this.#looksLikeRefusal(fallbackPoem.title, fallbackPoem.body)) {
         throw new PoemGenerationFailedException('Model refused to generate poem for this image')
       }
 
-      return fallbackResult
+      return fallbackPoem
     } catch (error) {
       if (error instanceof PoemGenerationFailedException) {
         throw error
@@ -185,28 +211,44 @@ export default class PoemGenerationService {
     }
   }
 
-  async #runGeneration(
-    model: ReturnType<ReturnType<typeof createOpenRouter>['chat']>,
-    system: string,
-    userPrompt: string,
-    input: PoemGenerationInput
-  ): Promise<GeneratedPoem> {
+  async #runOpenRouterModel(
+    apiKey: string,
+    request: PoemModelRequest
+  ): Promise<PoemModelRawOutput> {
+    const openrouter = createOpenRouter({
+      apiKey,
+      appName: 'poesia.pics',
+      appUrl: SITE_BASE_URL,
+    })
+
+    const model = openrouter.chat(request.modelId, {
+      models: request.fallbackModels,
+      plugins: [{ id: 'response-healing' }],
+      provider: {
+        order: request.providerOrder,
+        allow_fallbacks: true,
+        sort: request.providerOrder ? undefined : 'latency',
+        data_collection: 'deny',
+        ignore: IGNORED_PROVIDERS,
+      },
+    })
+
     const result = await generateText({
       model,
       output: Output.object({ schema: POEM_OUTPUT_SCHEMA }),
-      system,
+      system: request.system,
       messages: [
         {
           role: 'user',
           content: [
             {
               type: 'image',
-              image: input.imageBuffer,
-              mediaType: input.imageMediaType,
+              image: request.imageBuffer,
+              mediaType: request.imageMediaType,
             },
             {
               type: 'text',
-              text: userPrompt,
+              text: request.userPrompt,
             },
           ],
         },
@@ -216,11 +258,20 @@ export default class PoemGenerationService {
       abortSignal: AbortSignal.timeout(GENERATION_TIMEOUT_MS),
     })
 
-    const title = result.output.title
+    return {
+      title: result.output.title,
+      stanzas: result.output.stanzas,
+      modelId: result.response.modelId || model.modelId,
+    }
+  }
+
+  #normalizePoem(raw: PoemModelRawOutput): GeneratedPoem {
+    const title = raw.title
       .trim()
       .replace(/^["«“]|["»”]$/g, '')
       .replace(/\.$/, '')
-    const stanzas = result.output.stanzas
+      .trim()
+    const stanzas = raw.stanzas
       .map((stanza) =>
         stanza
           .split('\n')
@@ -237,11 +288,15 @@ export default class PoemGenerationService {
     return {
       title,
       body: stanzas.join('\n\n'),
-      model: result.response.modelId || model.modelId,
+      model: raw.modelId,
     }
   }
 
   #parseFallbackModels(primaryModel: string): string[] {
+    if (this.#options.fallbackModels) {
+      return this.#options.fallbackModels.filter((model) => model && model !== primaryModel)
+    }
+
     const raw = env.get('OPENROUTER_FALLBACK_MODELS')
     const configured = raw
       ? raw
@@ -293,5 +348,21 @@ export default class PoemGenerationService {
   #looksLikeRefusal(title: string, body: string): boolean {
     const combined = `${title}\n${body}`
     return REFUSAL_PATTERNS.some((pattern) => pattern.test(combined))
+  }
+
+  #shouldRetryOnRefusalError(error: unknown): boolean {
+    if (NoObjectGeneratedError.isInstance(error)) {
+      return true
+    }
+
+    if (!(error instanceof Error)) {
+      return false
+    }
+
+    const message = error.message || ''
+    return (
+      REFUSAL_ERROR_PATTERNS.some((pattern) => pattern.test(message)) ||
+      REFUSAL_PATTERNS.some((pattern) => pattern.test(message))
+    )
   }
 }
