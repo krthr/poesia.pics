@@ -1,7 +1,7 @@
 import { computed, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { IntlMessageFormat } from 'intl-messageformat'
-import { Locale, LOCALES } from '#shared/locale'
+import { DEFAULT_LOCALE, Locale, LOCALES } from '#shared/locale'
 import type { LocaleCode, LocaleTarget } from '#types/locale'
 
 const icuCache = new Map<string, IntlMessageFormat>()
@@ -71,13 +71,18 @@ export function useI18n() {
 
   const canonicalUrl = computed(() => new Locale(locale.value).canonicalUrl(page.url))
 
-  const alternateLinks = computed(() =>
-    LOCALES.map((item) => ({
+  const alternateLinks = computed(() => [
+    ...LOCALES.map((item) => ({
       code: item.code,
       hreflang: item.language,
       href: new Locale(item.code).canonicalUrl(page.url),
-    }))
-  )
+    })),
+    {
+      code: 'x-default',
+      hreflang: 'x-default',
+      href: new Locale(DEFAULT_LOCALE).canonicalUrl(page.url),
+    },
+  ])
 
   return {
     locale,
