@@ -9,12 +9,18 @@ const props = withDefaults(
     title?: string
     description?: string
     ogType?: 'website' | 'article'
+    robots?: string
+    includeCanonical?: boolean
+    includeAlternates?: boolean
     jsonLd?: Record<string, unknown> | null
   }>(),
   {
     title: 'poesia.pics',
     description: undefined,
     ogType: 'website',
+    robots: undefined,
+    includeCanonical: true,
+    includeAlternates: true,
     jsonLd: null,
   }
 )
@@ -31,7 +37,7 @@ const resolvedTitle = computed(() => {
   return `${props.title} — poesia.pics`
 })
 
-const resolvedDescription = computed(() => props.description ?? t('meta.description'))
+const resolvedDescription = computed(() => props.description || t('meta.description'))
 const ogImageUrl = computed(() => `${SITE_BASE_URL}/og-${locale.value}.png`)
 const ogLocale = computed(() => (locale.value === 'es' ? 'es_ES' : 'en_US'))
 const ogLocaleAlternate = computed(() => (locale.value === 'es' ? 'en_US' : 'es_ES'))
@@ -46,21 +52,24 @@ const serializedJsonLd = computed(() => {
 
 <template>
   <Head :title="resolvedTitle">
+    <meta v-if="robots" head-key="robots" name="robots" :content="robots" />
     <meta head-key="description" name="description" :content="resolvedDescription" />
-    <link head-key="canonical" rel="canonical" :href="canonicalUrl" />
-    <link
-      v-for="item in alternateLinks"
-      :key="item.code"
-      :head-key="`alternate-${item.code}`"
-      rel="alternate"
-      :hreflang="item.hreflang"
-      :href="item.href"
-    />
+    <link v-if="includeCanonical" head-key="canonical" rel="canonical" :href="canonicalUrl" />
+    <template v-if="includeAlternates">
+      <link
+        v-for="item in alternateLinks"
+        :key="item.code"
+        :head-key="`alternate-${item.code}`"
+        rel="alternate"
+        :hreflang="item.hreflang"
+        :href="item.href"
+      />
+    </template>
 
     <meta head-key="og:title" property="og:title" :content="resolvedTitle" />
     <meta head-key="og:description" property="og:description" :content="resolvedDescription" />
     <meta head-key="og:type" property="og:type" :content="ogType" />
-    <meta head-key="og:url" property="og:url" :content="canonicalUrl" />
+    <meta v-if="includeCanonical" head-key="og:url" property="og:url" :content="canonicalUrl" />
     <meta head-key="og:image" property="og:image" :content="ogImageUrl" />
     <meta head-key="og:image:width" property="og:image:width" content="1200" />
     <meta head-key="og:image:height" property="og:image:height" content="630" />

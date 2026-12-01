@@ -1,2 +1,5 @@
-User-Agent: *
-Disallow:
+User-agent: *
+Disallow: /uploads/
+Disallow: /health/
+
+Sitemap: https://poesia.pics/sitemap.xml

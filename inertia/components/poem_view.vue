@@ -443,7 +443,13 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <PoesiaHead :title="poem.title" :description="poem.metaDescription" og-type="article" />
+  <PoesiaHead
+    :title="poem.title"
+    :description="poem.metaDescription"
+    og-type="article"
+    robots="noindex, nofollow"
+    :include-alternates="false"
+  />
 
   <div class="poem-page">
     <!-- Left (Desktop) / Top (Mobile) Mood Field -->

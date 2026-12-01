@@ -39,7 +39,13 @@ const body = computed(() => props.description || t(`error.statuses.${statusKey.v
 </script>
 
 <template>
-  <PoesiaHead :title="String(status)" :description="body" />
+  <PoesiaHead
+    :title="String(status)"
+    :description="body"
+    robots="noindex"
+    :include-canonical="false"
+    :include-alternates="false"
+  />
 
   <div class="error-page">
     <aside class="error-field">
