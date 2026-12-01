@@ -591,9 +591,9 @@ onBeforeUnmount(() => {
 
 .poem-photo-print {
   /* 300 photo + 12 border each side; sized here so the frame always hugs the photo */
-  width: min(100%, calc(324 * var(--u)));
+  width: min(100%, calc(300 * var(--u) + 24 * var(--ui)));
   background: #ffffff;
-  padding: calc(12 * var(--u));
+  padding: calc(12 * var(--ui));
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
 }
 
@@ -608,7 +608,7 @@ onBeforeUnmount(() => {
 .poem-meta {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: calc(4 * var(--ui-grow));
 }
 
 .meta-mood {
@@ -624,7 +624,7 @@ onBeforeUnmount(() => {
 .meta-date {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: calc(13 * var(--u));
+  font-size: calc(13 * var(--ui));
   line-height: 1.35;
   color: inherit;
 }
@@ -653,9 +653,9 @@ onBeforeUnmount(() => {
 .new-photo-link {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8 * var(--ui-grow));
   font-family: var(--font-sans);
-  font-size: calc(14 * var(--u));
+  font-size: calc(14 * var(--ui));
   font-weight: 500;
   color: var(--ink);
   transition: opacity 150ms ease;
@@ -667,13 +667,13 @@ onBeforeUnmount(() => {
 
 .poem-text {
   width: 100%;
-  max-width: calc(560 * var(--u));
   display: flex;
   flex-direction: column;
   gap: calc(28 * var(--u));
 }
 
 .poem-title {
+  max-width: calc(560 * var(--u));
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 400;
@@ -684,6 +684,7 @@ onBeforeUnmount(() => {
 }
 
 .poem-stanza {
+  max-width: calc(560 * var(--u));
   margin: 0;
   font-family: var(--font-serif);
   font-weight: 400;
@@ -696,7 +697,7 @@ onBeforeUnmount(() => {
 /* Footer */
 .poem-footer {
   width: 100%;
-  padding-top: calc(22 * var(--u));
+  padding-top: calc(22 * var(--ui));
   border-top: 1px solid var(--border);
   display: flex;
   justify-content: space-between;
@@ -707,12 +708,12 @@ onBeforeUnmount(() => {
 
 .lifespan {
   flex: 1 1 calc(248 * var(--u));
-  max-width: calc(360 * var(--u));
+  max-width: calc(380 * var(--ui));
   /* Room for the countdown title on one line */
   min-width: calc(248 * var(--u));
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: calc(10 * var(--ui-grow));
 }
 
 .lifespan-head {
@@ -750,7 +751,7 @@ onBeforeUnmount(() => {
 .lifespan-detail {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: calc(13 * var(--u));
+  font-size: calc(13 * var(--ui));
   line-height: 1.35;
   color: var(--ink-soft);
 }
@@ -771,9 +772,9 @@ onBeforeUnmount(() => {
 .action-link {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(8 * var(--ui-grow));
   font-family: var(--font-sans);
-  font-size: calc(15 * var(--u));
+  font-size: calc(15 * var(--ui));
   font-weight: 400;
   color: var(--ink);
   white-space: nowrap;
@@ -788,13 +789,13 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  padding: calc(14 * var(--u)) calc(22 * var(--u));
+  gap: calc(10 * var(--ui-grow));
+  padding: calc(14 * var(--ui)) calc(22 * var(--ui));
   border-radius: 4px;
   background: var(--ink);
   color: #ffffff;
   font-family: var(--font-sans);
-  font-size: calc(15 * var(--u));
+  font-size: calc(15 * var(--ui));
   font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
@@ -832,6 +833,20 @@ onBeforeUnmount(() => {
 
 .copy-link-btn:active {
   transform: translateY(1px);
+}
+
+/* ===========================
+   WIDE / SHORT WINDOWS (> 1280px)
+   When height, not width, limits the scale (ultrawide monitors, short windows),
+   the poem and its footer share one centred column instead of stretching edge to edge.
+   Never narrower than 1000px, so the footer keeps its full link label.
+   =========================== */
+@media (min-width: 1281px) {
+  .poem-text,
+  .poem-footer {
+    max-width: max(calc(760 * var(--u)), 1000px);
+    align-self: center;
+  }
 }
 
 /* ===========================
@@ -937,8 +952,12 @@ onBeforeUnmount(() => {
   }
 
   .poem-text {
-    max-width: none;
     gap: 18px;
+  }
+
+  .poem-title,
+  .poem-stanza {
+    max-width: none;
   }
 
   .poem-title {

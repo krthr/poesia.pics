@@ -55,7 +55,7 @@ const options = computed(() =>
   align-items: center;
   gap: 5px;
   font-family: var(--font-sans);
-  font-size: calc(13 * var(--u));
+  font-size: calc(13 * var(--ui));
   line-height: 1;
   letter-spacing: 0.03em;
 }
