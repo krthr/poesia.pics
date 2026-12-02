@@ -132,7 +132,7 @@ test.group('Poem creation browser flow', (group) => {
       await page.assertPath(route('home'))
       await page.assertVisible(
         page.getByText(
-          'No pudimos leer esta fotografía. Prueba con otra imagen JPG, PNG, WebP, AVIF o HEIC.',
+          'No pudimos leer esta foto. Prueba con otra imagen JPG, PNG, WebP, AVIF o HEIC.',
           { exact: true }
         )
       )
@@ -163,7 +163,7 @@ test.group('Poem creation browser flow', (group) => {
       await page.assertPath(route('home'))
       await page.assertVisible(
         page.getByText(
-          'No pudimos escribir un poema para esta fotografía ahora mismo. Inténtalo de nuevo en un momento.',
+          'No pudimos escribir un poema para esta foto ahora mismo. Inténtalo de nuevo en un momento.',
           { exact: true }
         )
       )

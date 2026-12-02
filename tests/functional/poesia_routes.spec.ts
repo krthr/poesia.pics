@@ -9,11 +9,11 @@ import type { LocaleCode } from '#types/locale'
 import type { MoodId } from '#types/moods'
 
 const ES_HOME_TITLE = 'Convierte una foto en un poema gratis | poesia.pics'
-const EN_HOME_TITLE = 'Turn a Photo into a Poem — Free, No Account | poesia.pics'
+const EN_HOME_TITLE = 'Turn a photo into a poem, free | poesia.pics'
 const ES_HOME_DESCRIPTION =
-  'Convierte una foto en un poema único, gratis y sin cuenta. Elige una imagen y su tono para recibir un poema que dura 24 horas. Empieza con una foto.'
+  'Convierte una foto en un poema gratis y sin cuenta. Elige una imagen y su tono para recibir un poema que dura 24 horas.'
 const EN_HOME_DESCRIPTION =
-  'Turn a photo into a unique poem for free, with no account needed. Drop an image, choose how it should feel, and get a poem that lasts 24 hours. Start now.'
+  'Turn a photo into a poem for free, with no account needed. Drop an image, pick a mood, and get a poem that lasts 24 hours.'
 
 test.group('Poesia SSR routes', (group) => {
   group.each.setup(() => testUtils.db().truncate())
@@ -56,9 +56,9 @@ test.group('Poesia SSR routes', (group) => {
         seedSlug: 'abc123',
         seedTitle: 'Lo que guardó el agua',
         seedMood: 'nostalgic' as MoodId,
-        expectedTitle: 'Lo que guardó el agua — poesia.pics',
+        expectedTitle: 'Lo que guardó el agua | poesia.pics',
         expectedDescription:
-          '«Lo que guardó el agua» — un poema en tono nostálgico escrito para una fotografía en poesia.pics. Desaparece después de 24 horas.',
+          '«Lo que guardó el agua»: un poema en tono nostálgico escrito para una foto en poesia.pics. Desaparece después de 24 horas.',
         expectedOgType: 'article',
         expectedOgLocale: 'es_ES',
         expectedOgLocaleAlternate: 'en_US',
@@ -71,9 +71,9 @@ test.group('Poesia SSR routes', (group) => {
         seedSlug: 'abc123',
         seedTitle: 'What the water kept',
         seedMood: 'nostalgic' as MoodId,
-        expectedTitle: 'What the water kept — poesia.pics',
+        expectedTitle: 'What the water kept | poesia.pics',
         expectedDescription:
-          '“What the water kept” — a nostalgic poem written for a photograph on poesia.pics. It disappears after 24 hours.',
+          'What the water kept: a nostalgic poem written for a photo on poesia.pics. It disappears after 24 hours.',
         expectedOgType: 'article',
         expectedOgLocale: 'en_US',
         expectedOgLocaleAlternate: 'es_ES',
@@ -86,9 +86,9 @@ test.group('Poesia SSR routes', (group) => {
         seedSlug: 'erotic1',
         seedTitle: 'Salt on the glass',
         seedMood: 'erotic' as MoodId,
-        expectedTitle: 'Salt on the glass — poesia.pics',
+        expectedTitle: 'Salt on the glass | poesia.pics',
         expectedDescription:
-          '“Salt on the glass” — an erotic poem written for a photograph on poesia.pics. It disappears after 24 hours.',
+          'Salt on the glass: an erotic poem written for a photo on poesia.pics. It disappears after 24 hours.',
         expectedOgType: 'article',
         expectedOgLocale: 'en_US',
         expectedOgLocaleAlternate: 'es_ES',
@@ -166,7 +166,7 @@ test.group('Poesia SSR routes', (group) => {
       {
         path: '/acerca',
         locale: 'es' as LocaleCode,
-        expectedTitle: '<title data-inertia="">Acerca de — poesia.pics</title>',
+        expectedTitle: '<title data-inertia="">Acerca de | poesia.pics</title>',
         expectedDescriptionSnippet: 'Cómo funciona poesia.pics',
         expectedCanonical: 'https://poesia.pics/acerca',
         expectedEsHref: 'https://poesia.pics/acerca',
@@ -177,7 +177,7 @@ test.group('Poesia SSR routes', (group) => {
       {
         path: '/en/about',
         locale: 'en' as LocaleCode,
-        expectedTitle: '<title data-inertia="">About — poesia.pics</title>',
+        expectedTitle: '<title data-inertia="">About | poesia.pics</title>',
         expectedDescriptionSnippet: 'How poesia.pics works',
         expectedCanonical: 'https://poesia.pics/en/about',
         expectedEsHref: 'https://poesia.pics/acerca',
@@ -188,7 +188,7 @@ test.group('Poesia SSR routes', (group) => {
       {
         path: '/privacidad',
         locale: 'es' as LocaleCode,
-        expectedTitle: '<title data-inertia="">Política de privacidad — poesia.pics</title>',
+        expectedTitle: '<title data-inertia="">Política de privacidad | poesia.pics</title>',
         expectedDescriptionSnippet: 'Política de privacidad de poesia.pics',
         expectedCanonical: 'https://poesia.pics/privacidad',
         expectedEsHref: 'https://poesia.pics/privacidad',
@@ -199,7 +199,7 @@ test.group('Poesia SSR routes', (group) => {
       {
         path: '/en/privacy',
         locale: 'en' as LocaleCode,
-        expectedTitle: '<title data-inertia="">Privacy Policy — poesia.pics</title>',
+        expectedTitle: '<title data-inertia="">Privacy Policy | poesia.pics</title>',
         expectedDescriptionSnippet: 'poesia.pics privacy policy',
         expectedCanonical: 'https://poesia.pics/en/privacy',
         expectedEsHref: 'https://poesia.pics/privacidad',
@@ -267,14 +267,14 @@ test.group('Poesia SSR routes', (group) => {
         path: '/',
         locale: 'es' as LocaleCode,
         expectedUrl: 'https://poesia.pics/',
-        expectedAppName: 'poesia.pics — Convierte una foto en un poema',
+        expectedAppName: 'poesia.pics | Convierte una foto en un poema',
         expectedDescription: ES_HOME_DESCRIPTION,
       },
       {
         path: '/en',
         locale: 'en' as LocaleCode,
         expectedUrl: 'https://poesia.pics/en',
-        expectedAppName: 'poesia.pics — Turn a photo into a poem',
+        expectedAppName: 'poesia.pics | Turn a photo into a poem',
         expectedDescription: EN_HOME_DESCRIPTION,
       },
     ])
@@ -533,7 +533,7 @@ test.group('Poesia SSR routes', (group) => {
         path: '/p/expiredseo1',
         slug: 'expiredseo1',
         locale: 'es' as LocaleCode,
-        expectedTitle: '410 — poesia.pics',
+        expectedTitle: '410 | poesia.pics',
         homepageDescription: ES_HOME_DESCRIPTION,
         expectedErrorDescription:
           'Cada foto y su poema se borran después de 24 horas y no se pueden recuperar.',
@@ -542,10 +542,10 @@ test.group('Poesia SSR routes', (group) => {
         path: '/en/p/expiredseo2',
         slug: 'expiredseo2',
         locale: 'en' as LocaleCode,
-        expectedTitle: '410 — poesia.pics',
+        expectedTitle: '410 | poesia.pics',
         homepageDescription: EN_HOME_DESCRIPTION,
         expectedErrorDescription:
-          'Every photo and its poem are deleted after 24 hours and can’t be recovered.',
+          'Every photo and its poem are deleted after 24 hours and cannot be recovered.',
       },
     ])
     .run(

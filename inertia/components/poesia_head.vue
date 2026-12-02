@@ -34,7 +34,7 @@ const resolvedTitle = computed(() => {
   if (props.title.includes('poesia.pics')) {
     return props.title
   }
-  return `${props.title} — poesia.pics`
+  return `${props.title} | poesia.pics`
 })
 
 const resolvedDescription = computed(() => props.description || t('meta.description'))
