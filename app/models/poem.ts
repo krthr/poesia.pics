@@ -2,8 +2,10 @@ import { DateTime } from 'luxon'
 import { column, scope } from '@adonisjs/lucid/orm'
 import drive from '@adonisjs/drive/services/main'
 import { PoemSchema } from '#database/schema'
+import { PhotoPalette } from '#shared/photo_palette'
 import type { LocaleCode } from '#types/locale'
 import type { MoodId } from '#types/moods'
+import type { PhotoPaletteData } from '#types/photo_palette'
 
 const DEFAULT_EXPIRATION_BATCH_SIZE = 100
 
@@ -82,6 +84,20 @@ export default class Poem extends PoemSchema {
 
   isExpired(now: DateTime = DateTime.now()): boolean {
     return this.expiredAt !== null || this.expiresAt <= now
+  }
+
+  moodPalette(): PhotoPaletteData {
+    const basePalette =
+      this.paletteColorA && this.paletteColorB && this.paletteColorC && this.paletteSeed !== null
+        ? PhotoPalette.fromHex(
+            this.paletteColorA,
+            this.paletteColorB,
+            this.paletteColorC,
+            this.paletteSeed
+          )
+        : PhotoPalette.default()
+
+    return basePalette.forMood(this.mood).toData()
   }
 
   async expire(now: DateTime = DateTime.now()): Promise<boolean> {

@@ -9,6 +9,7 @@ export type ScannedRoutes = {
     'about': { paramsTuple?: []; params?: {} }
     'privacy': { paramsTuple?: []; params?: {} }
     'poems.store': { paramsTuple?: []; params?: {} }
+    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
     'en.about': { paramsTuple?: []; params?: {} }
@@ -22,6 +23,7 @@ export type ScannedRoutes = {
     'home': { paramsTuple?: []; params?: {} }
     'about': { paramsTuple?: []; params?: {} }
     'privacy': { paramsTuple?: []; params?: {} }
+    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
     'en.about': { paramsTuple?: []; params?: {} }
@@ -34,6 +36,7 @@ export type ScannedRoutes = {
     'home': { paramsTuple?: []; params?: {} }
     'about': { paramsTuple?: []; params?: {} }
     'privacy': { paramsTuple?: []; params?: {} }
+    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
     'en.about': { paramsTuple?: []; params?: {} }

@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import sharp from 'sharp'
 import InvalidPhotoException from '#exceptions/invalid_photo_exception'
 import { PhotoPalette } from '#shared/photo_palette'
+import type { PhotoPaletteData } from '#types/photo_palette'
 import type { ProcessedPhoto } from '#types/poem'
 
 const execFileAsync = promisify(execFile)
@@ -14,6 +15,15 @@ const DISPLAY_MAX_DIMENSION = 1200
 const AI_MAX_DIMENSION = 1024
 const PALETTE_SAMPLE_SIZE = 64
 const MAX_INPUT_PIXELS = 64_000_000
+
+const OG_WIDTH = 1200
+const OG_HEIGHT = 630
+const OG_FRAME_PAD = 16
+const OG_MAX_PHOTO_WIDTH = 928
+const OG_MAX_PHOTO_HEIGHT = 486
+const MIN_PHOTO_RATIO = 0.45
+const MAX_PHOTO_RATIO = 2.2
+const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i
 
 export default class PhotoProcessingService {
   async process(filePath: string): Promise<ProcessedPhoto> {
@@ -74,6 +84,138 @@ export default class PhotoProcessingService {
       }
       throw new InvalidPhotoException(undefined, { cause: error })
     }
+  }
+
+  async composeOgImage(photoBytes: Uint8Array, palette: PhotoPaletteData): Promise<Buffer> {
+    const source = sharp(photoBytes, {
+      failOn: 'error',
+      limitInputPixels: MAX_INPUT_PIXELS,
+    }).rotate()
+
+    const metadata = await source.metadata()
+    if (!metadata.width || !metadata.height) {
+      throw new InvalidPhotoException()
+    }
+
+    const fitted = this.#fitOgPhoto(metadata.width, metadata.height)
+    const frameWidth = fitted.width + OG_FRAME_PAD * 2
+    const frameHeight = fitted.height + OG_FRAME_PAD * 2
+    const frameX = Math.round((OG_WIDTH - frameWidth) / 2)
+    const frameY = Math.round((OG_HEIGHT - frameHeight) / 2)
+
+    const photoLayer = await source
+      .clone()
+      .resize(fitted.width, fitted.height, {
+        fit: 'cover',
+        position: 'centre',
+      })
+      .toBuffer()
+
+    const backdropSvg = Buffer.from(
+      this.#buildOgBackdropSvg({
+        palette,
+        frameX,
+        frameY,
+        frameWidth,
+        frameHeight,
+      })
+    )
+
+    return sharp(backdropSvg)
+      .composite([
+        {
+          input: photoLayer,
+          left: frameX + OG_FRAME_PAD,
+          top: frameY + OG_FRAME_PAD,
+        },
+      ])
+      .jpeg({ quality: 88, mozjpeg: true })
+      .toBuffer()
+  }
+
+  #fitOgPhoto(srcWidth: number, srcHeight: number): { width: number; height: number } {
+    const clampedRatio = Math.max(MIN_PHOTO_RATIO, Math.min(MAX_PHOTO_RATIO, srcWidth / srcHeight))
+    let width = OG_MAX_PHOTO_WIDTH
+    let height = width / clampedRatio
+
+    if (height > OG_MAX_PHOTO_HEIGHT) {
+      height = OG_MAX_PHOTO_HEIGHT
+      width = height * clampedRatio
+    }
+
+    return {
+      width: Math.max(1, Math.round(width)),
+      height: Math.max(1, Math.round(height)),
+    }
+  }
+
+  #buildOgBackdropSvg(options: {
+    palette: PhotoPaletteData
+    frameX: number
+    frameY: number
+    frameWidth: number
+    frameHeight: number
+  }): string {
+    const { palette, frameX, frameY, frameWidth, frameHeight } = options
+    const defaults = PhotoPalette.default()
+    const colorA = this.#safeHexColor(palette.colorA, defaults.colorA)
+    const colorB = this.#safeHexColor(palette.colorB, defaults.colorB)
+    const colorC = this.#safeHexColor(palette.colorC, defaults.colorC)
+
+    const angle = (palette.seed || 0) * 0.73
+    const glowAX = Math.round(22 + Math.cos(angle) * 10)
+    const glowAY = Math.round(24 + Math.sin(angle * 0.8) * 10)
+    const glowBX = Math.round(78 + Math.sin(angle * 0.9) * 10)
+    const glowBY = Math.round(30 + Math.cos(angle * 0.7) * 12)
+    const glowCX = Math.round(52 + Math.cos(angle * 0.6) * 12)
+    const glowCY = Math.round(86 + Math.sin(angle * 0.5) * 8)
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="${OG_WIDTH}" height="${OG_HEIGHT}" viewBox="0 0 ${OG_WIDTH} ${OG_HEIGHT}">
+  <defs>
+    <linearGradient id="mood-base" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="${colorA}" />
+      <stop offset="52%" stop-color="${colorB}" />
+      <stop offset="100%" stop-color="${colorC}" />
+    </linearGradient>
+    <radialGradient id="wash-a" cx="${glowAX}%" cy="${glowAY}%" r="62%">
+      <stop offset="0%" stop-color="${colorA}" stop-opacity="0.88" />
+      <stop offset="100%" stop-color="${colorA}" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="wash-b" cx="${glowBX}%" cy="${glowBY}%" r="60%">
+      <stop offset="0%" stop-color="${colorB}" stop-opacity="0.82" />
+      <stop offset="100%" stop-color="${colorB}" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="wash-c" cx="${glowCX}%" cy="${glowCY}%" r="65%">
+      <stop offset="0%" stop-color="${colorC}" stop-opacity="0.78" />
+      <stop offset="100%" stop-color="${colorC}" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="vignette" cx="50%" cy="50%" r="72%">
+      <stop offset="58%" stop-color="#000000" stop-opacity="0" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.16" />
+    </radialGradient>
+    <filter id="print-shadow" x="-20%" y="-20%" width="140%" height="150%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="20" />
+      <feOffset dx="0" dy="18" result="offsetblur" />
+      <feComponentTransfer>
+        <feFuncA type="linear" slope="0.28" />
+      </feComponentTransfer>
+      <feMerge>
+        <feMergeNode />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#mood-base)" />
+  <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#wash-a)" />
+  <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#wash-b)" />
+  <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#wash-c)" />
+  <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#vignette)" />
+  <rect x="${frameX}" y="${frameY}" width="${frameWidth}" height="${frameHeight}" fill="#FFFFFF" filter="url(#print-shadow)" />
+</svg>`
+  }
+
+  #safeHexColor(value: string, fallback: string): string {
+    return HEX_COLOR_PATTERN.test(value) ? value : fallback
   }
 
   async #loadDecodableBuffer(filePath: string): Promise<Buffer> {

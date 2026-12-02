@@ -4,8 +4,8 @@ import { HttpContext } from '@adonisjs/core/http'
 import { BaseTransformer } from '@adonisjs/core/transformers'
 import drive from '@adonisjs/drive/services/main'
 import type Poem from '#models/poem'
+import { SITE_BASE_URL } from '#shared/locale'
 import { MOODS_BY_ID } from '#shared/moods'
-import { PhotoPalette } from '#shared/photo_palette'
 
 const LIFESPAN_MS = 24 * 60 * 60 * 1000
 
@@ -16,18 +16,9 @@ export default class PoemTransformer extends BaseTransformer<Poem> {
     const createdAt = poem.createdAt
     const expiresAt = poem.expiresAt
 
-    const basePalette =
-      poem.paletteColorA && poem.paletteColorB && poem.paletteColorC && poem.paletteSeed !== null
-        ? PhotoPalette.fromHex(
-            poem.paletteColorA,
-            poem.paletteColorB,
-            poem.paletteColorC,
-            poem.paletteSeed
-          )
-        : PhotoPalette.default()
-
-    const palette = basePalette.forMood(poem.mood).toData()
+    const palette = poem.moodPalette()
     const photoUrl = poem.photoKey ? await drive.use().getUrl(poem.photoKey) : null
+    const ogImageUrl = `${SITE_BASE_URL}/p/${encodeURIComponent(poem.slug)}/og.jpg`
     const stanzas = (poem.body ?? '')
       .split(/\n{2,}/)
       .map((stanza) => stanza.trim())
@@ -67,6 +58,7 @@ export default class PoemTransformer extends BaseTransformer<Poem> {
       metaDescription,
       stanzas,
       photoUrl,
+      ogImageUrl,
       palette,
       createdAt: {
         raw: createdAt.toISO() ?? '',

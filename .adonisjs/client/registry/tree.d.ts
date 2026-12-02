@@ -13,6 +13,9 @@ export interface ApiDefinition {
   poems: {
     store: typeof routes['poems.store']
   }
+  poemOgImages: {
+    show: typeof routes['poem_og_images.show']
+  }
   poem: {
     show: typeof routes['poem.show']
   }

@@ -15,6 +15,7 @@ router.on('/').renderInertia('home', {}).as('home')
 router.on('/acerca').renderInertia('about', {}).as('about')
 router.on('/privacidad').renderInertia('privacy', {}).as('privacy')
 router.post('/poems', [controllers.Poems, 'store']).use(poemCreationThrottle)
+router.get('/p/:id/og.jpg', [controllers.PoemOgImages, 'show'])
 router.get('/p/:id', [controllers.Poems, 'show']).as('poem.show')
 
 router

@@ -73,6 +73,19 @@ export interface Registry {
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poems_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'poem_og_images.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/p/:id/og.jpg'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/poem_og_images_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/poem_og_images_controller').default['show']>>>
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/poem_og_images_controller').default['show']>>>
+    }
+  }
   'poem.show': {
     methods: ["GET","HEAD"]
     pattern: '/p/:id'

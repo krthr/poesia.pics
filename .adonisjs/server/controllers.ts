@@ -4,5 +4,6 @@
  */
 
 export const controllers = {
+  PoemOgImages: () => import('#controllers/poem_og_images_controller'),
   Poems: () => import('#controllers/poems_controller'),
 }

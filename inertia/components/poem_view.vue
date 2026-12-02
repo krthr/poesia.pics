@@ -452,6 +452,8 @@ onBeforeUnmount(() => {
     :title="poem.title"
     :description="poem.metaDescription"
     og-type="article"
+    :og-image="poem.ogImageUrl"
+    :og-image-alt="poem.title || undefined"
     robots="noindex, nofollow"
     :include-alternates="false"
   />

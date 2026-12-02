@@ -1,10 +1,17 @@
 import { access, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import sharp from 'sharp'
 import app from '@adonisjs/core/services/app'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
-import { setupActivePoem, setupExpiredPoem } from '#tests/helpers/poem_fakes'
+import {
+  createTestImageBuffer,
+  setupActivePoem,
+  setupActivePoemWithoutPalette,
+  setupExpiredPoem,
+  setupPendingExpirationPoem,
+} from '#tests/helpers/poem_fakes'
 import type { LocaleCode } from '#types/locale'
 import type { MoodId } from '#types/moods'
 
@@ -34,6 +41,7 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgLocale: 'es_ES',
         expectedOgLocaleAlternate: 'en_US',
         expectedOgImage: 'https://poesia.pics/og-es.png',
+        expectedOgImageAlt: 'poesia.pics — Convierte una foto en un poema',
         expectedCanonical: 'https://poesia.pics/',
       },
       {
@@ -48,6 +56,7 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgLocale: 'en_US',
         expectedOgLocaleAlternate: 'es_ES',
         expectedOgImage: 'https://poesia.pics/og-en.png',
+        expectedOgImageAlt: 'poesia.pics — Turn a photo into a poem',
         expectedCanonical: 'https://poesia.pics/en',
       },
       {
@@ -62,7 +71,8 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgType: 'article',
         expectedOgLocale: 'es_ES',
         expectedOgLocaleAlternate: 'en_US',
-        expectedOgImage: 'https://poesia.pics/og-es.png',
+        expectedOgImage: 'https://poesia.pics/p/abc123/og.jpg',
+        expectedOgImageAlt: 'Lo que guardó el agua',
         expectedCanonical: 'https://poesia.pics/p/abc123',
       },
       {
@@ -77,7 +87,8 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgType: 'article',
         expectedOgLocale: 'en_US',
         expectedOgLocaleAlternate: 'es_ES',
-        expectedOgImage: 'https://poesia.pics/og-en.png',
+        expectedOgImage: 'https://poesia.pics/p/abc123/og.jpg',
+        expectedOgImageAlt: 'What the water kept',
         expectedCanonical: 'https://poesia.pics/en/p/abc123',
       },
       {
@@ -92,7 +103,8 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgType: 'article',
         expectedOgLocale: 'en_US',
         expectedOgLocaleAlternate: 'es_ES',
-        expectedOgImage: 'https://poesia.pics/og-en.png',
+        expectedOgImage: 'https://poesia.pics/p/erotic1/og.jpg',
+        expectedOgImageAlt: 'Salt on the glass',
         expectedCanonical: 'https://poesia.pics/en/p/erotic1',
       },
     ])
@@ -111,6 +123,7 @@ test.group('Poesia SSR routes', (group) => {
           expectedOgLocale,
           expectedOgLocaleAlternate,
           expectedOgImage,
+          expectedOgImageAlt,
           expectedCanonical,
         }
       ) => {
@@ -141,6 +154,7 @@ test.group('Poesia SSR routes', (group) => {
         assert.include(html, `property="og:image" content="${expectedOgImage}"`)
         assert.include(html, 'property="og:image:width" content="1200"')
         assert.include(html, 'property="og:image:height" content="630"')
+        assert.include(html, `property="og:image:alt" content="${expectedOgImageAlt}"`)
         assert.include(html, `property="og:locale" content="${expectedOgLocale}"`)
         assert.include(
           html,
@@ -383,6 +397,89 @@ test.group('Poesia SSR routes', (group) => {
       assert.equal(res.status, 200)
       assert.include(res.headers.get('content-type') ?? '', 'image/png')
     })
+
+  test('GET /p/:id/og.jpg renders a 1200x630 JPEG preview for a {label} poem photo')
+    .with([
+      { label: 'portrait', slug: 'ogport001', width: 600, height: 900 },
+      { label: 'landscape', slug: 'ogland001', width: 1200, height: 675 },
+    ])
+    .run(async ({ assert }, { slug, width, height }) => {
+      using fakeDisk = drive.fake('fs')
+      void fakeDisk
+
+      const poem = await setupActivePoem({ slug })
+      const photoBuffer = await createTestImageBuffer({ width, height, format: 'webp' })
+      await drive.use().put(poem.photoKey!, photoBuffer, { contentType: 'image/webp' })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+      assert.equal(res.status, 200)
+      assert.include(res.headers.get('content-type') ?? '', 'image/jpeg')
+      assert.equal(res.headers.get('x-robots-tag'), 'noindex')
+      assert.match(res.headers.get('cache-control') ?? '', /^public, max-age=\d+$/)
+
+      const body = Buffer.from(await res.arrayBuffer())
+      const metadata = await sharp(body).metadata()
+      assert.equal(metadata.format, 'jpeg')
+      assert.equal(metadata.width, 1200)
+      assert.equal(metadata.height, 630)
+    })
+
+  test('GET /p/:id/og.jpg renders a 1200x630 JPEG preview when a poem has no stored palette', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupActivePoemWithoutPalette({ slug: 'ognopal01' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    assert.equal(res.status, 200)
+    assert.include(res.headers.get('content-type') ?? '', 'image/jpeg')
+
+    const body = Buffer.from(await res.arrayBuffer())
+    const metadata = await sharp(body).metadata()
+    assert.equal(metadata.format, 'jpeg')
+    assert.equal(metadata.width, 1200)
+    assert.equal(metadata.height, 630)
+  })
+
+  test('GET /p/:id/og.jpg returns 410 and deletes the photo when a poem has passed expiry', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+
+    const poem = await setupPendingExpirationPoem({ slug: 'ogdue0001' })
+    const photoKey = poem.photoKey!
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    assert.equal(res.status, 410)
+    await poem.refresh()
+    assert.isNotNull(poem.expiredAt)
+    assert.isNull(poem.photoKey)
+    fakeDisk.assertMissing(photoKey)
+  })
+
+  test('GET /p/:id/og.jpg returns 410 for an already expired poem', async ({ assert }) => {
+    const poem = await setupExpiredPoem({ slug: 'ogexp0001' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    assert.equal(res.status, 410)
+  })
+
+  test('GET /p/:id/og.jpg returns 404 for an unknown poem slug', async ({ assert }) => {
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/doesnotexist/og.jpg`)
+
+    assert.equal(res.status, 404)
+  })
 
   test('GET {path} emits a self-referencing canonical link')
     .with([
