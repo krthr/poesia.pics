@@ -3,6 +3,8 @@ import type { LocaleCode, LocaleMeta, LocaleTarget } from '#types/locale'
 export const DEFAULT_LOCALE: LocaleCode = 'es'
 export const SITE_BASE_URL = 'https://poesia.pics'
 
+const SITE_HOST_PATTERN = /^(?:[a-z0-9-]+\.)*poesia\.pics$/i
+
 export const LOCALES: readonly LocaleMeta[] = [
   { code: 'es', language: 'es', name: 'Español' },
   { code: 'en', language: 'en', name: 'English' },
@@ -54,10 +56,32 @@ export class Locale {
     return `${this.pathTo(path)}${suffix}`
   }
 
+  /** Trusted public origin for links and social preview URLs */
+  static baseUrl(options: { host?: string | null; appUrl?: string | null } = {}): string {
+    const host = options.host?.trim().toLowerCase()
+    if (host && SITE_HOST_PATTERN.test(host)) {
+      return `https://${host}`
+    }
+
+    const appUrl = options.appUrl?.trim()
+    if (appUrl) {
+      try {
+        const parsed = new URL(appUrl)
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+          return parsed.origin
+        }
+      } catch {
+        // Ignore malformed APP_URL and fall back to SITE_BASE_URL
+      }
+    }
+
+    return SITE_BASE_URL
+  }
+
   /** Absolute address of the same page in this locale, without query string or hash */
-  canonicalUrl(url: string): string {
+  canonicalUrl(url: string, baseUrl: string = SITE_BASE_URL): string {
     const { path } = Locale.withoutPrefix(url)
-    return `${SITE_BASE_URL}${this.pathTo(path)}`
+    return `${baseUrl}${this.pathTo(path)}`
   }
 
   private static translateSlug(path: string, targetLocale: LocaleCode): string {

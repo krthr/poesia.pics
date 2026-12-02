@@ -2,7 +2,6 @@
 import { computed } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import { useI18n } from '~/composables/use_i18n'
-import { SITE_BASE_URL } from '#shared/locale'
 
 const props = withDefaults(
   defineProps<{
@@ -29,7 +28,7 @@ const props = withDefaults(
   }
 )
 
-const { alternateLinks, canonicalUrl, locale, t } = useI18n()
+const { alternateLinks, canonicalUrl, locale, siteBaseUrl, t } = useI18n()
 
 const resolvedTitle = computed(() => {
   if (!props.title) {
@@ -42,7 +41,7 @@ const resolvedTitle = computed(() => {
 })
 
 const resolvedDescription = computed(() => props.description || t('meta.description'))
-const ogImageUrl = computed(() => props.ogImage || `${SITE_BASE_URL}/og-${locale.value}.png`)
+const ogImageUrl = computed(() => props.ogImage || `${siteBaseUrl.value}/og-${locale.value}.png`)
 const resolvedOgImageAlt = computed(() => props.ogImageAlt || t('meta.ogImageAlt'))
 const ogLocale = computed(() => (locale.value === 'es' ? 'es_ES' : 'en_US'))
 const ogLocaleAlternate = computed(() => (locale.value === 'es' ? 'en_US' : 'es_ES'))

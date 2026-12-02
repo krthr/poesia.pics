@@ -174,6 +174,51 @@ test.group('Poesia SSR routes', (group) => {
       }
     )
 
+  test('GET /p/:id uses the preview subdomain origin for og:image, twitter:image, and og:url', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    await setupActivePoem({ slug: 'prevog001', locale: 'es', title: 'Luz en el banco' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/prevog001`, {
+      headers: { 'X-Forwarded-Host': 'pr-12.poesia.pics' },
+    })
+
+    assert.equal(res.status, 200)
+    const html = await res.text()
+    assert.include(html, 'property="og:url" content="https://pr-12.poesia.pics/p/prevog001"')
+    assert.include(
+      html,
+      'property="og:image" content="https://pr-12.poesia.pics/p/prevog001/og.jpg"'
+    )
+    assert.include(
+      html,
+      'name="twitter:image" content="https://pr-12.poesia.pics/p/prevog001/og.jpg"'
+    )
+  })
+
+  test('GET /p/:id ignores untrusted Host headers when building og:image and og:url', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    await setupActivePoem({ slug: 'evilhost1', locale: 'es', title: 'Luz en el banco' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/evilhost1`, {
+      headers: { 'X-Forwarded-Host': 'evil.example' },
+    })
+
+    assert.equal(res.status, 200)
+    const html = await res.text()
+    assert.include(html, 'property="og:url" content="https://poesia.pics/p/evilhost1"')
+    assert.include(html, 'property="og:image" content="https://poesia.pics/p/evilhost1/og.jpg"')
+  })
+
   test(
     'GET {path} server-renders editorial content, unique metadata, canonical, and reciprocal hreflang'
   )

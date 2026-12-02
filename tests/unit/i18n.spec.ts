@@ -111,4 +111,22 @@ test.group('Locale', () => {
     .run(({ assert }, { code, url, expected }) => {
       assert.equal(new Locale(code).canonicalUrl(url), expected)
     })
+
+  test('resolves trusted base URL {expected} for host={host} appUrl={appUrl}')
+    .with([
+      { host: 'pr-12.poesia.pics', appUrl: undefined, expected: 'https://pr-12.poesia.pics' },
+      { host: 'poesia.pics', appUrl: 'http://localhost:3333', expected: 'https://poesia.pics' },
+      { host: 'localhost', appUrl: 'http://localhost:3333/', expected: 'http://localhost:3333' },
+      {
+        host: 'evil.example',
+        appUrl: 'https://pr-12.poesia.pics/path',
+        expected: 'https://pr-12.poesia.pics',
+      },
+      { host: 'poesia.pics.evil.example', appUrl: undefined, expected: 'https://poesia.pics' },
+      { host: undefined, appUrl: 'javascript:alert(1)', expected: 'https://poesia.pics' },
+      { host: undefined, appUrl: 'not-a-url', expected: 'https://poesia.pics' },
+    ])
+    .run(({ assert }, { host, appUrl, expected }) => {
+      assert.equal(Locale.baseUrl({ host, appUrl }), expected)
+    })
 })

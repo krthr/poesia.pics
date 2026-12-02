@@ -4,21 +4,26 @@ import { HttpContext } from '@adonisjs/core/http'
 import { BaseTransformer } from '@adonisjs/core/transformers'
 import drive from '@adonisjs/drive/services/main'
 import type Poem from '#models/poem'
-import { SITE_BASE_URL } from '#shared/locale'
+import { Locale } from '#shared/locale'
 import { MOODS_BY_ID } from '#shared/moods'
+import env from '#start/env'
 
 const LIFESPAN_MS = 24 * 60 * 60 * 1000
 
 export default class PoemTransformer extends BaseTransformer<Poem> {
   @inject()
-  async toObject({ i18n }: HttpContext) {
+  async toObject({ i18n, request }: HttpContext) {
     const poem = this.resource
     const createdAt = poem.createdAt
     const expiresAt = poem.expiresAt
 
     const palette = poem.moodPalette()
     const photoUrl = poem.photoKey ? await drive.use().getUrl(poem.photoKey) : null
-    const ogImageUrl = `${SITE_BASE_URL}/p/${encodeURIComponent(poem.slug)}/og.jpg`
+    const siteBaseUrl = Locale.baseUrl({
+      host: request.hostname(),
+      appUrl: env.get('APP_URL'),
+    })
+    const ogImageUrl = `${siteBaseUrl}/p/${encodeURIComponent(poem.slug)}/og.jpg`
     const stanzas = (poem.body ?? '')
       .split(/\n{2,}/)
       .map((stanza) => stanza.trim())
