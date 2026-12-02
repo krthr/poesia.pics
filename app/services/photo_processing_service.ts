@@ -23,7 +23,6 @@ const OG_MAX_PHOTO_WIDTH = 928
 const OG_MAX_PHOTO_HEIGHT = 486
 const MIN_PHOTO_RATIO = 0.45
 const MAX_PHOTO_RATIO = 2.2
-const HEX_COLOR_PATTERN = /^#[0-9a-f]{6}$/i
 
 export default class PhotoProcessingService {
   async process(filePath: string): Promise<ProcessedPhoto> {
@@ -94,7 +93,7 @@ export default class PhotoProcessingService {
 
     const metadata = await source.metadata()
     if (!metadata.width || !metadata.height) {
-      throw new InvalidPhotoException()
+      throw new Error('Unable to read photo dimensions for OG image')
     }
 
     const fitted = this.#fitOgPhoto(metadata.width, metadata.height)
@@ -103,13 +102,14 @@ export default class PhotoProcessingService {
     const frameX = Math.round((OG_WIDTH - frameWidth) / 2)
     const frameY = Math.round((OG_HEIGHT - frameHeight) / 2)
 
-    const photoLayer = await source
+    const { data: photoData, info: photoInfo } = await source
       .clone()
       .resize(fitted.width, fitted.height, {
         fit: 'cover',
         position: 'centre',
       })
-      .toBuffer()
+      .raw()
+      .toBuffer({ resolveWithObject: true })
 
     const backdropSvg = Buffer.from(
       this.#buildOgBackdropSvg({
@@ -124,7 +124,12 @@ export default class PhotoProcessingService {
     return sharp(backdropSvg)
       .composite([
         {
-          input: photoLayer,
+          input: photoData,
+          raw: {
+            width: photoInfo.width,
+            height: photoInfo.height,
+            channels: photoInfo.channels,
+          },
           left: frameX + OG_FRAME_PAD,
           top: frameY + OG_FRAME_PAD,
         },
@@ -157,10 +162,7 @@ export default class PhotoProcessingService {
     frameHeight: number
   }): string {
     const { palette, frameX, frameY, frameWidth, frameHeight } = options
-    const defaults = PhotoPalette.default()
-    const colorA = this.#safeHexColor(palette.colorA, defaults.colorA)
-    const colorB = this.#safeHexColor(palette.colorB, defaults.colorB)
-    const colorC = this.#safeHexColor(palette.colorC, defaults.colorC)
+    const { colorA, colorB, colorC } = palette
 
     const angle = (palette.seed || 0) * 0.73
     const glowAX = Math.round(22 + Math.cos(angle) * 10)
@@ -212,10 +214,6 @@ export default class PhotoProcessingService {
   <rect width="${OG_WIDTH}" height="${OG_HEIGHT}" fill="url(#vignette)" />
   <rect x="${frameX}" y="${frameY}" width="${frameWidth}" height="${frameHeight}" fill="#FFFFFF" filter="url(#print-shadow)" />
 </svg>`
-  }
-
-  #safeHexColor(value: string, fallback: string): string {
-    return HEX_COLOR_PATTERN.test(value) ? value : fallback
   }
 
   async #loadDecodableBuffer(filePath: string): Promise<Buffer> {

@@ -13,9 +13,6 @@ export interface ApiDefinition {
   poems: {
     store: typeof routes['poems.store']
   }
-  poemOgImages: {
-    show: typeof routes['poem_og_images.show']
-  }
   poem: {
     show: typeof routes['poem.show']
   }
@@ -29,6 +26,9 @@ export interface ApiDefinition {
     poem: {
       show: typeof routes['en.poem.show']
     }
+  }
+  poemOgImages: {
+    show: typeof routes['poem_og_images.show']
   }
   health: {
     live: typeof routes['health.live']

@@ -9,13 +9,13 @@ export type ScannedRoutes = {
     'about': { paramsTuple?: []; params?: {} }
     'privacy': { paramsTuple?: []; params?: {} }
     'poems.store': { paramsTuple?: []; params?: {} }
-    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
     'en.about': { paramsTuple?: []; params?: {} }
     'en.privacy': { paramsTuple?: []; params?: {} }
     'en.poems.store': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }
   GET: {
@@ -23,12 +23,12 @@ export type ScannedRoutes = {
     'home': { paramsTuple?: []; params?: {} }
     'about': { paramsTuple?: []; params?: {} }
     'privacy': { paramsTuple?: []; params?: {} }
-    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
     'en.about': { paramsTuple?: []; params?: {} }
     'en.privacy': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
@@ -36,12 +36,12 @@ export type ScannedRoutes = {
     'home': { paramsTuple?: []; params?: {} }
     'about': { paramsTuple?: []; params?: {} }
     'privacy': { paramsTuple?: []; params?: {} }
-    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'en.home': { paramsTuple?: []; params?: {} }
     'en.about': { paramsTuple?: []; params?: {} }
     'en.privacy': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }
   POST: {

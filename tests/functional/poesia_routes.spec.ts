@@ -405,7 +405,6 @@ test.group('Poesia SSR routes', (group) => {
     ])
     .run(async ({ assert }, { slug, width, height }) => {
       using fakeDisk = drive.fake('fs')
-      void fakeDisk
 
       const poem = await setupActivePoem({ slug })
       const photoBuffer = await createTestImageBuffer({ width, height, format: 'webp' })
@@ -416,15 +415,38 @@ test.group('Poesia SSR routes', (group) => {
 
       assert.equal(res.status, 200)
       assert.include(res.headers.get('content-type') ?? '', 'image/jpeg')
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
       assert.equal(res.headers.get('x-robots-tag'), 'noindex')
       assert.match(res.headers.get('cache-control') ?? '', /^public, max-age=\d+$/)
+      assert.deepEqual(res.headers.getSetCookie(), [])
 
       const body = Buffer.from(await res.arrayBuffer())
       const metadata = await sharp(body).metadata()
       assert.equal(metadata.format, 'jpeg')
       assert.equal(metadata.width, 1200)
       assert.equal(metadata.height, 630)
+      fakeDisk.assertExists(poem.ogImageKey())
     })
+
+  test('GET /p/:id/og.jpg reuses the cached JPEG preview on subsequent requests', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+
+    const poem = await setupActivePoem({ slug: 'ogcache01' })
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+
+    const first = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+    assert.equal(first.status, 200)
+    const firstBytes = Buffer.from(await first.arrayBuffer())
+    fakeDisk.assertExists(poem.ogImageKey())
+
+    await drive.use().delete(poem.photoKey!)
+
+    const second = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+    assert.equal(second.status, 200)
+    assert.deepEqual(Buffer.from(await second.arrayBuffer()), firstBytes)
+  })
 
   test('GET /p/:id/og.jpg renders a 1200x630 JPEG preview when a poem has no stored palette', async ({
     assert,
@@ -447,13 +469,15 @@ test.group('Poesia SSR routes', (group) => {
     assert.equal(metadata.height, 630)
   })
 
-  test('GET /p/:id/og.jpg returns 410 and deletes the photo when a poem has passed expiry', async ({
+  test('GET /p/:id/og.jpg returns 410 and deletes the photo and cached preview when a poem has passed expiry', async ({
     assert,
   }) => {
     using fakeDisk = drive.fake('fs')
 
     const poem = await setupPendingExpirationPoem({ slug: 'ogdue0001' })
     const photoKey = poem.photoKey!
+    const ogKey = poem.ogImageKey()
+    await drive.use().put(ogKey, Buffer.from('cached-og'), { contentType: 'image/jpeg' })
 
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
     const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
@@ -463,6 +487,22 @@ test.group('Poesia SSR routes', (group) => {
     assert.isNotNull(poem.expiredAt)
     assert.isNull(poem.photoKey)
     fakeDisk.assertMissing(photoKey)
+    fakeDisk.assertMissing(ogKey)
+  })
+
+  test('GET /p/:id/og.jpg returns 404 when the stored photo file is missing', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupActivePoem({ slug: 'ogmiss001' })
+    await drive.use().delete(poem.photoKey!)
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    assert.equal(res.status, 404)
   })
 
   test('GET /p/:id/og.jpg returns 410 for an already expired poem', async ({ assert }) => {

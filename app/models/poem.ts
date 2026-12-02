@@ -53,6 +53,7 @@ export default class Poem extends PoemSchema {
           if (poem.photoKey) {
             await drive.use().delete(poem.photoKey)
           }
+          await drive.use().delete(poem.ogImageKey())
           expiredIds.push(poem.id)
         }
       } finally {
@@ -86,6 +87,10 @@ export default class Poem extends PoemSchema {
     return this.expiredAt !== null || this.expiresAt <= now
   }
 
+  ogImageKey(): string {
+    return `poems/${this.slug}-og.jpg`
+  }
+
   moodPalette(): PhotoPaletteData {
     const basePalette =
       this.paletteColorA && this.paletteColorB && this.paletteColorC && this.paletteSeed !== null
@@ -108,6 +113,7 @@ export default class Poem extends PoemSchema {
     if (this.photoKey) {
       await drive.use().delete(this.photoKey)
     }
+    await drive.use().delete(this.ogImageKey())
 
     this.title = null
     this.body = null

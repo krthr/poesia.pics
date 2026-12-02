@@ -7,6 +7,7 @@ import Poem from '#models/poem'
 import PhotoProcessingService from '#services/photo_processing_service'
 
 const MAX_OG_CACHE_SECONDS = 3600
+const MIN_CACHE_PERSIST_SECONDS = 60
 
 export default class PoemOgImagesController {
   @inject()
@@ -22,21 +23,45 @@ export default class PoemOgImagesController {
       throw new PoemExpiredException()
     }
 
-    const disk = drive.use()
-    if (!(await disk.exists(poem.photoKey))) {
-      response.status(404)
-      return ''
-    }
-
-    const photoBytes = await disk.getBytes(poem.photoKey)
-    const image = await photoProcessing.composeOgImage(photoBytes, poem.moodPalette())
     const remainingSeconds = Math.floor(
       Math.max(0, poem.expiresAt.toMillis() - DateTime.now().toMillis()) / 1000
     )
     const maxAge = Math.min(MAX_OG_CACHE_SECONDS, remainingSeconds)
 
+    const disk = drive.use()
+    const ogKey = poem.ogImageKey()
+    let image: Buffer | null = null
+
+    try {
+      const cachedBytes = await disk.getBytes(ogKey)
+      image = Buffer.from(cachedBytes.buffer, cachedBytes.byteOffset, cachedBytes.byteLength)
+    } catch (error) {
+      if ((error as { cause?: { code?: string } })?.cause?.code !== 'ENOENT') {
+        throw error
+      }
+    }
+
+    if (!image) {
+      let photoBytes: Uint8Array
+      try {
+        photoBytes = await disk.getBytes(poem.photoKey)
+      } catch (error) {
+        if ((error as { cause?: { code?: string } })?.cause?.code === 'ENOENT') {
+          response.status(404)
+          return ''
+        }
+        throw error
+      }
+
+      image = await photoProcessing.composeOgImage(photoBytes, poem.moodPalette())
+      if (remainingSeconds > MIN_CACHE_PERSIST_SECONDS) {
+        await disk.put(ogKey, image, { contentType: 'image/jpeg' })
+      }
+    }
+
     response.header('Content-Type', 'image/jpeg')
     response.header('Cache-Control', `public, max-age=${maxAge}`)
+    response.header('X-Content-Type-Options', 'nosniff')
     response.header('X-Robots-Tag', 'noindex')
     return image
   }
