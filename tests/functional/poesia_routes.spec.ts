@@ -1,8 +1,9 @@
 import { access, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { DateTime } from 'luxon'
 import sharp from 'sharp'
 import app from '@adonisjs/core/services/app'
-import { test } from '@japa/runner'
+import { freezeTime, test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
 import {
@@ -405,6 +406,7 @@ test.group('Poesia SSR routes', (group) => {
     ])
     .run(async ({ assert }, { slug, width, height }) => {
       using fakeDisk = drive.fake('fs')
+      void fakeDisk
 
       const poem = await setupActivePoem({ slug })
       const photoBuffer = await createTestImageBuffer({ width, height, format: 'webp' })
@@ -417,7 +419,7 @@ test.group('Poesia SSR routes', (group) => {
       assert.include(res.headers.get('content-type') ?? '', 'image/jpeg')
       assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
       assert.equal(res.headers.get('x-robots-tag'), 'noindex')
-      assert.match(res.headers.get('cache-control') ?? '', /^public, max-age=\d+$/)
+      assert.equal(res.headers.get('cache-control'), 'public, max-age=3600')
       assert.deepEqual(res.headers.getSetCookie(), [])
 
       const body = Buffer.from(await res.arrayBuffer())
@@ -425,7 +427,75 @@ test.group('Poesia SSR routes', (group) => {
       assert.equal(metadata.format, 'jpeg')
       assert.equal(metadata.width, 1200)
       assert.equal(metadata.height, 630)
-      fakeDisk.assertExists(poem.ogImageKey())
+    })
+
+  test(
+    'GET /p/:id/og.jpg bounds Cache-Control to {expectedMaxAge}s when {remainingSeconds}s remain'
+  )
+    .with([
+      { slug: 'ogttl2h01', remainingSeconds: 7200, expectedMaxAge: 3600 },
+      { slug: 'ogttl30m1', remainingSeconds: 1800, expectedMaxAge: 1800 },
+      { slug: 'ogttl61s1', remainingSeconds: 61, expectedMaxAge: 61 },
+      { slug: 'ogttl60s1', remainingSeconds: 60, expectedMaxAge: 60 },
+      { slug: 'ogttl45s1', remainingSeconds: 45, expectedMaxAge: 45 },
+    ])
+    .run(async ({ assert }, { slug, remainingSeconds, expectedMaxAge }) => {
+      using fakeDisk = drive.fake('fs')
+      void fakeDisk
+
+      const now = DateTime.fromISO('2026-12-02T12:00:00.000Z')
+      freezeTime(now.toJSDate())
+      const poem = await setupActivePoem({
+        slug,
+        expiresAt: now.plus({ seconds: remainingSeconds }),
+      })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+      assert.equal(res.status, 200)
+      assert.equal(res.headers.get('cache-control'), `public, max-age=${expectedMaxAge}`)
+    })
+
+  test('GET /p/:id/og.jpg persists the cached preview when more than 60 seconds remain', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+
+    const now = DateTime.fromISO('2026-12-02T12:00:00.000Z')
+    freezeTime(now.toJSDate())
+    const poem = await setupActivePoem({
+      slug: 'ogpers61s',
+      expiresAt: now.plus({ seconds: 61 }),
+    })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    assert.equal(res.status, 200)
+    fakeDisk.assertExists(poem.ogImageKey())
+  })
+
+  test('GET /p/:id/og.jpg skips persisting the cached preview when {remainingSeconds}s remain')
+    .with([
+      { slug: 'ognop60s1', remainingSeconds: 60 },
+      { slug: 'ognop30s1', remainingSeconds: 30 },
+    ])
+    .run(async ({ assert }, { slug, remainingSeconds }) => {
+      using fakeDisk = drive.fake('fs')
+
+      const now = DateTime.fromISO('2026-12-02T12:00:00.000Z')
+      freezeTime(now.toJSDate())
+      const poem = await setupActivePoem({
+        slug,
+        expiresAt: now.plus({ seconds: remainingSeconds }),
+      })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+      assert.equal(res.status, 200)
+      fakeDisk.assertMissing(poem.ogImageKey())
     })
 
   test('GET /p/:id/og.jpg reuses the cached JPEG preview on subsequent requests', async ({
@@ -469,24 +539,56 @@ test.group('Poesia SSR routes', (group) => {
     assert.equal(metadata.height, 630)
   })
 
-  test('GET /p/:id/og.jpg returns 410 and deletes the photo and cached preview when a poem has passed expiry', async ({
-    assert,
-  }) => {
+  test('GET /p/:id/og.jpg returns 410 when a poem has passed expiry', async ({ assert }) => {
     using fakeDisk = drive.fake('fs')
+    void fakeDisk
 
     const poem = await setupPendingExpirationPoem({ slug: 'ogdue0001' })
-    const photoKey = poem.photoKey!
-    const ogKey = poem.ogImageKey()
-    await drive.use().put(ogKey, Buffer.from('cached-og'), { contentType: 'image/jpeg' })
 
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
     const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
 
     assert.equal(res.status, 410)
+  })
+
+  test('GET /p/:id/og.jpg marks a past-expiry poem as expired in the database', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupPendingExpirationPoem({ slug: 'ogdue0002' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
     await poem.refresh()
     assert.isNotNull(poem.expiredAt)
     assert.isNull(poem.photoKey)
+  })
+
+  test('GET /p/:id/og.jpg deletes the stored photo when a poem has passed expiry', async () => {
+    using fakeDisk = drive.fake('fs')
+
+    const poem = await setupPendingExpirationPoem({ slug: 'ogdue0003' })
+    const photoKey = poem.photoKey!
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
     fakeDisk.assertMissing(photoKey)
+  })
+
+  test('GET /p/:id/og.jpg deletes a cached OG preview when a poem has passed expiry', async () => {
+    using fakeDisk = drive.fake('fs')
+
+    const poem = await setupPendingExpirationPoem({ slug: 'ogdue0004' })
+    const ogKey = poem.ogImageKey()
+    await drive.use().put(ogKey, Buffer.from('cached-og'), { contentType: 'image/jpeg' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
     fakeDisk.assertMissing(ogKey)
   })
 
