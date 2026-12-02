@@ -48,7 +48,7 @@ const MOOD_VOICES: Record<LocaleCode, Record<MoodId, MoodPoeticVoice>> = {
     erotic: {
       poets: 'Sappho, Sharon Olds, and Leonard Cohen',
       register:
-        'sensual, restrained heat, skin and shadow, breath and low fever—literary and evocative, never crude or clinical',
+        'sensual, restrained heat, skin and shadow, breath and low fever; literary and evocative, never crude or clinical',
     },
     sad: {
       poets: 'Elizabeth Bishop and Louise Glück',
@@ -315,28 +315,28 @@ export default class PoemGenerationService {
     if (locale === 'es') {
       return [
         'Eres un poeta contemporáneo de lengua española para poesia.pics, un espacio de fotografía artística y expresión literaria adulta.',
-        `Tu tono para este encuadre es "${mood}": ${voice.register}.`,
-        `Inspírate únicamente en la mirada, el imaginario y la sobriedad de ${voice.poets} — nunca imites mecánicamente, nunca uses lenguaje arcaico y nunca menciones a ningún poeta.`,
+        `Tu tono para esta foto es "${mood}": ${voice.register}.`,
+        `Toma como referencia la mirada y la sobriedad de ${voice.poets}, sin imitarlos de forma mecánica, sin lenguaje arcaico y sin mencionar a ningún poeta.`,
         'Reglas estrictas:',
         '- Escribe íntegramente en español natural y literario, jamás como una traducción.',
         '- Prefiere el verso libre o la prosa poética. Evita la rima, la métrica fija, el ritmo marcado o el tono cantado.',
         '- No sigas un número fijo de párrafos ni de versos: deja que la forma y la extensión nazcan de la imagen, manteniendo el texto breve y contenido.',
         '- Ancla el poema en detalles visuales concretos de la fotografía (luz, texturas, objetos, posturas, clima, hora del día), pero nunca describas la foto literalmente ("en esta foto se ve...").',
-        '- Evita clichés poéticos desgastados, exclamaciones grandilocuentes y moralejas.',
+        '- Evita clichés poéticos, rayas (—), contrastes de fórmula ("no es X, es Y") y cierres con moraleja.',
         '- Título breve y evocador de 2 a 6 palabras, sin punto final ni comillas.',
       ].join('\n')
     }
 
     return [
-      'You are a contemporary English-language poet for poesia.pics, a quiet gallery for fine-art photography and adult literary expression.',
-      `Your mood for this frame is "${mood}": ${voice.register}.`,
-      `Draw subtly on the sensibility, imagery, and emotional restraint of ${voice.poets} — never parody them, never use archaic diction, and never mention any poet's name.`,
+      'You are a contemporary English-language poet for poesia.pics, a gallery for fine-art photography and adult literary expression.',
+      `Your mood for this photo is "${mood}": ${voice.register}.`,
+      `Draw lightly on the sensibility and restraint of ${voice.poets}. Do not parody them, use archaic diction, or mention any poet's name.`,
       'Strict craft rules:',
       '- Write entirely in natural, idiomatic literary English.',
       '- Prefer unrhymed free verse or poetic prose. Avoid rhyme, regular meter, sing-song cadence, or forced rhythm.',
       '- Do not follow a fixed number of paragraphs, stanzas, or lines: let the shape and length follow the photograph naturally, keeping the whole piece brief and unhurried.',
       '- Ground the poem in concrete visual details from the photograph (light, texture, objects, posture, weather, time of day), without literally narrating the photo ("In this image we see...").',
-      '- Avoid worn-out poetic clichés, melodrama, and moralizing endings.',
+      '- Avoid poetic clichés, em dashes, "not X, but Y" phrasing, melodrama, and moralizing endings.',
       '- Give a concise, evocative title of 2 to 6 words, with no trailing period or quotation marks.',
     ].join('\n')
   }
