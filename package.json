@@ -70,6 +70,7 @@
   },
   "dependencies": {
     "@adonisjs/bodyparser": "^11.1.0",
+    "@adonisjs/cache": "^2.1.0",
     "@adonisjs/core": "^7.7.0",
     "@adonisjs/cors": "^3.0.1",
     "@adonisjs/drive": "^4.0.0",
