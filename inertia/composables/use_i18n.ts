@@ -1,7 +1,7 @@
 import { computed, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { IntlMessageFormat } from 'intl-messageformat'
-import { DEFAULT_LOCALE, Locale, LOCALES } from '#shared/locale'
+import { DEFAULT_LOCALE, Locale, LOCALES, SITE_BASE_URL } from '#shared/locale'
 import type { LocaleCode, LocaleTarget } from '#types/locale'
 
 const icuCache = new Map<string, IntlMessageFormat>()
@@ -75,24 +75,32 @@ export function useI18n() {
     return new Locale(targetLocale).localize(page.url)
   }
 
-  const canonicalUrl = computed(() => new Locale(locale.value).canonicalUrl(page.url))
+  const siteBaseUrl = computed<string>(() => {
+    const shared = page.props.siteBaseUrl
+    return typeof shared === 'string' && shared ? shared : SITE_BASE_URL
+  })
+
+  const canonicalUrl = computed(() =>
+    new Locale(locale.value).canonicalUrl(page.url, siteBaseUrl.value)
+  )
 
   const alternateLinks = computed(() => [
     ...LOCALES.map((item) => ({
       code: item.code,
       hreflang: item.language,
-      href: new Locale(item.code).canonicalUrl(page.url),
+      href: new Locale(item.code).canonicalUrl(page.url, siteBaseUrl.value),
     })),
     {
       code: 'x-default',
       hreflang: 'x-default',
-      href: new Locale(DEFAULT_LOCALE).canonicalUrl(page.url),
+      href: new Locale(DEFAULT_LOCALE).canonicalUrl(page.url, siteBaseUrl.value),
     },
   ])
 
   return {
     locale,
     locales,
+    siteBaseUrl,
     homeRoute,
     aboutRoute,
     privacyRoute,

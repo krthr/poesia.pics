@@ -39,6 +39,18 @@ test.group('ExpirePoemsJob', (group) => {
     fakeDisk.assertMissing(expiredPhotoKey)
   })
 
+  test('deletes cached expired poem OG previews from Drive when dispatched', async () => {
+    using fakeDisk = drive.fake('fs')
+
+    const expired = await setupPendingExpirationPoem({ slug: 'jobog00001' })
+    const ogKey = expired.ogImageKey()
+    await drive.use().put(ogKey, Buffer.from('cached-og'), { contentType: 'image/jpeg' })
+
+    await ExpirePoemsJob.dispatch({})
+
+    fakeDisk.assertMissing(ogKey)
+  })
+
   test('leaves active poem columns untouched in the database when dispatched', async ({
     assert,
   }) => {

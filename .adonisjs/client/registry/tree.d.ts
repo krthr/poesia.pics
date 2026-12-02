@@ -27,6 +27,9 @@ export interface ApiDefinition {
       show: typeof routes['en.poem.show']
     }
   }
+  poemOgImages: {
+    show: typeof routes['poem_og_images.show']
+  }
   health: {
     live: typeof routes['health.live']
   }

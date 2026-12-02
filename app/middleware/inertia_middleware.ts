@@ -3,6 +3,7 @@ import type { NextFn } from '@adonisjs/core/types/http'
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { Locale } from '#shared/locale'
+import env from '#start/env'
 import type { LocaleCode } from '#types/locale'
 
 export default class InertiaMiddleware extends BaseInertiaMiddleware {
@@ -15,9 +16,15 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     const translations: Record<string, string> =
       ctx.i18n?.localeTranslations ?? i18nManager.getTranslationsFor(locale)
 
+    const siteBaseUrl = Locale.baseUrl({
+      host: ctx.request?.hostname(),
+      appUrl: env.get('APP_URL'),
+    })
+
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
       locale: ctx.inertia.always(locale),
+      siteBaseUrl: ctx.inertia.always(siteBaseUrl),
       translations: ctx.inertia.always(translations),
     }
   }

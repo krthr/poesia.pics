@@ -15,6 +15,7 @@ export type ScannedRoutes = {
     'en.privacy': { paramsTuple?: []; params?: {} }
     'en.poems.store': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }
   GET: {
@@ -27,6 +28,7 @@ export type ScannedRoutes = {
     'en.about': { paramsTuple?: []; params?: {} }
     'en.privacy': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
@@ -39,6 +41,7 @@ export type ScannedRoutes = {
     'en.about': { paramsTuple?: []; params?: {} }
     'en.privacy': { paramsTuple?: []; params?: {} }
     'en.poem.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'poem_og_images.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'health.live': { paramsTuple?: []; params?: {} }
   }
   POST: {

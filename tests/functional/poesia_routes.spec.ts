@@ -1,10 +1,18 @@
 import { access, mkdir, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { DateTime } from 'luxon'
+import sharp from 'sharp'
 import app from '@adonisjs/core/services/app'
-import { test } from '@japa/runner'
+import { freezeTime, test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
-import { setupActivePoem, setupExpiredPoem } from '#tests/helpers/poem_fakes'
+import {
+  createTestImageBuffer,
+  setupActivePoem,
+  setupActivePoemWithoutPalette,
+  setupExpiredPoem,
+  setupPendingExpirationPoem,
+} from '#tests/helpers/poem_fakes'
 import type { LocaleCode } from '#types/locale'
 import type { MoodId } from '#types/moods'
 
@@ -34,6 +42,7 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgLocale: 'es_ES',
         expectedOgLocaleAlternate: 'en_US',
         expectedOgImage: 'https://poesia.pics/og-es.png',
+        expectedOgImageAlt: 'poesia.pics — Convierte una foto en un poema',
         expectedCanonical: 'https://poesia.pics/',
       },
       {
@@ -48,6 +57,7 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgLocale: 'en_US',
         expectedOgLocaleAlternate: 'es_ES',
         expectedOgImage: 'https://poesia.pics/og-en.png',
+        expectedOgImageAlt: 'poesia.pics — Turn a photo into a poem',
         expectedCanonical: 'https://poesia.pics/en',
       },
       {
@@ -62,7 +72,8 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgType: 'article',
         expectedOgLocale: 'es_ES',
         expectedOgLocaleAlternate: 'en_US',
-        expectedOgImage: 'https://poesia.pics/og-es.png',
+        expectedOgImage: 'https://poesia.pics/p/abc123/og.jpg',
+        expectedOgImageAlt: 'Lo que guardó el agua',
         expectedCanonical: 'https://poesia.pics/p/abc123',
       },
       {
@@ -77,7 +88,8 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgType: 'article',
         expectedOgLocale: 'en_US',
         expectedOgLocaleAlternate: 'es_ES',
-        expectedOgImage: 'https://poesia.pics/og-en.png',
+        expectedOgImage: 'https://poesia.pics/p/abc123/og.jpg',
+        expectedOgImageAlt: 'What the water kept',
         expectedCanonical: 'https://poesia.pics/en/p/abc123',
       },
       {
@@ -92,7 +104,8 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgType: 'article',
         expectedOgLocale: 'en_US',
         expectedOgLocaleAlternate: 'es_ES',
-        expectedOgImage: 'https://poesia.pics/og-en.png',
+        expectedOgImage: 'https://poesia.pics/p/erotic1/og.jpg',
+        expectedOgImageAlt: 'Salt on the glass',
         expectedCanonical: 'https://poesia.pics/en/p/erotic1',
       },
     ])
@@ -111,6 +124,7 @@ test.group('Poesia SSR routes', (group) => {
           expectedOgLocale,
           expectedOgLocaleAlternate,
           expectedOgImage,
+          expectedOgImageAlt,
           expectedCanonical,
         }
       ) => {
@@ -141,6 +155,7 @@ test.group('Poesia SSR routes', (group) => {
         assert.include(html, `property="og:image" content="${expectedOgImage}"`)
         assert.include(html, 'property="og:image:width" content="1200"')
         assert.include(html, 'property="og:image:height" content="630"')
+        assert.include(html, `property="og:image:alt" content="${expectedOgImageAlt}"`)
         assert.include(html, `property="og:locale" content="${expectedOgLocale}"`)
         assert.include(
           html,
@@ -158,6 +173,51 @@ test.group('Poesia SSR routes', (group) => {
         assert.notInclude(html, '<!--teleport start-->')
       }
     )
+
+  test('GET /p/:id uses the preview subdomain origin for og:image, twitter:image, and og:url', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    await setupActivePoem({ slug: 'prevog001', locale: 'es', title: 'Luz en el banco' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/prevog001`, {
+      headers: { 'X-Forwarded-Host': 'pr-12.poesia.pics' },
+    })
+
+    assert.equal(res.status, 200)
+    const html = await res.text()
+    assert.include(html, 'property="og:url" content="https://pr-12.poesia.pics/p/prevog001"')
+    assert.include(
+      html,
+      'property="og:image" content="https://pr-12.poesia.pics/p/prevog001/og.jpg"'
+    )
+    assert.include(
+      html,
+      'name="twitter:image" content="https://pr-12.poesia.pics/p/prevog001/og.jpg"'
+    )
+  })
+
+  test('GET /p/:id ignores untrusted Host headers when building og:image and og:url', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    await setupActivePoem({ slug: 'evilhost1', locale: 'es', title: 'Luz en el banco' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/evilhost1`, {
+      headers: { 'X-Forwarded-Host': 'evil.example' },
+    })
+
+    assert.equal(res.status, 200)
+    const html = await res.text()
+    assert.include(html, 'property="og:url" content="https://poesia.pics/p/evilhost1"')
+    assert.include(html, 'property="og:image" content="https://poesia.pics/p/evilhost1/og.jpg"')
+  })
 
   test(
     'GET {path} server-renders editorial content, unique metadata, canonical, and reciprocal hreflang'
@@ -383,6 +443,230 @@ test.group('Poesia SSR routes', (group) => {
       assert.equal(res.status, 200)
       assert.include(res.headers.get('content-type') ?? '', 'image/png')
     })
+
+  test('GET /p/:id/og.jpg renders a 1200x630 JPEG preview for a {label} poem photo')
+    .with([
+      { label: 'portrait', slug: 'ogport001', width: 600, height: 900 },
+      { label: 'landscape', slug: 'ogland001', width: 1200, height: 675 },
+    ])
+    .run(async ({ assert }, { slug, width, height }) => {
+      using fakeDisk = drive.fake('fs')
+      void fakeDisk
+
+      const poem = await setupActivePoem({ slug })
+      const photoBuffer = await createTestImageBuffer({ width, height, format: 'webp' })
+      await drive.use().put(poem.photoKey!, photoBuffer, { contentType: 'image/webp' })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+      assert.equal(res.status, 200)
+      assert.include(res.headers.get('content-type') ?? '', 'image/jpeg')
+      assert.equal(res.headers.get('x-content-type-options'), 'nosniff')
+      assert.equal(res.headers.get('x-robots-tag'), 'noindex')
+      assert.equal(res.headers.get('cache-control'), 'public, max-age=3600')
+      assert.deepEqual(res.headers.getSetCookie(), [])
+
+      const body = Buffer.from(await res.arrayBuffer())
+      const metadata = await sharp(body).metadata()
+      assert.equal(metadata.format, 'jpeg')
+      assert.equal(metadata.width, 1200)
+      assert.equal(metadata.height, 630)
+    })
+
+  test(
+    'GET /p/:id/og.jpg bounds Cache-Control to {expectedMaxAge}s when {remainingSeconds}s remain'
+  )
+    .with([
+      { slug: 'ogttl2h01', remainingSeconds: 7200, expectedMaxAge: 3600 },
+      { slug: 'ogttl30m1', remainingSeconds: 1800, expectedMaxAge: 1800 },
+      { slug: 'ogttl61s1', remainingSeconds: 61, expectedMaxAge: 61 },
+      { slug: 'ogttl60s1', remainingSeconds: 60, expectedMaxAge: 60 },
+      { slug: 'ogttl45s1', remainingSeconds: 45, expectedMaxAge: 45 },
+    ])
+    .run(async ({ assert }, { slug, remainingSeconds, expectedMaxAge }) => {
+      using fakeDisk = drive.fake('fs')
+      void fakeDisk
+
+      const now = DateTime.fromISO('2026-12-02T12:00:00.000Z')
+      freezeTime(now.toJSDate())
+      const poem = await setupActivePoem({
+        slug,
+        expiresAt: now.plus({ seconds: remainingSeconds }),
+      })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+      assert.equal(res.status, 200)
+      assert.equal(res.headers.get('cache-control'), `public, max-age=${expectedMaxAge}`)
+    })
+
+  test('GET /p/:id/og.jpg persists the cached preview when more than 60 seconds remain', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+
+    const now = DateTime.fromISO('2026-12-02T12:00:00.000Z')
+    freezeTime(now.toJSDate())
+    const poem = await setupActivePoem({
+      slug: 'ogpers61s',
+      expiresAt: now.plus({ seconds: 61 }),
+    })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    assert.equal(res.status, 200)
+    fakeDisk.assertExists(poem.ogImageKey())
+  })
+
+  test('GET /p/:id/og.jpg skips persisting the cached preview when {remainingSeconds}s remain')
+    .with([
+      { slug: 'ognop60s1', remainingSeconds: 60 },
+      { slug: 'ognop30s1', remainingSeconds: 30 },
+    ])
+    .run(async ({ assert }, { slug, remainingSeconds }) => {
+      using fakeDisk = drive.fake('fs')
+
+      const now = DateTime.fromISO('2026-12-02T12:00:00.000Z')
+      freezeTime(now.toJSDate())
+      const poem = await setupActivePoem({
+        slug,
+        expiresAt: now.plus({ seconds: remainingSeconds }),
+      })
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+      assert.equal(res.status, 200)
+      fakeDisk.assertMissing(poem.ogImageKey())
+    })
+
+  test('GET /p/:id/og.jpg reuses the cached JPEG preview on subsequent requests', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+
+    const poem = await setupActivePoem({ slug: 'ogcache01' })
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+
+    const first = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+    assert.equal(first.status, 200)
+    const firstBytes = Buffer.from(await first.arrayBuffer())
+    fakeDisk.assertExists(poem.ogImageKey())
+
+    await drive.use().delete(poem.photoKey!)
+
+    const second = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+    assert.equal(second.status, 200)
+    assert.deepEqual(Buffer.from(await second.arrayBuffer()), firstBytes)
+  })
+
+  test('GET /p/:id/og.jpg renders a 1200x630 JPEG preview when a poem has no stored palette', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupActivePoemWithoutPalette({ slug: 'ognopal01' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    assert.equal(res.status, 200)
+    assert.include(res.headers.get('content-type') ?? '', 'image/jpeg')
+
+    const body = Buffer.from(await res.arrayBuffer())
+    const metadata = await sharp(body).metadata()
+    assert.equal(metadata.format, 'jpeg')
+    assert.equal(metadata.width, 1200)
+    assert.equal(metadata.height, 630)
+  })
+
+  test('GET /p/:id/og.jpg returns 410 when a poem has passed expiry', async ({ assert }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupPendingExpirationPoem({ slug: 'ogdue0001' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    assert.equal(res.status, 410)
+  })
+
+  test('GET /p/:id/og.jpg marks a past-expiry poem as expired in the database', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupPendingExpirationPoem({ slug: 'ogdue0002' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    await poem.refresh()
+    assert.isNotNull(poem.expiredAt)
+    assert.isNull(poem.photoKey)
+  })
+
+  test('GET /p/:id/og.jpg deletes the stored photo when a poem has passed expiry', async () => {
+    using fakeDisk = drive.fake('fs')
+
+    const poem = await setupPendingExpirationPoem({ slug: 'ogdue0003' })
+    const photoKey = poem.photoKey!
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    fakeDisk.assertMissing(photoKey)
+  })
+
+  test('GET /p/:id/og.jpg deletes a cached OG preview when a poem has passed expiry', async () => {
+    using fakeDisk = drive.fake('fs')
+
+    const poem = await setupPendingExpirationPoem({ slug: 'ogdue0004' })
+    const ogKey = poem.ogImageKey()
+    await drive.use().put(ogKey, Buffer.from('cached-og'), { contentType: 'image/jpeg' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    fakeDisk.assertMissing(ogKey)
+  })
+
+  test('GET /p/:id/og.jpg returns 404 when the stored photo file is missing', async ({
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const poem = await setupActivePoem({ slug: 'ogmiss001' })
+    await drive.use().delete(poem.photoKey!)
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    assert.equal(res.status, 404)
+  })
+
+  test('GET /p/:id/og.jpg returns 410 for an already expired poem', async ({ assert }) => {
+    const poem = await setupExpiredPoem({ slug: 'ogexp0001' })
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/${poem.slug}/og.jpg`)
+
+    assert.equal(res.status, 410)
+  })
+
+  test('GET /p/:id/og.jpg returns 404 for an unknown poem slug', async ({ assert }) => {
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const res = await fetch(`${baseUrl}/p/doesnotexist/og.jpg`)
+
+    assert.equal(res.status, 404)
+  })
 
   test('GET {path} emits a self-referencing canonical link')
     .with([

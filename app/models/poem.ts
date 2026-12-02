@@ -2,8 +2,10 @@ import { DateTime } from 'luxon'
 import { column, scope } from '@adonisjs/lucid/orm'
 import drive from '@adonisjs/drive/services/main'
 import { PoemSchema } from '#database/schema'
+import { PhotoPalette } from '#shared/photo_palette'
 import type { LocaleCode } from '#types/locale'
 import type { MoodId } from '#types/moods'
+import type { PhotoPaletteData } from '#types/photo_palette'
 
 const DEFAULT_EXPIRATION_BATCH_SIZE = 100
 
@@ -51,6 +53,7 @@ export default class Poem extends PoemSchema {
           if (poem.photoKey) {
             await drive.use().delete(poem.photoKey)
           }
+          await drive.use().delete(poem.ogImageKey())
           expiredIds.push(poem.id)
         }
       } finally {
@@ -84,6 +87,24 @@ export default class Poem extends PoemSchema {
     return this.expiredAt !== null || this.expiresAt <= now
   }
 
+  ogImageKey(): string {
+    return `poems/${this.slug}-og.jpg`
+  }
+
+  moodPalette(): PhotoPaletteData {
+    const basePalette =
+      this.paletteColorA && this.paletteColorB && this.paletteColorC && this.paletteSeed !== null
+        ? PhotoPalette.fromHex(
+            this.paletteColorA,
+            this.paletteColorB,
+            this.paletteColorC,
+            this.paletteSeed
+          )
+        : PhotoPalette.default()
+
+    return basePalette.forMood(this.mood).toData()
+  }
+
   async expire(now: DateTime = DateTime.now()): Promise<boolean> {
     if (this.expiredAt !== null) {
       return false
@@ -92,6 +113,7 @@ export default class Poem extends PoemSchema {
     if (this.photoKey) {
       await drive.use().delete(this.photoKey)
     }
+    await drive.use().delete(this.ogImageKey())
 
     this.title = null
     this.body = null

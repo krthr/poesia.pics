@@ -74,6 +74,12 @@ const routes = {
     tokens: [[0,"en"],[0,"p"],[1,"id"]],
     types: placeholder as Registry['en.poem.show']['types'],
   },
+  'poem_og_images.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/p/:id/og.jpg',
+    tokens: [[0,"p"],[1,"id"],[0,"og.jpg"]],
+    types: placeholder as Registry['poem_og_images.show']['types'],
+  },
   'health.live': {
     methods: ["GET","HEAD"],
     pattern: '/health/live',
