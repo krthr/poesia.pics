@@ -12,7 +12,8 @@
     "@adonisjs/lucid",
     "@adonisjs/session",
     "@vinejs/vine",
-    "edge.js"
+    "edge.js",
+    "@adonisjs/cache"
   ],
   "exclude": []
 }
