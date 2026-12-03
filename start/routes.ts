@@ -17,7 +17,9 @@ router
     router.on('/').renderInertia('home', {}).as('home')
     router.on('/acerca').renderInertia('about', {}).as('about')
     router.on('/privacidad').renderInertia('privacy', {}).as('privacy')
-    router.post('/poems', [controllers.Poems, 'store']).use(poemCreationThrottle)
+    router
+      .post('/poems', [controllers.Poems, 'store'])
+      .use([poemCreationThrottle, middleware.bodyparser()])
     router.get('/p/:id', [controllers.Poems, 'show']).as('poem.show')
 
     router
@@ -25,7 +27,9 @@ router
         router.on('/').renderInertia('home', {}).as('home')
         router.on('/about').renderInertia('about', {}).as('about')
         router.on('/privacy').renderInertia('privacy', {}).as('privacy')
-        router.post('/poems', [controllers.Poems, 'store']).use(poemCreationThrottle)
+        router
+          .post('/poems', [controllers.Poems, 'store'])
+          .use([poemCreationThrottle, middleware.bodyparser()])
         router.get('/p/:id', [controllers.Poems, 'show']).as('poem.show')
       })
       .prefix('/en')

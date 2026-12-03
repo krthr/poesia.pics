@@ -65,8 +65,10 @@ const bodyParserConfig = defineConfig({
 
     /**
      * Maximum accepted payload size for multipart requests.
+     * Kept slightly above the 20 MB Vine file limit so multipart framing overhead
+     * around valid up-to-20 MB uploads still reaches Vine validation.
      */
-    limit: '20mb',
+    limit: '21mb',
 
     /**
      * Content types handled by the multipart parser.
