@@ -8,6 +8,8 @@ import {
   createTestImageBuffer,
   FakePoemGenerationService,
   fetchCsrfContext,
+  mergeCookieHeaders,
+  parseInertiaPage,
   postPoemUpload,
   setupExpiredPoem,
   setupPendingExpirationPoem,
@@ -77,6 +79,121 @@ test.group('Poem creation and expiration', (group) => {
       assert.equal(res.headers.get('location'), `${baseUrl}${homePath}`)
       await db.assertEmpty('poems')
     })
+
+  test('accepts a 20 MB photo upload even with multipart overhead', async ({ assert, swap }) => {
+    using fakeDisk = drive.fake('fs')
+    // Replace OpenRouter API calls with a deterministic fake poem generator
+    swap(PoemGenerationService, new FakePoemGenerationService())
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/')
+    const baseJpeg = await createTestImageBuffer({ width: 200, height: 200, format: 'jpeg' })
+    const exactLimitBuffer = Buffer.concat([
+      baseJpeg,
+      Buffer.alloc(20 * 1024 * 1024 - baseJpeg.length),
+    ])
+
+    const res = await postPoemUpload({
+      baseUrl,
+      path: '/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer: exactLimitBuffer,
+      fileName: 'exact-20mb.jpg',
+      mood: 'romantic',
+      referer: `${baseUrl}/`,
+    })
+
+    assert.equal(res.status, 302)
+    const location = res.headers.get('location') ?? ''
+    assert.match(location, /\/p\/[A-Za-z0-9_-]{10}$/)
+    const slug = location.split('/p/')[1]!
+    fakeDisk.assertExists(`poems/${slug}.webp`)
+  })
+
+  test('rejects uploads exceeding the 20 MB limit on {path} ({caseLabel}) with localized feedback')
+    .with([
+      {
+        caseLabel: 'Vine 20 MB limit, es',
+        path: '/poems',
+        homePath: '/',
+        sizeBytes: 20 * 1024 * 1024 + 64 * 1024,
+        expectedChannel: 'validation' as const,
+        expectedMessage: 'Elige una foto de hasta 20 MB.',
+      },
+      {
+        caseLabel: 'Vine 20 MB limit, en',
+        path: '/en/poems',
+        homePath: '/en',
+        sizeBytes: 20 * 1024 * 1024 + 64 * 1024,
+        expectedChannel: 'validation' as const,
+        expectedMessage: 'Please choose a photo up to 20 MB.',
+      },
+      {
+        caseLabel: 'bodyparser 413 limit, es',
+        path: '/poems',
+        homePath: '/',
+        sizeBytes: 21 * 1024 * 1024 + 64 * 1024,
+        expectedChannel: 'flash' as const,
+        expectedMessage: 'Elige una foto de hasta 20 MB.',
+      },
+      {
+        caseLabel: 'bodyparser 413 limit, en',
+        path: '/en/poems',
+        homePath: '/en',
+        sizeBytes: 21 * 1024 * 1024 + 64 * 1024,
+        expectedChannel: 'flash' as const,
+        expectedMessage: 'Please choose a photo up to 20 MB.',
+      },
+    ] as const)
+    .run(
+      async (
+        { assert, db, swap },
+        { path, homePath, sizeBytes, expectedChannel, expectedMessage }
+      ) => {
+        using fakeDisk = drive.fake('fs')
+        void fakeDisk
+        // Replace OpenRouter API calls so oversized upload tests stay isolated from external calls
+        swap(PoemGenerationService, new FakePoemGenerationService())
+
+        const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+        const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, homePath)
+        const oversizedBuffer = Buffer.alloc(sizeBytes)
+
+        const res = await postPoemUpload({
+          baseUrl,
+          path,
+          cookieHeader,
+          xsrfToken,
+          imageBuffer: oversizedBuffer,
+          fileName: 'oversized.jpg',
+          mood: 'romantic',
+          referer: `${baseUrl}${homePath}`,
+        })
+
+        assert.equal(res.status, 302)
+        assert.equal(res.headers.get('location'), `${baseUrl}${homePath}`)
+        await db.assertEmpty('poems')
+
+        const nextCookieHeader = mergeCookieHeaders(cookieHeader, res.headers.getSetCookie())
+        const redirectedRes = await fetch(`${baseUrl}${homePath}`, {
+          headers: { Cookie: nextCookieHeader },
+        })
+
+        assert.equal(redirectedRes.status, 200)
+        const html = await redirectedRes.text()
+        const page = parseInertiaPage(html)
+        assert.equal(page.component, 'home')
+
+        if (expectedChannel === 'flash') {
+          assert.equal(page.flash?.error, expectedMessage)
+          assert.include(html, 'role="alert"')
+          return
+        }
+
+        assert.equal(page.props.errors?.photo, expectedMessage)
+      }
+    )
 
   test('GET /p/:slug returns 410 Gone with the localized Spanish disappeared page for an expired poem', async ({
     assert,

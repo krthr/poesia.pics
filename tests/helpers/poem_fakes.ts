@@ -175,6 +175,42 @@ export async function fetchCsrfContext(baseUrl: string, path = '/') {
   }
 }
 
+export function mergeCookieHeaders(existingCookieHeader: string, setCookies: string[]): string {
+  const cookies = new Map<string, string>()
+
+  for (const part of existingCookieHeader.split(';')) {
+    const trimmed = part.trim()
+    if (!trimmed) continue
+    const eqIndex = trimmed.indexOf('=')
+    if (eqIndex <= 0) continue
+    cookies.set(trimmed.slice(0, eqIndex), trimmed)
+  }
+
+  for (const header of setCookies) {
+    const pair = header.split(';')[0]?.trim()
+    if (!pair) continue
+    const eqIndex = pair.indexOf('=')
+    if (eqIndex <= 0) continue
+    cookies.set(pair.slice(0, eqIndex), pair)
+  }
+
+  return [...cookies.values()].join('; ')
+}
+
+export function parseInertiaPage(html: string): {
+  component: string
+  props: { errors?: Record<string, string>; [key: string]: unknown }
+  flash?: { error?: string; success?: string }
+} {
+  const match = html.match(
+    /<script[^>]*data-page="app"[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/
+  )
+  if (!match) {
+    throw new Error('Could not find Inertia data-page script in HTML response')
+  }
+  return JSON.parse(match[1])
+}
+
 export async function postPoemUpload(options: {
   baseUrl: string
   path: string

@@ -1,4 +1,5 @@
 import app from '@adonisjs/core/services/app'
+import { Exception } from '@adonisjs/core/exceptions'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
@@ -22,7 +23,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   /**
    * Expected client and expiry errors do not need error-level reporting.
    */
-  protected ignoreStatuses = [404, 410, 422, 429]
+  protected ignoreStatuses = [404, 410, 413, 422, 429]
 
   /**
    * Single dynamic Inertia error page covering all 4xx/5xx HTTP errors.
@@ -46,6 +47,17 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    if (
+      error instanceof Exception &&
+      (error.status === 413 || error.code === 'E_REQUEST_ENTITY_TOO_LARGE') &&
+      ctx.request.method() !== 'GET' &&
+      ctx.session
+    ) {
+      const i18n = ctx.i18n ?? i18nManager.locale(Locale.fromUrl(ctx.request.url()).code)
+      ctx.session.flash('error', i18n.t('validator.shared.messages.file.size'))
+      return ctx.response.redirect().back()
+    }
+
     if (!(error instanceof limiterErrors.E_TOO_MANY_REQUESTS)) {
       return super.handle(error, ctx)
     }

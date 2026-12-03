@@ -31,7 +31,7 @@ router
       .prefix('/en')
       .as('en')
   })
-  .use([middleware.session(), middleware.shield()])
+  .use([middleware.session(), middleware.bodyparser(), middleware.shield()])
 
 router.get('/p/:id/og.jpg', [controllers.PoemOgImages, 'show'])
 router.get('/health/live', () => ({ status: 'ok' })).as('health.live')
