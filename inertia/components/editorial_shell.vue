@@ -3,6 +3,7 @@ import { Link } from '@adonisjs/inertia/vue'
 import LocaleSwitcher from '~/components/locale_switcher.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
 import MoodFieldCanvas from '~/components/mood_field_canvas.vue'
+import SiteCredits from '~/components/site_credits.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { NEUTRAL_SHADER } from '#shared/moods'
 
@@ -103,6 +104,7 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
                 }}</Link>.
               </template>
             </p>
+            <SiteCredits v-if="currentPage !== 'about'" />
           </div>
         </footer>
       </article>
@@ -323,9 +325,9 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
 
 .editorial-footer-links {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(10 * var(--u));
 }
 
 .editorial-crosslink {
@@ -459,6 +461,14 @@ const { homeRoute, aboutRoute, privacyRoute, t } = useI18n()
 
   .editorial-crosslink {
     font-size: 14px;
+  }
+
+  .editorial-footer-links {
+    gap: 10px;
+  }
+
+  .editorial-footer-links :deep(.site-credits) {
+    justify-content: flex-start;
   }
 }
 </style>

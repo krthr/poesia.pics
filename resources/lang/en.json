@@ -66,6 +66,13 @@
     "home": "Home",
     "writePoemCta": "Write a poem"
   },
+  "credits": {
+    "madeBy": "Made by {name}",
+    "instagram": "Instagram",
+    "github": "GitHub",
+    "instagramAria": "Instagram ({name})",
+    "repoAria": "GitHub (poesia.pics)"
+  },
   "aboutPage": {
     "metaTitle": "About",
     "metaDescription": "How poesia.pics works: upload a photo, pick one of 8 moods, get one poem, and share or save it as an image before it disappears in 24 hours.",
@@ -104,6 +111,9 @@
       "q5": "Can I save a copy before it disappears?",
       "a5": "Yes. While the link is live, you can copy the poem text or choose \"Save as image\" to download a framed card with both the photo and the poem."
     },
+    "creditsHeading": "Credits",
+    "creditsCreatorLabel": "Creator",
+    "creditsSourceLabel": "Source code",
     "privacyLinkNote": "Read how we handle your photos in our",
     "privacyLinkLabel": "Privacy Policy"
   },

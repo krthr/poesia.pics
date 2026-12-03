@@ -66,6 +66,13 @@
     "home": "Inicio",
     "writePoemCta": "Escribir un poema"
   },
+  "credits": {
+    "madeBy": "Hecho por {name}",
+    "instagram": "Instagram",
+    "github": "GitHub",
+    "instagramAria": "Instagram de {name}",
+    "repoAria": "GitHub de poesia.pics"
+  },
   "aboutPage": {
     "metaTitle": "Acerca de",
     "metaDescription": "Cómo funciona poesia.pics: sube una foto, elige entre 8 tonos, recibe un poema y guárdalo o compártelo antes de que desaparezca en 24 horas.",
@@ -104,6 +111,9 @@
       "q5": "¿Puedo quedarme con una copia del poema?",
       "a5": "Sí. Mientras el enlace esté activo puedes copiar el texto completo o pulsar «Guardar imagen» para descargar una lámina con la foto y el poema."
     },
+    "creditsHeading": "Créditos",
+    "creditsCreatorLabel": "Creador",
+    "creditsSourceLabel": "Código fuente",
     "privacyLinkNote": "Lee cómo tratamos tus fotos en nuestra",
     "privacyLinkLabel": "política de privacidad"
   },
