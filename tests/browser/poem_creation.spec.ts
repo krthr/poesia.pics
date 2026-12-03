@@ -1,11 +1,15 @@
+import { writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { DateTime } from 'luxon'
 import sharp from 'sharp'
 import { test } from '@japa/runner'
 import testUtils from '@adonisjs/core/services/test_utils'
 import drive from '@adonisjs/drive/services/main'
 import limiter from '@adonisjs/limiter/services/main'
+import PhotoProcessingService from '#services/photo_processing_service'
 import PoemGenerationService from '#services/poem_generation_service'
 import {
+  createMinimalHeicBuffer,
   createTempFile,
   createTestImageBuffer,
   FakePoemGenerationService,
@@ -274,6 +278,147 @@ test.group('Poem creation browser flow', (group) => {
       await page.assertVisible(
         page.getByText('Espera un momento antes de intentarlo de nuevo.', { exact: true })
       )
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('submits a multi-image HEIC upload and persists the primary numbered JPEG output', async ({
+    visit,
+    route,
+    db,
+    swap,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+    const primaryJpeg = await createTestImageBuffer({ width: 1600, height: 900, format: 'jpeg' })
+    const secondaryJpeg = await createTestImageBuffer({ width: 600, height: 600, format: 'jpeg' })
+
+    // Replace OpenRouter API calls with a deterministic fake poem generator
+    swap(PoemGenerationService, new FakePoemGenerationService())
+    // Replace external heif-convert CLI binary while keeping real Sharp photo processing
+    swap(
+      PhotoProcessingService,
+      new PhotoProcessingService({
+        runCommand: async (command, args) => {
+          if (command !== 'heif-convert') {
+            throw new Error(`Unexpected command: ${command}`)
+          }
+          const workDir = dirname(args[3])
+          await writeFile(join(workDir, 'converted-1.jpg'), primaryJpeg)
+          await writeFile(join(workDir, 'converted-2.jpg'), secondaryJpeg)
+        },
+      })
+    )
+
+    const file = await createTempFile('portrait.heic', createMinimalHeicBuffer())
+
+    try {
+      const page = await visit(route('home'))
+
+      await page.getByLabel('Elegir una foto', { exact: true }).setInputFiles(file.path)
+      await page.getByRole('radio', { name: 'Romántico', exact: true }).click()
+      await page.getByRole('button', { name: 'Escribir el poema', exact: true }).click()
+
+      await page.assertPathMatches(/^\/p\/[A-Za-z0-9_-]{10}$/)
+      await page.assertVisible(
+        page.getByRole('heading', { name: 'Sal sobre el cristal', exact: true })
+      )
+      await page.assertVisible(page.getByRole('img', { name: 'Sal sobre el cristal', exact: true }))
+      await db.assertHas('poems', { photo_width: 1200, photo_height: 675 })
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('submits a HEIC upload and falls back to the first generated JPEG in numeric order', async ({
+    visit,
+    route,
+    db,
+    swap,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+    const frameTwoJpeg = await createTestImageBuffer({ width: 1000, height: 500, format: 'jpeg' })
+    const frameTenJpeg = await createTestImageBuffer({ width: 500, height: 500, format: 'jpeg' })
+
+    // Replace OpenRouter API calls with a deterministic fake poem generator
+    swap(PoemGenerationService, new FakePoemGenerationService())
+    // Replace external heif-convert CLI binary while keeping real Sharp photo processing
+    swap(
+      PhotoProcessingService,
+      new PhotoProcessingService({
+        runCommand: async (command, args) => {
+          if (command !== 'heif-convert') {
+            throw new Error(`Unexpected command: ${command}`)
+          }
+          const workDir = dirname(args[3])
+          await writeFile(join(workDir, 'metadata.txt'), 'ignored')
+          await writeFile(join(workDir, 'converted-10.jpg'), frameTenJpeg)
+          await writeFile(join(workDir, 'converted-2.jpg'), frameTwoJpeg)
+        },
+      })
+    )
+
+    const file = await createTempFile('burst.heic', createMinimalHeicBuffer())
+
+    try {
+      const page = await visit(route('home'))
+
+      await page.getByLabel('Elegir una foto', { exact: true }).setInputFiles(file.path)
+      await page.getByRole('button', { name: 'Escribir el poema', exact: true }).click()
+
+      await page.assertPathMatches(/^\/p\/[A-Za-z0-9_-]{10}$/)
+      await page.assertVisible(
+        page.getByRole('heading', { name: 'Sal sobre el cristal', exact: true })
+      )
+      await page.assertVisible(page.getByRole('img', { name: 'Sal sobre el cristal', exact: true }))
+      await db.assertHas('poems', { photo_width: 1000, photo_height: 500 })
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('renders the localized invalid-photo error when HEIC conversion produces no JPEG output', async ({
+    visit,
+    route,
+    db,
+    swap,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    // Replace OpenRouter API calls so the test stays isolated from external network calls
+    swap(PoemGenerationService, new FakePoemGenerationService())
+    // Replace external heif-convert CLI binary with one that exits cleanly without writing any JPEG
+    swap(
+      PhotoProcessingService,
+      new PhotoProcessingService({
+        runCommand: async (command) => {
+          if (command === 'heif-convert') {
+            return
+          }
+          throw new Error(`Converter unavailable: ${command}`)
+        },
+      })
+    )
+
+    const file = await createTempFile('empty.heic', createMinimalHeicBuffer())
+
+    try {
+      const page = await visit(route('home'))
+
+      await page.getByLabel('Elegir una foto', { exact: true }).setInputFiles(file.path)
+      await page.getByRole('button', { name: 'Escribir el poema', exact: true }).click()
+
+      await page.assertPath(route('home'))
+      await page.assertVisible(
+        page.getByText(
+          'No pudimos leer esta foto. Prueba con otra imagen JPG, PNG, WebP, AVIF o HEIC.',
+          { exact: true }
+        )
+      )
+      await db.assertEmpty('poems')
     } finally {
       await file.cleanup()
     }

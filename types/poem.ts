@@ -12,6 +12,12 @@ export interface ProcessedPhoto {
   palette: PhotoPaletteData
 }
 
+export type PhotoCommandRunner = (command: string, args: string[]) => Promise<void>
+
+export interface PhotoProcessingServiceOptions {
+  runCommand?: PhotoCommandRunner
+}
+
 export interface PoemGenerationInput {
   imageBuffer: Buffer
   imageMediaType: 'image/jpeg'

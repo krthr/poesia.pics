@@ -92,6 +92,15 @@ export async function createTestImageBuffer(options: {
   return pipeline.jpeg({ quality: 90 }).toBuffer()
 }
 
+export function createMinimalHeicBuffer(): Buffer {
+  return Buffer.concat([
+    Buffer.from([0x00, 0x00, 0x00, 0x18]),
+    Buffer.from('ftypheic', 'ascii'),
+    Buffer.alloc(4),
+    Buffer.from('heicmif1', 'ascii'),
+  ])
+}
+
 export async function createTempFile(
   fileName: string,
   contents: Buffer | string
