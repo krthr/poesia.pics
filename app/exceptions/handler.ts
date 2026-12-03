@@ -47,15 +47,17 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * response to the client
    */
   async handle(error: unknown, ctx: HttpContext) {
+    const requestLocale = Locale.fromUrl(ctx.request.url())
+
     if (
       error instanceof Exception &&
       (error.status === 413 || error.code === 'E_REQUEST_ENTITY_TOO_LARGE') &&
       ctx.request.method() !== 'GET' &&
       ctx.session
     ) {
-      const i18n = ctx.i18n ?? i18nManager.locale(Locale.fromUrl(ctx.request.url()).code)
+      const i18n = ctx.i18n ?? i18nManager.locale(requestLocale.code)
       ctx.session.flash('error', i18n.t('validator.shared.messages.file.size'))
-      return ctx.response.redirect().back()
+      return ctx.response.redirect().back(requestLocale.pathTo('/'))
     }
 
     if (!(error instanceof limiterErrors.E_TOO_MANY_REQUESTS)) {
@@ -67,10 +69,10 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       ctx.response.header(header, value)
     }
 
-    const i18n = ctx.i18n ?? i18nManager.locale(Locale.fromUrl(ctx.request.url()).code)
+    const i18n = ctx.i18n ?? i18nManager.locale(requestLocale.code)
     if (ctx.request.method() !== 'GET') {
       ctx.session.flash('error', i18n.t('error.statuses.429.description'))
-      return ctx.response.redirect().back()
+      return ctx.response.redirect().back(requestLocale.pathTo('/'))
     }
 
     const rendered = await ctx.inertia.render('error', {

@@ -177,18 +177,13 @@ export async function fetchCsrfContext(baseUrl: string, path = '/') {
 
 export function mergeCookieHeaders(existingCookieHeader: string, setCookies: string[]): string {
   const cookies = new Map<string, string>()
+  const pairs = [
+    ...existingCookieHeader.split(';'),
+    ...setCookies.map((header) => header.split(';')[0] ?? ''),
+  ]
 
-  for (const part of existingCookieHeader.split(';')) {
-    const trimmed = part.trim()
-    if (!trimmed) continue
-    const eqIndex = trimmed.indexOf('=')
-    if (eqIndex <= 0) continue
-    cookies.set(trimmed.slice(0, eqIndex), trimmed)
-  }
-
-  for (const header of setCookies) {
-    const pair = header.split(';')[0]?.trim()
-    if (!pair) continue
+  for (const rawPair of pairs) {
+    const pair = rawPair.trim()
     const eqIndex = pair.indexOf('=')
     if (eqIndex <= 0) continue
     cookies.set(pair.slice(0, eqIndex), pair)

@@ -195,6 +195,29 @@ test.group('Poem creation and expiration', (group) => {
       }
     )
 
+  test('redirects oversized POST /en/poems back to /en when Referer header is absent', async ({
+    assert,
+    db,
+  }) => {
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/en')
+    const oversizedBuffer = Buffer.alloc(21 * 1024 * 1024 + 64 * 1024)
+
+    const res = await postPoemUpload({
+      baseUrl,
+      path: '/en/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer: oversizedBuffer,
+      fileName: 'oversized.jpg',
+      mood: 'romantic',
+    })
+
+    assert.equal(res.status, 302)
+    assert.equal(res.headers.get('location'), '/en')
+    await db.assertEmpty('poems')
+  })
+
   test('GET /p/:slug returns 410 Gone with the localized Spanish disappeared page for an expired poem', async ({
     assert,
   }) => {
