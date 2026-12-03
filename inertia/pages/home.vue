@@ -810,14 +810,6 @@ function writePoem() {
   text-align: center;
 }
 
-.field-hint.is-error {
-  padding: 6px 12px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #9e2a2b !important;
-  text-shadow: none !important;
-}
-
 /* ===========================
    RIGHT COMPOSE COLUMN (DESKTOP)
    =========================== */
@@ -1063,8 +1055,7 @@ function writePoem() {
   }
 
   .field-hint.mobile-only,
-  .write-hint.mobile-only,
-  .drop-error.mobile-only {
+  .write-hint.mobile-only {
     display: block !important;
   }
 
@@ -1116,13 +1107,6 @@ function writePoem() {
     font-size: 14px;
     color: var(--ink);
     text-decoration: none;
-  }
-
-  .drop-error {
-    margin: 0;
-    font-size: 12px;
-    color: #9e2a2b;
-    text-align: center;
   }
 
   .photo-print-mobile {
