@@ -36,8 +36,6 @@
     "choosePhoto": "Choose a photo",
     "takePhoto": "or take one now",
     "formatsHint": "JPG, PNG, WebP, AVIF or HEIC · up to 20 MB",
-    "errorInvalidType": "Please choose a JPG, PNG, WebP, AVIF or HEIC image.",
-    "errorTooLarge": "Please choose a photo up to 20 MB.",
     "errorInvalidPhoto": "We couldn't read this photo. Please try a different JPG, PNG, WebP, AVIF or HEIC image.",
     "errorGenerationFailed": "We couldn't write a poem for this photo right now. Please try again in a moment.",
     "selectedPhotoAlt": "Selected photo",
@@ -65,6 +63,13 @@
     "navAria": "Site navigation",
     "home": "Home",
     "writePoemCta": "Write a poem"
+  },
+  "credits": {
+    "madeBy": "Made by {name}",
+    "instagram": "Instagram",
+    "github": "GitHub",
+    "instagramAria": "Instagram ({name})",
+    "repoAria": "GitHub (poesia.pics)"
   },
   "aboutPage": {
     "metaTitle": "About",
@@ -104,6 +109,9 @@
       "q5": "Can I save a copy before it disappears?",
       "a5": "Yes. While the link is live, you can copy the poem text or choose \"Save as image\" to download a framed card with both the photo and the poem."
     },
+    "creditsHeading": "Credits",
+    "creditsCreatorLabel": "Creator",
+    "creditsSourceLabel": "Source code",
     "privacyLinkNote": "Read how we handle your photos in our",
     "privacyLinkLabel": "Privacy Policy"
   },
