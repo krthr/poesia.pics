@@ -21,6 +21,26 @@ const dbConfig = defineConfig({
         filename: env.get('DB_DATABASE'),
       },
 
+      pool: {
+        /**
+         * Enable WAL mode and a busy timeout on every new connection so the web
+         * app and queue worker can share the SQLite file without SQLITE_BUSY errors.
+         */
+        afterCreate(
+          conn: { pragma: (source: string) => unknown },
+          done: (error: unknown, connection?: unknown) => void
+        ) {
+          try {
+            conn.pragma('busy_timeout = 5000')
+            conn.pragma('journal_mode = WAL')
+            conn.pragma('synchronous = NORMAL')
+            done(null, conn)
+          } catch (error) {
+            done(error)
+          }
+        },
+      },
+
       /**
        * Required by Knex for SQLite defaults.
        */

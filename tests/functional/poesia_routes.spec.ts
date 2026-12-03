@@ -42,7 +42,7 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgLocale: 'es_ES',
         expectedOgLocaleAlternate: 'en_US',
         expectedOgImage: 'https://poesia.pics/og-es.png',
-        expectedOgImageAlt: 'poesia.pics — Convierte una foto en un poema',
+        expectedOgImageAlt: 'poesia.pics | Convierte una foto en un poema',
         expectedCanonical: 'https://poesia.pics/',
       },
       {
@@ -57,7 +57,7 @@ test.group('Poesia SSR routes', (group) => {
         expectedOgLocale: 'en_US',
         expectedOgLocaleAlternate: 'es_ES',
         expectedOgImage: 'https://poesia.pics/og-en.png',
-        expectedOgImageAlt: 'poesia.pics — Turn a photo into a poem',
+        expectedOgImageAlt: 'poesia.pics | Turn a photo into a poem',
         expectedCanonical: 'https://poesia.pics/en',
       },
       {
