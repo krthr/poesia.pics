@@ -52,7 +52,6 @@ const homeJsonLd = computed(() => {
         'operatingSystem': 'Any',
         'isAccessibleForFree': true,
         'author': creator,
-        'codeRepository': SITE_CREDITS.repoUrl,
         'offers': {
           '@type': 'Offer',
           'price': 0,

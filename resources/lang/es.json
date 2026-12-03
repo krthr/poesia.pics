@@ -70,10 +70,8 @@
     "madeBy": "Hecho por {name}",
     "instagram": "Instagram",
     "github": "GitHub",
-    "source": "Código",
-    "instagramAria": "{name} en Instagram",
-    "githubAria": "{name} en GitHub ({handle})",
-    "repoAria": "Repositorio de poesia.pics en GitHub"
+    "instagramAria": "Instagram de {name}",
+    "repoAria": "GitHub de poesia.pics"
   },
   "aboutPage": {
     "metaTitle": "Acerca de",
@@ -114,7 +112,6 @@
       "a5": "Sí. Mientras el enlace esté activo puedes copiar el texto completo o pulsar «Guardar imagen» para descargar una lámina con la foto y el poema."
     },
     "creditsHeading": "Créditos",
-    "creditsIntro": "poesia.pics es un proyecto independiente creado por {name}.",
     "creditsCreatorLabel": "Creador",
     "creditsSourceLabel": "Código fuente",
     "privacyLinkNote": "Lee cómo tratamos tus fotos en nuestra",

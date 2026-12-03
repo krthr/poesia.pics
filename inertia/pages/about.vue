@@ -98,9 +98,6 @@ const faqs = [
       <h2 id="about-credits-heading" class="section-heading">
         {{ t('aboutPage.creditsHeading') }}
       </h2>
-      <p class="section-body">
-        {{ t('aboutPage.creditsIntro', { name: SITE_CREDITS.creatorName }) }}
-      </p>
 
       <dl class="credit-list">
         <div class="credit-row">
@@ -113,7 +110,6 @@ const faqs = [
               target="_blank"
               rel="noopener noreferrer"
               class="inline-link"
-              :aria-label="t('credits.instagramAria', { name: SITE_CREDITS.creatorName })"
             >
               {{ t('credits.instagram') }} ({{ SITE_CREDITS.instagramHandle }})
             </a>
@@ -123,12 +119,6 @@ const faqs = [
               target="_blank"
               rel="noopener noreferrer"
               class="inline-link"
-              :aria-label="
-                t('credits.githubAria', {
-                  name: SITE_CREDITS.creatorName,
-                  handle: SITE_CREDITS.githubHandle,
-                })
-              "
             >
               {{ t('credits.github') }} ({{ SITE_CREDITS.githubHandle }})
             </a>
@@ -143,7 +133,6 @@ const faqs = [
               target="_blank"
               rel="noopener noreferrer"
               class="inline-link"
-              :aria-label="t('credits.repoAria')"
             >
               {{ SITE_CREDITS.repoName }}
             </a>

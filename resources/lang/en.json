@@ -70,10 +70,8 @@
     "madeBy": "Made by {name}",
     "instagram": "Instagram",
     "github": "GitHub",
-    "source": "Source",
-    "instagramAria": "{name} on Instagram",
-    "githubAria": "{name} on GitHub ({handle})",
-    "repoAria": "poesia.pics repository on GitHub"
+    "instagramAria": "Instagram ({name})",
+    "repoAria": "GitHub (poesia.pics)"
   },
   "aboutPage": {
     "metaTitle": "About",
@@ -114,7 +112,6 @@
       "a5": "Yes. While the link is live, you can copy the poem text or choose \"Save as image\" to download a framed card with both the photo and the poem."
     },
     "creditsHeading": "Credits",
-    "creditsIntro": "poesia.pics is an independent project made by {name}.",
     "creditsCreatorLabel": "Creator",
     "creditsSourceLabel": "Source code",
     "privacyLinkNote": "Read how we handle your photos in our",

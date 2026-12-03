@@ -20,28 +20,13 @@ const { t } = useI18n()
     </a>
     <span class="credit-sep" aria-hidden="true">·</span>
     <a
-      :href="SITE_CREDITS.githubUrl"
-      target="_blank"
-      rel="noopener noreferrer"
-      class="credit-link"
-      :aria-label="
-        t('credits.githubAria', {
-          name: SITE_CREDITS.creatorName,
-          handle: SITE_CREDITS.githubHandle,
-        })
-      "
-    >
-      {{ t('credits.github') }}
-    </a>
-    <span class="credit-sep" aria-hidden="true">·</span>
-    <a
       :href="SITE_CREDITS.repoUrl"
       target="_blank"
       rel="noopener noreferrer"
       class="credit-link"
       :aria-label="t('credits.repoAria')"
     >
-      {{ t('credits.source') }}
+      {{ t('credits.github') }}
     </a>
   </p>
 </template>
