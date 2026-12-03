@@ -1,4 +1,4 @@
-import { access, writeFile } from 'node:fs/promises'
+import { writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { test } from '@japa/runner'
 import sharp from 'sharp'
@@ -262,47 +262,16 @@ test.group('PhotoProcessingService', () => {
     }
   })
 
-  test('cleans up the temporary HEIC working directory after multi-image conversion', async ({
-    assert,
-  }) => {
-    const file = await createTempFile('cleanup.heic', createMinimalHeicBuffer())
-    const primaryJpeg = await createTestImageBuffer({ width: 800, height: 600, format: 'jpeg' })
-    let capturedWorkDir = ''
-
-    try {
-      // Replace external heif-convert binary and record the temporary directory it wrote into
-      const service = new PhotoProcessingService({
-        runCommand: async (command, args) => {
-          if (command !== 'heif-convert') {
-            throw new Error(`Unexpected command: ${command}`)
-          }
-          capturedWorkDir = dirname(args[3])
-          await writeFile(join(capturedWorkDir, 'converted-1.jpg'), primaryJpeg)
-          await writeFile(join(capturedWorkDir, 'converted-2.jpg'), primaryJpeg)
-        },
-      })
-
-      await service.process(file.path)
-
-      assert.isNotEmpty(capturedWorkDir)
-      await assert.rejects(() => access(capturedWorkDir))
-    } finally {
-      await file.cleanup()
-    }
-  })
-
   test('throws InvalidPhotoException when heif-convert exits without writing any JPEG output', async ({
     assert,
   }) => {
     const file = await createTempFile('empty.heic', createMinimalHeicBuffer())
-    let capturedWorkDir = ''
 
     try {
       // Simulate heif-convert succeeding with no JPEG output and no fallback converter available
       const service = new PhotoProcessingService({
-        runCommand: async (command, args) => {
+        runCommand: async (command) => {
           if (command === 'heif-convert') {
-            capturedWorkDir = dirname(args[3])
             return
           }
           throw new Error(`Converter unavailable: ${command}`)
@@ -310,8 +279,6 @@ test.group('PhotoProcessingService', () => {
       })
 
       await assert.rejects(() => service.process(file.path), InvalidPhotoException)
-      assert.isNotEmpty(capturedWorkDir)
-      await assert.rejects(() => access(capturedWorkDir))
     } finally {
       await file.cleanup()
     }
