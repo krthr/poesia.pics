@@ -109,6 +109,68 @@ test.group('Poem creation browser flow', (group) => {
     }
   })
 
+  test('renders the localized 20 MB size error when uploading an oversized file ({caseLabel})')
+    .with([
+      {
+        caseLabel: 'Vine 20 MB limit, es',
+        homeRoute: 'home' as const,
+        fileLabel: 'Elegir una foto',
+        submitLabel: 'Escribir el poema',
+        sizeBytes: 20 * 1024 * 1024 + 64 * 1024,
+        expectedMessage: 'Elige una foto de hasta 20 MB.',
+      },
+      {
+        caseLabel: 'Vine 20 MB limit, en',
+        homeRoute: 'en.home' as const,
+        fileLabel: 'Choose a photo',
+        submitLabel: 'Write the poem',
+        sizeBytes: 20 * 1024 * 1024 + 64 * 1024,
+        expectedMessage: 'Please choose a photo up to 20 MB.',
+      },
+      {
+        caseLabel: 'bodyparser 413 limit, es',
+        homeRoute: 'home' as const,
+        fileLabel: 'Elegir una foto',
+        submitLabel: 'Escribir el poema',
+        sizeBytes: 21 * 1024 * 1024 + 64 * 1024,
+        expectedMessage: 'Elige una foto de hasta 20 MB.',
+      },
+      {
+        caseLabel: 'bodyparser 413 limit, en',
+        homeRoute: 'en.home' as const,
+        fileLabel: 'Choose a photo',
+        submitLabel: 'Write the poem',
+        sizeBytes: 21 * 1024 * 1024 + 64 * 1024,
+        expectedMessage: 'Please choose a photo up to 20 MB.',
+      },
+    ] as const)
+    .run(
+      async (
+        { visit, route, db, swap },
+        { homeRoute, fileLabel, submitLabel, sizeBytes, expectedMessage }
+      ) => {
+        using fakeDisk = drive.fake('fs')
+        void fakeDisk
+        // Replace OpenRouter API calls so oversized upload tests stay isolated from external calls
+        swap(PoemGenerationService, new FakePoemGenerationService())
+
+        const file = await createTempFile('oversized.jpg', Buffer.alloc(sizeBytes))
+
+        try {
+          const page = await visit(route(homeRoute))
+
+          await page.getByLabel(fileLabel, { exact: true }).setInputFiles(file.path)
+          await page.getByRole('button', { name: submitLabel, exact: true }).click()
+
+          await page.assertPath(route(homeRoute))
+          await page.assertVisible(page.getByText(expectedMessage, { exact: true }))
+          await db.assertEmpty('poems')
+        } finally {
+          await file.cleanup()
+        }
+      }
+    )
+
   test('renders the localized invalid-photo error when uploading a corrupt image file', async ({
     visit,
     route,

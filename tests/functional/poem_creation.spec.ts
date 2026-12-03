@@ -8,8 +8,6 @@ import {
   createTestImageBuffer,
   FakePoemGenerationService,
   fetchCsrfContext,
-  mergeCookieHeaders,
-  parseInertiaPage,
   postPoemUpload,
   setupExpiredPoem,
   setupPendingExpirationPoem,
@@ -111,89 +109,60 @@ test.group('Poem creation and expiration', (group) => {
     fakeDisk.assertExists(`poems/${slug}.webp`)
   })
 
-  test('rejects uploads exceeding the 20 MB limit on {path} ({caseLabel}) with localized feedback')
+  test(
+    'rejects uploads exceeding the 20 MB limit on {path} ({caseLabel}) without persisting a poem'
+  )
     .with([
       {
         caseLabel: 'Vine 20 MB limit, es',
         path: '/poems',
         homePath: '/',
         sizeBytes: 20 * 1024 * 1024 + 64 * 1024,
-        expectedChannel: 'validation' as const,
-        expectedMessage: 'Elige una foto de hasta 20 MB.',
       },
       {
         caseLabel: 'Vine 20 MB limit, en',
         path: '/en/poems',
         homePath: '/en',
         sizeBytes: 20 * 1024 * 1024 + 64 * 1024,
-        expectedChannel: 'validation' as const,
-        expectedMessage: 'Please choose a photo up to 20 MB.',
       },
       {
         caseLabel: 'bodyparser 413 limit, es',
         path: '/poems',
         homePath: '/',
         sizeBytes: 21 * 1024 * 1024 + 64 * 1024,
-        expectedChannel: 'flash' as const,
-        expectedMessage: 'Elige una foto de hasta 20 MB.',
       },
       {
         caseLabel: 'bodyparser 413 limit, en',
         path: '/en/poems',
         homePath: '/en',
         sizeBytes: 21 * 1024 * 1024 + 64 * 1024,
-        expectedChannel: 'flash' as const,
-        expectedMessage: 'Please choose a photo up to 20 MB.',
       },
     ] as const)
-    .run(
-      async (
-        { assert, db, swap },
-        { path, homePath, sizeBytes, expectedChannel, expectedMessage }
-      ) => {
-        using fakeDisk = drive.fake('fs')
-        void fakeDisk
-        // Replace OpenRouter API calls so oversized upload tests stay isolated from external calls
-        swap(PoemGenerationService, new FakePoemGenerationService())
+    .run(async ({ assert, db, swap }, { path, homePath, sizeBytes }) => {
+      using fakeDisk = drive.fake('fs')
+      void fakeDisk
+      // Replace OpenRouter API calls so oversized upload tests stay isolated from external calls
+      swap(PoemGenerationService, new FakePoemGenerationService())
 
-        const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
-        const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, homePath)
-        const oversizedBuffer = Buffer.alloc(sizeBytes)
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, homePath)
+      const oversizedBuffer = Buffer.alloc(sizeBytes)
 
-        const res = await postPoemUpload({
-          baseUrl,
-          path,
-          cookieHeader,
-          xsrfToken,
-          imageBuffer: oversizedBuffer,
-          fileName: 'oversized.jpg',
-          mood: 'romantic',
-          referer: `${baseUrl}${homePath}`,
-        })
+      const res = await postPoemUpload({
+        baseUrl,
+        path,
+        cookieHeader,
+        xsrfToken,
+        imageBuffer: oversizedBuffer,
+        fileName: 'oversized.jpg',
+        mood: 'romantic',
+        referer: `${baseUrl}${homePath}`,
+      })
 
-        assert.equal(res.status, 302)
-        assert.equal(res.headers.get('location'), `${baseUrl}${homePath}`)
-        await db.assertEmpty('poems')
-
-        const nextCookieHeader = mergeCookieHeaders(cookieHeader, res.headers.getSetCookie())
-        const redirectedRes = await fetch(`${baseUrl}${homePath}`, {
-          headers: { Cookie: nextCookieHeader },
-        })
-
-        assert.equal(redirectedRes.status, 200)
-        const html = await redirectedRes.text()
-        const page = parseInertiaPage(html)
-        assert.equal(page.component, 'home')
-
-        if (expectedChannel === 'flash') {
-          assert.equal(page.flash?.error, expectedMessage)
-          assert.include(html, 'role="alert"')
-          return
-        }
-
-        assert.equal(page.props.errors?.photo, expectedMessage)
-      }
-    )
+      assert.equal(res.status, 302)
+      assert.equal(res.headers.get('location'), `${baseUrl}${homePath}`)
+      await db.assertEmpty('poems')
+    })
 
   test('redirects oversized POST /en/poems back to /en when Referer header is absent', async ({
     assert,
