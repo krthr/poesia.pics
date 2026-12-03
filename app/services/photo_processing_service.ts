@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
@@ -7,7 +7,7 @@ import sharp from 'sharp'
 import InvalidPhotoException from '#exceptions/invalid_photo_exception'
 import { PhotoPalette } from '#shared/photo_palette'
 import type { PhotoPaletteData } from '#types/photo_palette'
-import type { ProcessedPhoto } from '#types/poem'
+import type { PhotoCommandRunner, PhotoProcessingServiceOptions, ProcessedPhoto } from '#types/poem'
 
 const execFileAsync = promisify(execFile)
 
@@ -15,6 +15,8 @@ const DISPLAY_MAX_DIMENSION = 1200
 const AI_MAX_DIMENSION = 1024
 const PALETTE_SAMPLE_SIZE = 64
 const MAX_INPUT_PIXELS = 64_000_000
+const HEIF_OUTPUT_FILENAME = 'converted.jpg'
+const HEIF_PRIMARY_OUTPUT_FILENAME = 'converted-1.jpg'
 
 const OG_WIDTH = 1200
 const OG_HEIGHT = 630
@@ -25,6 +27,16 @@ const MIN_PHOTO_RATIO = 0.45
 const MAX_PHOTO_RATIO = 2.2
 
 export default class PhotoProcessingService {
+  #runCommand: PhotoCommandRunner
+
+  constructor(options: PhotoProcessingServiceOptions = {}) {
+    this.#runCommand =
+      options.runCommand ??
+      (async (command, args) => {
+        await execFileAsync(command, args, { timeout: 15_000 })
+      })
+  }
+
   async process(filePath: string): Promise<ProcessedPhoto> {
     const sourceBuffer = await this.#loadDecodableBuffer(filePath)
 
@@ -248,7 +260,7 @@ export default class PhotoProcessingService {
 
   async #convertHeifFile(filePath: string): Promise<Buffer | null> {
     const workDir = await mkdtemp(join(tmpdir(), 'poesia-heif-'))
-    const outputPath = join(workDir, 'converted.jpg')
+    const outputPath = join(workDir, HEIF_OUTPUT_FILENAME)
 
     try {
       const convertedWithHeifConvert = await this.#tryExec('heif-convert', [
@@ -258,7 +270,10 @@ export default class PhotoProcessingService {
         outputPath,
       ])
       if (convertedWithHeifConvert) {
-        return await readFile(outputPath)
+        const converted = await this.#readConvertedJpeg(workDir)
+        if (converted) {
+          return converted
+        }
       }
 
       if (process.platform !== 'darwin') {
@@ -285,9 +300,31 @@ export default class PhotoProcessingService {
     }
   }
 
+  async #readConvertedJpeg(workDir: string): Promise<Buffer | null> {
+    const dirEntries = await readdir(workDir, { withFileTypes: true })
+    const entries = dirEntries
+      .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith('.jpg'))
+      .map((entry) => entry.name)
+      .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+
+    if (entries.length === 0) {
+      return null
+    }
+
+    if (entries.includes(HEIF_OUTPUT_FILENAME)) {
+      return readFile(join(workDir, HEIF_OUTPUT_FILENAME))
+    }
+
+    if (entries.includes(HEIF_PRIMARY_OUTPUT_FILENAME)) {
+      return readFile(join(workDir, HEIF_PRIMARY_OUTPUT_FILENAME))
+    }
+
+    return readFile(join(workDir, entries[0]))
+  }
+
   async #tryExec(command: string, args: string[]): Promise<boolean> {
     try {
-      await execFileAsync(command, args, { timeout: 15_000 })
+      await this.#runCommand(command, args)
       return true
     } catch {
       return false
