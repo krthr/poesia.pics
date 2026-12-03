@@ -36,8 +36,6 @@
     "choosePhoto": "Choose a photo",
     "takePhoto": "or take one now",
     "formatsHint": "JPG, PNG, WebP, AVIF or HEIC · up to 20 MB",
-    "errorInvalidType": "Please choose a JPG, PNG, WebP, AVIF or HEIC image.",
-    "errorTooLarge": "Please choose a photo up to 20 MB.",
     "errorInvalidPhoto": "We couldn't read this photo. Please try a different JPG, PNG, WebP, AVIF or HEIC image.",
     "errorGenerationFailed": "We couldn't write a poem for this photo right now. Please try again in a moment.",
     "selectedPhotoAlt": "Selected photo",
