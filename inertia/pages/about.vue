@@ -4,6 +4,7 @@ import MoodSwatch from '~/components/mood_swatch.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
 import { useI18n } from '~/composables/use_i18n'
 import DefaultLayout from '~/layouts/default.vue'
+import { SITE_CREDITS } from '#shared/credits'
 import { MOODS } from '#shared/moods'
 
 defineOptions({ layout: DefaultLayout })
@@ -89,6 +90,64 @@ const faqs = [
         <div v-for="item in faqs" :key="item.qKey" class="faq-item">
           <dt class="faq-question">{{ t(item.qKey) }}</dt>
           <dd class="faq-answer">{{ t(item.aKey) }}</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section id="credits" class="editorial-section" aria-labelledby="about-credits-heading">
+      <h2 id="about-credits-heading" class="section-heading">
+        {{ t('aboutPage.creditsHeading') }}
+      </h2>
+      <p class="section-body">
+        {{ t('aboutPage.creditsIntro', { name: SITE_CREDITS.creatorName }) }}
+      </p>
+
+      <dl class="credit-list">
+        <div class="credit-row">
+          <dt class="credit-label">{{ t('aboutPage.creditsCreatorLabel') }}</dt>
+          <dd class="credit-value">
+            <span class="credit-name">{{ SITE_CREDITS.creatorName }}</span>
+            <span class="credit-sep" aria-hidden="true">·</span>
+            <a
+              :href="SITE_CREDITS.instagramUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-link"
+              :aria-label="t('credits.instagramAria', { name: SITE_CREDITS.creatorName })"
+            >
+              {{ t('credits.instagram') }} ({{ SITE_CREDITS.instagramHandle }})
+            </a>
+            <span class="credit-sep" aria-hidden="true">·</span>
+            <a
+              :href="SITE_CREDITS.githubUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-link"
+              :aria-label="
+                t('credits.githubAria', {
+                  name: SITE_CREDITS.creatorName,
+                  handle: SITE_CREDITS.githubHandle,
+                })
+              "
+            >
+              {{ t('credits.github') }} ({{ SITE_CREDITS.githubHandle }})
+            </a>
+          </dd>
+        </div>
+
+        <div class="credit-row">
+          <dt class="credit-label">{{ t('aboutPage.creditsSourceLabel') }}</dt>
+          <dd class="credit-value">
+            <a
+              :href="SITE_CREDITS.repoUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-link"
+              :aria-label="t('credits.repoAria')"
+            >
+              {{ SITE_CREDITS.repoName }}
+            </a>
+          </dd>
         </div>
       </dl>
     </section>
@@ -211,6 +270,47 @@ const faqs = [
   color: var(--ink-muted);
 }
 
+.credit-list {
+  margin: calc(4 * var(--u)) 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--u));
+}
+
+.credit-row {
+  display: grid;
+  grid-template-columns: calc(116 * var(--u)) minmax(0, 1fr);
+  gap: calc(16 * var(--u));
+  align-items: baseline;
+}
+
+.credit-label {
+  font-family: var(--font-sans);
+  font-size: calc(13 * var(--ui));
+  color: var(--ink-soft);
+}
+
+.credit-value {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(6 * var(--ui));
+  font-family: var(--font-sans);
+  font-size: calc(15 * var(--ui));
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+
+.credit-name {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.credit-sep {
+  color: var(--ink-faint);
+}
+
 @media (max-width: 959px) {
   .step-title,
   .faq-answer {
@@ -254,6 +354,24 @@ const faqs = [
 
   .faq-question {
     font-size: 20px;
+  }
+
+  .credit-list {
+    gap: 14px;
+  }
+
+  .credit-row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  .credit-label {
+    font-size: 13px;
+  }
+
+  .credit-value {
+    font-size: 15px;
+    gap: 6px;
   }
 }
 
