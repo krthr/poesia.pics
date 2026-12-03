@@ -22,7 +22,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   /**
    * Expected client and expiry errors do not need error-level reporting.
    */
-  protected ignoreStatuses = [404, 410, 422, 429]
+  protected ignoreStatuses = [401, 403, 404, 410, 422, 429]
 
   /**
    * Single dynamic Inertia error page covering all 4xx/5xx HTTP errors.
