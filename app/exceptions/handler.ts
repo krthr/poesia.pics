@@ -56,8 +56,15 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     }
 
     const i18n = ctx.i18n ?? i18nManager.locale(Locale.fromUrl(ctx.request.url()).code)
+    const message = i18n.t('error.statuses.429.description')
+
+    if (ctx.request.accepts(['html', 'json']) === 'json') {
+      // flow-allow response.md: JSON challenge endpoints expect a JSON 429 body instead of an HTML redirect
+      return ctx.response.status(429).send({ errors: [{ message }] })
+    }
+
     if (ctx.request.method() !== 'GET') {
-      ctx.session.flash('error', i18n.t('error.statuses.429.description'))
+      ctx.session.flash('error', message)
       return ctx.response.redirect().back()
     }
 

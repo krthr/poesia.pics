@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import ace from '@adonisjs/core/services/ace'
+import { urlFor } from '@adonisjs/core/services/url_builder'
 import cache from '@adonisjs/cache/services/main'
 import drive from '@adonisjs/drive/services/main'
 import testUtils from '@adonisjs/core/services/test_utils'
@@ -65,7 +66,7 @@ test.group('Admin panel browser flows', (group) => {
     await page.assertVisible(page.getByText('owner@poesia.pics', { exact: true }))
   })
 
-  test('filters poems by status and search query on /admin/poems', async ({
+  test('filters poems by status and search query, and clears search input on reset', async ({
     visit,
     route,
     browserContext,
@@ -82,15 +83,24 @@ test.group('Admin panel browser flows', (group) => {
 
     await page.assertElementsCount('[data-testid="admin-poem-row"]', 2)
 
+    await page.getByLabel('Search slug or title', { exact: true }).fill('verano')
+    await page.getByRole('button', { name: 'Search', exact: true }).click()
+    await page.assertQueryString({ q: 'verano' })
+    await page.assertElementsCount('[data-testid="admin-poem-row"]', 1)
+
+    await page.getByRole('link', { name: 'Reset', exact: true }).click()
+    await page.assertElementsCount('[data-testid="admin-poem-row"]', 2)
+
+    await page.getByLabel('Mood', { exact: true }).selectOption({ label: 'Nostalgic' })
+    await page.assertQueryString({ mood: 'nostalgic' })
+    await page.assertElementsCount('[data-testid="admin-poem-row"]', 1)
+    await page.assertVisible(page.getByText('expired999', { exact: true }))
+
+    await page.getByRole('link', { name: 'Reset', exact: true }).click()
     await page.getByRole('link', { name: 'Active', exact: true }).click()
     await page.assertQueryString({ status: 'active' })
     await page.assertElementsCount('[data-testid="admin-poem-row"]', 1)
     await page.assertVisible(page.getByText('Luz de verano', { exact: true }))
-
-    await page.getByRole('link', { name: 'Expired', exact: true }).click()
-    await page.assertQueryString({ status: 'expired' })
-    await page.assertElementsCount('[data-testid="admin-poem-row"]', 1)
-    await page.assertVisible(page.getByText('expired999', { exact: true }))
   })
 
   test('inspects a poem, expires it immediately, and deletes it permanently', async ({
@@ -217,10 +227,11 @@ test.group('Admin panel browser flows', (group) => {
     await page.assertVisible(page.getByText('Signed out.', { exact: true }))
   })
 
-  test('hides moderation buttons and blocks passkeys route for a read-only viewer role', async ({
+  test('hides moderation buttons and enforces 403 on write routes for a read-only viewer role', async ({
     visit,
     route,
     browserContext,
+    assert,
   }) => {
     using fakeDisk = drive.fake('fs')
     void fakeDisk
@@ -241,9 +252,65 @@ test.group('Admin panel browser flows', (group) => {
       showPage.getByRole('button', { name: 'Delete poem', exact: true })
     )
 
+    const cookies = await browserContext.cookies()
+    const xsrfCookie = cookies.find((cookie) => cookie.name === 'XSRF-TOKEN')
+    assert.isDefined(xsrfCookie)
+    const headers = {
+      'Accept': 'application/json',
+      'X-XSRF-TOKEN': decodeURIComponent(xsrfCookie!.value),
+    }
+
+    const expireRes = await browserContext.request.post(
+      urlFor('admin.poem_expirations.store', { id: poem.id }),
+      { headers }
+    )
+    assert.equal(expireRes.status(), 403)
+
+    const deleteRes = await browserContext.request.delete(
+      urlFor('admin.poems.destroy', { id: poem.id }),
+      { headers }
+    )
+    assert.equal(deleteRes.status(), 403)
+
+    await poem.refresh()
+    assert.isNull(poem.expiredAt)
+
     const passkeysPage = await visit(route('admin.passkeys.index'))
     await passkeysPage.assertNotVisible(
       passkeysPage.getByRole('heading', { name: 'Passkeys', exact: true })
     )
+  })
+
+  test('issues a passkey registration challenge for an authenticated admin', async ({
+    visit,
+    route,
+    browserContext,
+    assert,
+    db,
+  }) => {
+    const admin = await setupAdminUser({ email: 'owner@poesia.pics' })
+    await browserContext.loginAs(admin)
+
+    await visit(route('admin.passkeys.index'))
+
+    const cookies = await browserContext.cookies()
+    const xsrfCookie = cookies.find((cookie) => cookie.name === 'XSRF-TOKEN')
+    assert.isDefined(xsrfCookie)
+
+    const res = await browserContext.request.post(
+      urlFor('admin.passkey_registration_challenges.store'),
+      {
+        headers: {
+          'Accept': 'application/json',
+          'X-XSRF-TOKEN': decodeURIComponent(xsrfCookie!.value),
+        },
+      }
+    )
+
+    assert.equal(res.status(), 200)
+    const options = (await res.json()) as { challenge?: string; user?: { name?: string } }
+    assert.isString(options.challenge)
+    assert.equal(options.user?.name, 'owner@poesia.pics')
+    await db.assertCount('passkey_challenges', 1)
   })
 })

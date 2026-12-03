@@ -8,23 +8,16 @@ import PasskeySetupLinkService from '#services/passkey_setup_link_service'
 export default class PasskeySetupChallengesController {
   @inject()
   async store({ params, request }: HttpContext, setupLinks: PasskeySetupLinkService) {
-    if (!request.hasValidSignature()) {
-      throw new InvalidSetupLinkException()
-    }
-
-    const userId = Number(params.userId)
-    const token = typeof request.qs().token === 'string' ? request.qs().token : undefined
-    const user = Number.isInteger(userId) ? await setupLinks.verify(userId, token) : null
-
-    if (!user) {
+    const verified = await setupLinks.verifyRequest(request, params.userId)
+    if (!verified) {
       throw new InvalidSetupLinkException()
     }
 
     await limiter
       .use({ requests: 10, duration: '1 minute' })
-      .consume(`passkey_setup_challenges_${user.id}`)
+      .consume(`passkey_setup_challenges_${verified.user.id}`)
 
     await User.passkeys.clearExpiredChallenges()
-    return user.createChallengeForRegistration()
+    return verified.user.createChallengeForRegistration()
   }
 }

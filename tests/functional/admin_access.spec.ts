@@ -1,4 +1,4 @@
-import { test } from '@japa/runner'
+import { test, timeTravel } from '@japa/runner'
 import ace from '@adonisjs/core/services/ace'
 import cache from '@adonisjs/cache/services/main'
 import limiter from '@adonisjs/limiter/services/main'
@@ -27,6 +27,22 @@ test.group('Admin auth and passkey endpoints', (group) => {
       assert.equal(res.headers.get('location'), '/admin/login')
     })
 
+  test('serves /admin/login in English with noindex, nofollow and disallows /admin/ in robots.txt', async ({
+    assert,
+  }) => {
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+
+    const loginRes = await fetch(`${baseUrl}/admin/login`)
+    assert.equal(loginRes.status, 200)
+    const html = await loginRes.text()
+    assert.include(html, 'lang="en"')
+    assert.match(html, /<meta[^>]*name="robots"[^>]*content="noindex, nofollow"/)
+
+    const robotsRes = await fetch(`${baseUrl}/robots.txt`)
+    assert.equal(robotsRes.status, 200)
+    assert.include(await robotsRes.text(), 'Disallow: /admin/')
+  })
+
   test('issues a WebAuthn login challenge and stores it in passkey_challenges', async ({
     assert,
     db,
@@ -51,7 +67,9 @@ test.group('Admin auth and passkey endpoints', (group) => {
     await db.assertCount('passkey_challenges', 1)
   })
 
-  test('throttles repeated login challenge requests from the same IP', async ({ assert }) => {
+  test('returns 429 JSON when login challenge requests exceed the IP rate limit', async ({
+    assert,
+  }) => {
     const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
     const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/admin/login')
 
@@ -76,16 +94,64 @@ test.group('Admin auth and passkey endpoints', (group) => {
         'X-XSRF-TOKEN': xsrfToken,
         'X-Forwarded-For': '198.51.100.12',
       },
-      redirect: 'manual',
     })
-    assert.equal(blocked.status, 302)
+    assert.equal(blocked.status, 429)
+    const body = (await blocked.json()) as { errors?: Array<{ message?: string }> }
+    assert.isString(body.errors?.[0]?.message)
+  })
+
+  test('rejects invalid payloads on POST /admin/login/passkey without signing in', async ({
+    assert,
+  }) => {
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/admin/login')
+
+    const malformed = await fetch(`${baseUrl}/admin/login/passkey`, {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Cookie': cookieHeader,
+        'X-XSRF-TOKEN': xsrfToken,
+      },
+      body: JSON.stringify({ response: {} }),
+    })
+    assert.equal(malformed.status, 422)
+
+    const forged = await fetch(`${baseUrl}/admin/login/passkey`, {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Cookie': cookieHeader,
+        'X-XSRF-TOKEN': xsrfToken,
+      },
+      body: JSON.stringify({
+        response: {
+          id: 'nonexistent-credential-id',
+          rawId: 'nonexistent-credential-id',
+          type: 'public-key',
+          response: {
+            clientDataJSON: Buffer.from('{}').toString('base64url'),
+            authenticatorData: Buffer.from('00').toString('base64url'),
+            signature: Buffer.from('00').toString('base64url'),
+          },
+          clientExtensionResults: {},
+        },
+      }),
+    })
+    assert.equal(forged.status, 400)
   })
 
   test('issues a registration challenge for a valid signed setup link and rejects tampered signatures', async ({
     assert,
     db,
   }) => {
-    const command = await ace.create(AdminSetup, ['--email=owner@poesia.pics', '--json'])
+    const command = await ace.create(AdminSetup, [
+      '--email=owner@poesia.pics',
+      '--expires=2 hours',
+      '--json',
+    ])
     await command.exec()
     command.assertSucceeded()
 
@@ -109,11 +175,15 @@ test.group('Admin auth and passkey endpoints', (group) => {
     )
     assert.isNotNull(scriptMatch)
     const pageJson = JSON.parse((scriptMatch![1] || scriptMatch![2]).trim()) as {
-      props: { valid: boolean; challengeUrl: string | null }
+      props: { valid: boolean; challengeUrl: string | null; registerUrl: string | null }
     }
     assert.isTrue(pageJson.props.valid)
     assert.isString(pageJson.props.challengeUrl)
+    assert.isString(pageJson.props.registerUrl)
     const challengeUrl = pageJson.props.challengeUrl!
+
+    // Advance past 15 minutes to verify --expires="2 hours" applies to the generated challenge URL
+    timeTravel('20 minutes')
 
     const validChallenge = await fetch(`${baseUrl}${challengeUrl}`, {
       method: 'POST',
@@ -132,7 +202,7 @@ test.group('Admin auth and passkey endpoints', (group) => {
     assert.equal(options.user?.name, 'owner@poesia.pics')
     await db.assertCount('passkey_challenges', 1)
 
-    const tampered = await fetch(`${baseUrl}/admin/setup/${userId}/challenge?token=fake`, {
+    const tamperedChallenge = await fetch(`${baseUrl}/admin/setup/${userId}/challenge?token=fake`, {
       method: 'POST',
       headers: {
         'Accept': 'application/json',
@@ -140,6 +210,18 @@ test.group('Admin auth and passkey endpoints', (group) => {
         'X-XSRF-TOKEN': xsrfToken,
       },
     })
-    assert.equal(tampered.status, 400)
+    assert.equal(tamperedChallenge.status, 400)
+
+    const tamperedRegister = await fetch(`${baseUrl}/admin/setup/${userId}/passkeys?token=fake`, {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/json',
+        'Cookie': cookieHeader,
+        'X-XSRF-TOKEN': xsrfToken,
+      },
+      body: JSON.stringify({ response: {} }),
+    })
+    assert.equal(tamperedRegister.status, 400)
   })
 })

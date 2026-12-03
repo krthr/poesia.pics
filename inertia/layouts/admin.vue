@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { usePage } from '@inertiajs/vue3'
+import { Head, usePage } from '@inertiajs/vue3'
 import { Form, Link } from '@adonisjs/inertia/vue'
 import DefaultLayout from '~/layouts/default.vue'
 import LucideIcon from '~/components/lucide_icon.vue'
@@ -20,6 +20,10 @@ const isPasskeys = computed(() => currentPath.value.startsWith('/admin/passkeys'
 
 <template>
   <DefaultLayout>
+    <Head>
+      <meta head-key="robots" name="robots" content="noindex, nofollow" />
+    </Head>
+
     <div class="admin-shell">
       <header class="admin-header">
         <div class="admin-header-inner">

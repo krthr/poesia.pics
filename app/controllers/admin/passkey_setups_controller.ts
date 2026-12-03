@@ -9,7 +9,8 @@ import { passkeyRegistrationValidator } from '#validators/passkey'
 export default class PasskeySetupsController {
   @inject()
   async create({ inertia, params, request }: HttpContext, setupLinks: PasskeySetupLinkService) {
-    if (!request.hasValidSignature()) {
+    const verified = await setupLinks.verifyRequest(request, params.userId)
+    if (!verified) {
       return inertia.render('admin/setup', {
         valid: false,
         account: null,
@@ -18,25 +19,14 @@ export default class PasskeySetupsController {
       })
     }
 
-    const userId = Number(params.userId)
-    const token = typeof request.qs().token === 'string' ? request.qs().token : undefined
-    const user = Number.isInteger(userId) ? await setupLinks.verify(userId, token) : null
-
-    if (!user || !token) {
-      return inertia.render('admin/setup', {
-        valid: false,
-        account: null,
-        challengeUrl: null,
-        registerUrl: null,
-      })
-    }
-
+    const { user, token, remainingSeconds } = verified
+    const expiresIn = `${remainingSeconds}s`
     const challengeUrl = signedUrlFor(
       'admin.setup.challenges.store',
       { userId: user.id },
       {
         qs: { token },
-        expiresIn: '15 minutes',
+        expiresIn,
       }
     )
 
@@ -45,7 +35,7 @@ export default class PasskeySetupsController {
       { userId: user.id },
       {
         qs: { token },
-        expiresIn: '15 minutes',
+        expiresIn,
       }
     )
 
@@ -62,24 +52,17 @@ export default class PasskeySetupsController {
     { auth, params, request, response, session }: HttpContext,
     setupLinks: PasskeySetupLinkService
   ) {
-    if (!request.hasValidSignature()) {
-      throw new InvalidSetupLinkException()
-    }
-
-    const userId = Number(params.userId)
-    const token = typeof request.qs().token === 'string' ? request.qs().token : undefined
-    const user = Number.isInteger(userId) ? await setupLinks.verify(userId, token) : null
-
-    if (!user || !token) {
+    const verified = await setupLinks.verifyRequest(request, params.userId)
+    if (!verified) {
       throw new InvalidSetupLinkException()
     }
 
     const payload = await request.validateUsing(passkeyRegistrationValidator)
-    const passkey = await user.registerPasskey(payload.response)
-    await setupLinks.consume(token)
+    const passkey = await verified.user.registerPasskey(payload.response)
+    await setupLinks.consume(verified.token)
 
-    await auth.use('web').login(user)
-    session.flash('passkeySignals', await user.getPasskeySignals())
+    await auth.use('web').login(verified.user)
+    session.flash('passkeySignals', await verified.user.getPasskeySignals())
     session.flash('success', `Passkey "${passkey.name}" registered. Welcome back.`)
 
     return response.redirect().toRoute('admin.dashboard')

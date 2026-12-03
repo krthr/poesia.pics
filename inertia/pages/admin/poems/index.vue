@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import { Form, Link, useRouter } from '@adonisjs/inertia/vue'
 import type { Data } from '@generated/data'
 import LucideIcon from '~/components/lucide_icon.vue'
+import { useI18n } from '~/composables/use_i18n'
 import AdminLayout from '~/layouts/admin.vue'
 import type { Paginated } from '~/types'
 import Guard from '~/utils/permissions.vue'
@@ -22,8 +23,16 @@ const props = defineProps<{
 }>()
 
 const router = useRouter()
+const { t } = useI18n()
 const searchInput = ref(props.filters.q ?? '')
 const confirmingDeleteId = ref<number | null>(null)
+
+watch(
+  () => props.filters.q,
+  (value) => {
+    searchInput.value = value ?? ''
+  }
+)
 
 const activeFilterQs = computed(() => ({
   ...(props.filters.status ? { status: props.filters.status } : {}),
@@ -135,7 +144,7 @@ function onLocaleChange(event: Event) {
         >
           <option value="">All moods</option>
           <option v-for="mood in MOODS" :key="mood.id" :value="mood.id">
-            {{ mood.id }}
+            {{ t(`moods.${mood.id}.label`) }}
           </option>
         </select>
 
