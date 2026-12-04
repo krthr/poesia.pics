@@ -9,7 +9,11 @@ const normalizedHost = host === '0.0.0.0' || host === '127.0.0.1' ? 'localhost' 
 let defaultOrigin = `http://${normalizedHost}:${port}`
 if (configuredAppUrl) {
   try {
-    defaultOrigin = new URL(configuredAppUrl).origin
+    const parsed = new URL(configuredAppUrl)
+    if (parsed.protocol === 'https:' && parsed.port === String(port)) {
+      parsed.port = ''
+    }
+    defaultOrigin = parsed.origin
   } catch {
     // Keep HOST/PORT fallback when APP_URL is not a full URL
   }

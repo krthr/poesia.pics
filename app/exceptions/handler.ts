@@ -98,6 +98,11 @@ export default class HttpExceptionHandler extends ExceptionHandler {
    * @note You should not attempt to send a response from this method.
    */
   async report(error: unknown, ctx: HttpContext) {
+    if (error instanceof Exception && error.code === 'E_INVALID_PASSKEY' && error.cause) {
+      ctx.logger.warn({ err: error.cause }, error.message)
+      return
+    }
+
     return super.report(error, ctx)
   }
 }
