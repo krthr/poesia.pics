@@ -6,7 +6,6 @@ import passkeyConfig from '#config/passkeys'
 import Role from '#models/role'
 import User from '#models/user'
 import PasskeySetupLinkService from '#services/passkey_setup_link_service'
-import env from '#start/env'
 
 const emailValidator = vine.create({
   email: vine.string().trim().toLowerCase().email(),
@@ -98,10 +97,9 @@ export default class AdminSetup extends BaseCommand {
 
     await user.assignRole(adminRole)
 
-    const prefixUrl = env.get('APP_URL') || passkeyConfig.origins[0]
     const { url } = await setupLinks.issue(user, {
       expiresIn: this.expires,
-      prefixUrl,
+      prefixUrl: passkeyConfig.origins[0],
     })
 
     if (this.json) {
