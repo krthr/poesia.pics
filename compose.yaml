@@ -52,6 +52,9 @@ services:
     environment:
       <<: *app-env
       APP_URL: ${SERVICE_URL_APP_3333}
+      PASSKEY_RP_NAME: ${PASSKEY_RP_NAME:-}
+      PASSKEY_RP_ID: ${PASSKEY_RP_ID:-}
+      PASSKEY_ORIGINS: ${PASSKEY_ORIGINS:-}
     volumes:
       - database:/data
       - storage:/storage

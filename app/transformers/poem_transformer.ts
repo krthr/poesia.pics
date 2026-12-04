@@ -2,6 +2,7 @@ import { DateTime } from 'luxon'
 import { inject } from '@adonisjs/core'
 import { HttpContext } from '@adonisjs/core/http'
 import { BaseTransformer } from '@adonisjs/core/transformers'
+import { urlFor } from '@adonisjs/core/services/url_builder'
 import drive from '@adonisjs/drive/services/main'
 import type Poem from '#models/poem'
 import { Locale } from '#shared/locale'
@@ -88,6 +89,67 @@ export default class PoemTransformer extends BaseTransformer<Poem> {
         }),
         remainingRatio,
       },
+    }
+  }
+
+  @inject()
+  forAdminList({ i18n }: HttpContext) {
+    const poem = this.resource
+    const now = DateTime.now()
+    const isExpired = poem.isExpired(now)
+    const moodId = poem.mood in MOODS_BY_ID ? poem.mood : 'nostalgic'
+    const moodLabel = i18n.t(`moods.${moodId}.label`)
+
+    return {
+      ...this.pick(poem, ['id', 'slug', 'mood', 'locale']),
+      title: poem.title,
+      moodLabel,
+      status: isExpired ? ('expired' as const) : ('active' as const),
+      createdAt: {
+        raw: poem.createdAt.toISO() ?? '',
+        formatted: i18n.formatDate(poem.createdAt, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }),
+      },
+      expiresAt: {
+        raw: poem.expiresAt.toISO() ?? '',
+        formatted: i18n.formatDate(poem.expiresAt, {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }),
+      },
+    }
+  }
+
+  @inject()
+  async forAdminDetail(ctx: HttpContext) {
+    const poem = this.resource
+    const base = this.forAdminList(ctx)
+    const photoUrl = poem.photoKey ? await drive.use().getUrl(poem.photoKey) : null
+    const stanzas = (poem.body ?? '')
+      .split(/\n{2,}/)
+      .map((stanza) => stanza.trim())
+      .filter(Boolean)
+
+    return {
+      ...base,
+      model: poem.model,
+      expiredAt: poem.expiredAt
+        ? {
+            raw: poem.expiredAt.toISO() ?? '',
+            formatted: ctx.i18n.formatDate(poem.expiredAt, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            }),
+          }
+        : null,
+      stanzas,
+      photoUrl,
+      photoWidth: poem.photoWidth,
+      photoHeight: poem.photoHeight,
+      palette: poem.moodPalette(),
+      publicPath: urlFor(poem.locale === 'en' ? 'en.poem.show' : 'poem.show', { id: poem.slug }),
     }
   }
 }

@@ -4,6 +4,17 @@
  */
 
 export const controllers = {
+  admin: {
+    Dashboard: () => import('#controllers/admin/dashboard_controller'),
+    PasskeyLoginChallenges: () => import('#controllers/admin/passkey_login_challenges_controller'),
+    PasskeyRegistrationChallenges: () => import('#controllers/admin/passkey_registration_challenges_controller'),
+    PasskeySetupChallenges: () => import('#controllers/admin/passkey_setup_challenges_controller'),
+    PasskeySetups: () => import('#controllers/admin/passkey_setups_controller'),
+    Passkeys: () => import('#controllers/admin/passkeys_controller'),
+    PoemExpirations: () => import('#controllers/admin/poem_expirations_controller'),
+    Poems: () => import('#controllers/admin/poems_controller'),
+    Sessions: () => import('#controllers/admin/sessions_controller'),
+  },
   PoemOgImages: () => import('#controllers/poem_og_images_controller'),
   Poems: () => import('#controllers/poems_controller'),
 }
