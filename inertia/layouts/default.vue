@@ -1,12 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import LucideIcon from '~/components/lucide_icon.vue'
 import { useI18n } from '~/composables/use_i18n'
+import { sendPasskeySignals } from '~/utils/passkeys'
 
 const page = usePage()
 const { t } = useI18n()
 const dismissed = ref(false)
+let stopSignalsWatcher: (() => void) | undefined
 
 watch(
   () => [page.flash.error, page.flash.success, page.url],
@@ -14,6 +16,22 @@ watch(
     dismissed.value = false
   }
 )
+
+onMounted(() => {
+  stopSignalsWatcher = watch(
+    () => page.flash.passkeySignals,
+    (signals) => {
+      if (signals && signals.length > 0) {
+        sendPasskeySignals(signals)
+      }
+    },
+    { immediate: true }
+  )
+})
+
+onUnmounted(() => {
+  stopSignalsWatcher?.()
+})
 
 const flash = computed<{ tone: 'error' | 'success'; message: string } | null>(() => {
   if (dismissed.value) {
@@ -54,7 +72,7 @@ const flash = computed<{ tone: 'error' | 'success'; message: string } | null>(()
 <style scoped>
 .flash-region {
   position: fixed;
-  top: 20px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;

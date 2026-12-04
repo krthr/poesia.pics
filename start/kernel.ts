@@ -22,7 +22,15 @@ server.use([
   () => import('#middleware/inertia_middleware'),
 ])
 
+router.use([
+  () => import('@adonisjs/auth/initialize_auth_middleware'),
+  () => import('#middleware/initialize_bouncer_middleware'),
+])
+
 export const middleware = router.named({
+  authorize: () => import('#middleware/authorize_middleware'),
+  guest: () => import('#middleware/guest_middleware'),
+  auth: () => import('#middleware/auth_middleware'),
   session: () => import('@adonisjs/session/session_middleware'),
   bodyparser: () => import('@adonisjs/core/bodyparser_middleware'),
   shield: () => import('@adonisjs/shield/shield_middleware'),
