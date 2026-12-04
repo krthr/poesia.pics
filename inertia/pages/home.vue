@@ -6,10 +6,12 @@ import LucideIcon from '~/components/lucide_icon.vue'
 import MoodFieldCanvas from '~/components/mood_field_canvas.vue'
 import MoodSwatch from '~/components/mood_swatch.vue'
 import PoesiaHead from '~/components/poesia_head.vue'
+import SiteCredits from '~/components/site_credits.vue'
 import { useI18n } from '~/composables/use_i18n'
 import { usePoemDraft } from '~/composables/use_poem_draft'
 import DefaultLayout from '~/layouts/default.vue'
 import { getClampedPhotoRatio } from '~/utils/photo_frame'
+import { SITE_CREDITS } from '#shared/credits'
 import { SITE_BASE_URL } from '#shared/locale'
 import { MOODS, MOODS_BY_ID, NEUTRAL_SHADER } from '#shared/moods'
 import type { MoodId } from '#types/moods'
@@ -18,36 +20,47 @@ defineOptions({ layout: DefaultLayout })
 
 const { locale, homeRoute, aboutRoute, privacyRoute, canonicalUrl, t } = useI18n()
 
-const homeJsonLd = computed(() => ({
-  '@context': 'https://schema.org',
-  '@graph': [
-    {
-      '@type': 'WebSite',
-      '@id': `${SITE_BASE_URL}/#website`,
-      'name': 'poesia.pics',
-      'url': canonicalUrl.value,
-      'description': t('meta.description'),
-      'inLanguage': locale.value,
-    },
-    {
-      '@type': 'WebApplication',
-      '@id': `${SITE_BASE_URL}/#webapp`,
-      'name': t('meta.appName'),
-      'alternateName': 'poesia.pics',
-      'url': canonicalUrl.value,
-      'description': t('meta.description'),
-      'inLanguage': locale.value,
-      'applicationCategory': 'EntertainmentApplication',
-      'operatingSystem': 'Any',
-      'isAccessibleForFree': true,
-      'offers': {
-        '@type': 'Offer',
-        'price': 0,
-        'priceCurrency': 'USD',
+const homeJsonLd = computed(() => {
+  const creator = {
+    '@type': 'Person',
+    'name': SITE_CREDITS.creatorName,
+    'url': SITE_CREDITS.githubUrl,
+    'sameAs': [SITE_CREDITS.instagramUrl, SITE_CREDITS.githubUrl],
+  }
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'WebSite',
+        '@id': `${SITE_BASE_URL}/#website`,
+        'name': 'poesia.pics',
+        'url': canonicalUrl.value,
+        'description': t('meta.description'),
+        'inLanguage': locale.value,
+        'author': creator,
       },
-    },
-  ],
-}))
+      {
+        '@type': 'WebApplication',
+        '@id': `${SITE_BASE_URL}/#webapp`,
+        'name': t('meta.appName'),
+        'alternateName': 'poesia.pics',
+        'url': canonicalUrl.value,
+        'description': t('meta.description'),
+        'inLanguage': locale.value,
+        'applicationCategory': 'EntertainmentApplication',
+        'operatingSystem': 'Any',
+        'isAccessibleForFree': true,
+        'author': creator,
+        'offers': {
+          '@type': 'Offer',
+          'price': 0,
+          'priceCurrency': 'USD',
+        },
+      },
+    ],
+  }
+})
 const router = useRouter()
 const { draft, setPhotoFile, setPhotoDimensions, markPreviewFailed, setMood, resetDraft } =
   usePoemDraft()
@@ -508,6 +521,10 @@ function writePoem() {
           </Link>
         </div>
       </div>
+
+      <footer class="compose-footer">
+        <SiteCredits />
+      </footer>
     </main>
   </div>
 </template>
@@ -810,14 +827,6 @@ function writePoem() {
   text-align: center;
 }
 
-.field-hint.is-error {
-  padding: 6px 12px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.9);
-  color: #9e2a2b !important;
-  text-shadow: none !important;
-}
-
 /* ===========================
    RIGHT COMPOSE COLUMN (DESKTOP)
    =========================== */
@@ -826,7 +835,7 @@ function writePoem() {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: calc(36 * var(--u)) calc(88 * var(--u)) calc(48 * var(--u)) calc(88 * var(--u));
+  padding: calc(36 * var(--u)) calc(88 * var(--u)) calc(36 * var(--u)) calc(88 * var(--u));
 }
 
 .compose-nav {
@@ -1024,6 +1033,13 @@ function writePoem() {
   color: var(--ink);
 }
 
+.compose-footer {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
 /* ===========================
    WIDE / SHORT WINDOWS (> 1240px)
    When height, not width, limits the scale (ultrawide monitors, short windows),
@@ -1063,8 +1079,7 @@ function writePoem() {
   }
 
   .field-hint.mobile-only,
-  .write-hint.mobile-only,
-  .drop-error.mobile-only {
+  .write-hint.mobile-only {
     display: block !important;
   }
 
@@ -1116,13 +1131,6 @@ function writePoem() {
     font-size: 14px;
     color: var(--ink);
     text-decoration: none;
-  }
-
-  .drop-error {
-    margin: 0;
-    font-size: 12px;
-    color: #9e2a2b;
-    text-align: center;
   }
 
   .photo-print-mobile {
@@ -1253,6 +1261,11 @@ function writePoem() {
 
   .mobile-privacy:hover {
     color: var(--ink);
+  }
+
+  .compose-footer {
+    justify-content: center;
+    margin-top: 12px;
   }
 }
 </style>

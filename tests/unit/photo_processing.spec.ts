@@ -1,8 +1,14 @@
+import { writeFile } from 'node:fs/promises'
+import { dirname, join } from 'node:path'
 import { test } from '@japa/runner'
 import sharp from 'sharp'
 import InvalidPhotoException from '#exceptions/invalid_photo_exception'
 import PhotoProcessingService from '#services/photo_processing_service'
-import { createTempFile, createTestImageBuffer } from '#tests/helpers/poem_fakes'
+import {
+  createMinimalHeicBuffer,
+  createTempFile,
+  createTestImageBuffer,
+} from '#tests/helpers/poem_fakes'
 
 test.group('PhotoProcessingService', () => {
   test('resizes landscape images to fit within display and AI bounds while preserving aspect ratio', async ({
@@ -155,6 +161,123 @@ test.group('PhotoProcessingService', () => {
 
     try {
       const service = new PhotoProcessingService()
+      await assert.rejects(() => service.process(file.path), InvalidPhotoException)
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('reads converted.jpg when heif-convert writes a single JPEG alongside auxiliary outputs', async ({
+    assert,
+  }) => {
+    const file = await createTempFile('single.heic', createMinimalHeicBuffer())
+    const primaryJpeg = await createTestImageBuffer({ width: 1000, height: 750, format: 'jpeg' })
+    const depthJpeg = await createTestImageBuffer({ width: 400, height: 400, format: 'jpeg' })
+
+    try {
+      // Replace external heif-convert binary with a deterministic filesystem writer
+      const service = new PhotoProcessingService({
+        runCommand: async (command, args) => {
+          if (command !== 'heif-convert') {
+            throw new Error(`Unexpected command: ${command}`)
+          }
+          const workDir = dirname(args[3])
+          await writeFile(join(workDir, 'converted.jpg'), primaryJpeg)
+          await writeFile(join(workDir, 'converted-depth.jpg'), depthJpeg)
+        },
+      })
+
+      const processed = await service.process(file.path)
+
+      assert.equal(processed.displayExtension, 'webp')
+      assert.equal(processed.width, 1000)
+      assert.equal(processed.height, 750)
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('falls back to converted-1.jpg when heif-convert writes numbered outputs for multi-image HEIC files', async ({
+    assert,
+  }) => {
+    const file = await createTempFile('portrait.heic', createMinimalHeicBuffer())
+    const primaryJpeg = await createTestImageBuffer({ width: 1600, height: 900, format: 'jpeg' })
+    const secondaryJpeg = await createTestImageBuffer({ width: 600, height: 600, format: 'jpeg' })
+
+    try {
+      // Simulate heif-convert writing converted-1.jpg and converted-2.jpg for multi-image iPhone HEIC
+      const service = new PhotoProcessingService({
+        runCommand: async (command, args) => {
+          if (command !== 'heif-convert') {
+            throw new Error(`Unexpected command: ${command}`)
+          }
+          const workDir = dirname(args[3])
+          await writeFile(join(workDir, 'converted-1.jpg'), primaryJpeg)
+          await writeFile(join(workDir, 'converted-2.jpg'), secondaryJpeg)
+        },
+      })
+
+      const processed = await service.process(file.path)
+
+      assert.equal(processed.displayExtension, 'webp')
+      assert.equal(processed.width, 1200)
+      assert.equal(processed.height, 675)
+
+      const aiMeta = await sharp(processed.aiBuffer).metadata()
+      assert.equal(aiMeta.format, 'jpeg')
+      assert.equal(aiMeta.width, 1024)
+      assert.equal(aiMeta.height, 576)
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('falls back to the first generated JPEG in numeric order when neither converted.jpg nor converted-1.jpg exists', async ({
+    assert,
+  }) => {
+    const file = await createTempFile('burst.heic', createMinimalHeicBuffer())
+    const frameTwoJpeg = await createTestImageBuffer({ width: 1000, height: 500, format: 'jpeg' })
+    const frameTenJpeg = await createTestImageBuffer({ width: 500, height: 500, format: 'jpeg' })
+
+    try {
+      // Simulate heif-convert writing numbered outputs starting past 1 alongside non-JPEG files
+      const service = new PhotoProcessingService({
+        runCommand: async (command, args) => {
+          if (command !== 'heif-convert') {
+            throw new Error(`Unexpected command: ${command}`)
+          }
+          const workDir = dirname(args[3])
+          await writeFile(join(workDir, 'metadata.txt'), 'ignored')
+          await writeFile(join(workDir, 'converted-10.jpg'), frameTenJpeg)
+          await writeFile(join(workDir, 'converted-2.jpg'), frameTwoJpeg)
+        },
+      })
+
+      const processed = await service.process(file.path)
+
+      assert.equal(processed.width, 1000)
+      assert.equal(processed.height, 500)
+    } finally {
+      await file.cleanup()
+    }
+  })
+
+  test('throws InvalidPhotoException when heif-convert exits without writing any JPEG output', async ({
+    assert,
+  }) => {
+    const file = await createTempFile('empty.heic', createMinimalHeicBuffer())
+
+    try {
+      // Simulate heif-convert succeeding with no JPEG output and no fallback converter available
+      const service = new PhotoProcessingService({
+        runCommand: async (command) => {
+          if (command === 'heif-convert') {
+            return
+          }
+          throw new Error(`Converter unavailable: ${command}`)
+        },
+      })
+
       await assert.rejects(() => service.process(file.path), InvalidPhotoException)
     } finally {
       await file.cleanup()

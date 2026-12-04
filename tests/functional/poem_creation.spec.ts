@@ -78,6 +78,115 @@ test.group('Poem creation and expiration', (group) => {
       await db.assertEmpty('poems')
     })
 
+  test('accepts a 20 MB photo upload even with multipart overhead', async ({ assert, swap }) => {
+    using fakeDisk = drive.fake('fs')
+    // Replace OpenRouter API calls with a deterministic fake poem generator
+    swap(PoemGenerationService, new FakePoemGenerationService())
+
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/')
+    const baseJpeg = await createTestImageBuffer({ width: 200, height: 200, format: 'jpeg' })
+    const exactLimitBuffer = Buffer.concat([
+      baseJpeg,
+      Buffer.alloc(20 * 1024 * 1024 - baseJpeg.length),
+    ])
+
+    const res = await postPoemUpload({
+      baseUrl,
+      path: '/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer: exactLimitBuffer,
+      fileName: 'exact-20mb.jpg',
+      mood: 'romantic',
+      referer: `${baseUrl}/`,
+    })
+
+    assert.equal(res.status, 302)
+    const location = res.headers.get('location') ?? ''
+    assert.match(location, /\/p\/[A-Za-z0-9_-]{10}$/)
+    const slug = location.split('/p/')[1]!
+    fakeDisk.assertExists(`poems/${slug}.webp`)
+  })
+
+  test(
+    'rejects uploads exceeding the 20 MB limit on {path} ({caseLabel}) without persisting a poem'
+  )
+    .with([
+      {
+        caseLabel: 'Vine 20 MB limit, es',
+        path: '/poems',
+        homePath: '/',
+        sizeBytes: 20 * 1024 * 1024 + 64 * 1024,
+      },
+      {
+        caseLabel: 'Vine 20 MB limit, en',
+        path: '/en/poems',
+        homePath: '/en',
+        sizeBytes: 20 * 1024 * 1024 + 64 * 1024,
+      },
+      {
+        caseLabel: 'bodyparser 413 limit, es',
+        path: '/poems',
+        homePath: '/',
+        sizeBytes: 21 * 1024 * 1024 + 64 * 1024,
+      },
+      {
+        caseLabel: 'bodyparser 413 limit, en',
+        path: '/en/poems',
+        homePath: '/en',
+        sizeBytes: 21 * 1024 * 1024 + 64 * 1024,
+      },
+    ] as const)
+    .run(async ({ assert, db, swap }, { path, homePath, sizeBytes }) => {
+      using fakeDisk = drive.fake('fs')
+      void fakeDisk
+      // Replace OpenRouter API calls so oversized upload tests stay isolated from external calls
+      swap(PoemGenerationService, new FakePoemGenerationService())
+
+      const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+      const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, homePath)
+      const oversizedBuffer = Buffer.alloc(sizeBytes)
+
+      const res = await postPoemUpload({
+        baseUrl,
+        path,
+        cookieHeader,
+        xsrfToken,
+        imageBuffer: oversizedBuffer,
+        fileName: 'oversized.jpg',
+        mood: 'romantic',
+        referer: `${baseUrl}${homePath}`,
+      })
+
+      assert.equal(res.status, 302)
+      assert.equal(res.headers.get('location'), `${baseUrl}${homePath}`)
+      await db.assertEmpty('poems')
+    })
+
+  test('redirects oversized POST /en/poems back to /en when Referer header is absent', async ({
+    assert,
+    db,
+  }) => {
+    const baseUrl = `http://${process.env.HOST ?? 'localhost'}:${process.env.PORT ?? '3333'}`
+    const { cookieHeader, xsrfToken } = await fetchCsrfContext(baseUrl, '/en')
+    const oversizedBuffer = Buffer.alloc(21 * 1024 * 1024 + 64 * 1024)
+
+    const res = await postPoemUpload({
+      baseUrl,
+      path: '/en/poems',
+      cookieHeader,
+      xsrfToken,
+      imageBuffer: oversizedBuffer,
+      fileName: 'oversized.jpg',
+      mood: 'romantic',
+    })
+
+    assert.equal(res.status, 302)
+    assert.equal(res.headers.get('location'), '/en')
+    await db.assertEmpty('poems')
+  })
+
   test('GET /p/:slug returns 410 Gone with the localized Spanish disappeared page for an expired poem', async ({
     assert,
   }) => {
