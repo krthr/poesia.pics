@@ -129,12 +129,4 @@ export default class Poem extends PoemSchema {
 
     return true
   }
-
-  async deleteWithAssets(): Promise<void> {
-    if (this.photoKey) {
-      await drive.use().delete(this.photoKey)
-    }
-    await drive.use().delete(this.ogImageKey())
-    await this.delete()
-  }
 }

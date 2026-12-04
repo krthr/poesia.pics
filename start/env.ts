@@ -58,13 +58,4 @@ export default await Env.create(new URL('../', import.meta.url), {
   OPENROUTER_API_KEY: Env.schema.secret.optional(),
   OPENROUTER_MODEL: Env.schema.string.optional(),
   OPENROUTER_FALLBACK_MODELS: Env.schema.string.optional(),
-
-  /*
-  |----------------------------------------------------------
-  | Variables for WebAuthn passkeys (@adonisplus/persona)
-  |----------------------------------------------------------
-  */
-  PASSKEY_RP_NAME: Env.schema.string.optional(),
-  PASSKEY_RP_ID: Env.schema.string.optional(),
-  PASSKEY_ORIGINS: Env.schema.string.optional(),
 })

@@ -2,8 +2,6 @@ import { indexPages } from '@adonisjs/inertia'
 import { indexEntities } from '@adonisjs/core/generators'
 import { defineConfig } from '@adonisjs/core/app'
 import { generateRegistry } from '@tuyau/core/hooks'
-import { indexPolicies } from '@adonisjs/bouncer'
-import { indexPermissions } from '@adonisplus/permissions'
 
 export default defineConfig({
   /*
@@ -34,7 +32,6 @@ export default defineConfig({
     () => import('@adonisjs/inertia/commands'),
     () => import('@adonisjs/queue/commands'),
     () => import('@adonisjs/cache/commands'),
-    () => import('@adonisjs/bouncer/commands'),
   ],
 
   /*
@@ -68,9 +65,6 @@ export default defineConfig({
     () => import('@adonisjs/drive/drive_provider'),
     () => import('@adonisjs/queue/queue_provider'),
     () => import('@adonisjs/cache/cache_provider'),
-    () => import('@adonisjs/auth/auth_provider'),
-    () => import('@adonisjs/bouncer/bouncer_provider'),
-    () => import('@adonisplus/persona/persona_provider'),
   ],
 
   /*
@@ -156,8 +150,6 @@ export default defineConfig({
       }),
       indexPages({ framework: 'vue3' }),
       generateRegistry(),
-      indexPolicies(),
-      indexPermissions(),
     ],
     buildStarting: [() => import('@adonisjs/vite/build_hook')],
   },

@@ -5,19 +5,15 @@
   ],
   "stack": "vue",
   "packages": [
-    "@adonisjs/auth",
-    "@adonisjs/bouncer",
-    "@adonisjs/cache",
     "@adonisjs/core",
     "@adonisjs/drive",
     "@adonisjs/inertia",
     "@adonisjs/limiter",
     "@adonisjs/lucid",
     "@adonisjs/session",
-    "@adonisplus/permissions",
-    "@adonisplus/persona",
     "@vinejs/vine",
-    "edge.js"
+    "edge.js",
+    "@adonisjs/cache"
   ],
   "exclude": []
 }

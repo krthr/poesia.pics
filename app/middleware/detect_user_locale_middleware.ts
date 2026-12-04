@@ -20,11 +20,6 @@ export default class DetectUserLocaleMiddleware {
    * strategy (`es` on `/`, `en` on `/en/...`).
    */
   protected getRequestLocale(ctx: HttpContext) {
-    const pathname = ctx.request.url().split(/[?#]/, 1)[0] || '/'
-    if (pathname === '/admin' || pathname.startsWith('/admin/')) {
-      return 'en'
-    }
-
     return Locale.fromUrl(ctx.request.url()).code
   }
 
