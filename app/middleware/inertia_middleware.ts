@@ -32,14 +32,19 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       siteBaseUrl: ctx.inertia.always(siteBaseUrl),
       translations: ctx.inertia.always(translations),
       user: ctx.inertia.always(auth?.user ? UserTransformer.transform(auth.user) : undefined),
-      userPermissions: ctx.inertia.once(async () => {
-        if (!auth?.user) {
-          return [] as PermissionKey[]
-        }
+      userPermissions: ctx.inertia.once(
+        async () => {
+          if (!auth?.user) {
+            return [] as PermissionKey[]
+          }
 
-        const access = await permissions.createAccessFor(auth.user)
-        return access.permissions() as PermissionKey[]
-      }),
+          const access = await permissions.createAccessFor(auth.user)
+          return access.permissions() as PermissionKey[]
+        },
+        {
+          key: auth?.user ? `userPermissions:${auth.user.id}` : 'userPermissions:guest',
+        }
+      ),
     }
   }
 

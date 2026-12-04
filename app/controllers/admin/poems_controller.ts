@@ -9,6 +9,8 @@ const VALID_LOCALES = new Set(['es', 'en'])
 
 export default class PoemsController {
   async index({ inertia, request }: HttpContext) {
+    inertia.encryptHistory()
+
     const rawStatus = String(request.input('status', '')).trim()
     const rawMood = String(request.input('mood', '')).trim()
     const rawLocale = String(request.input('locale', '')).trim()
@@ -60,6 +62,8 @@ export default class PoemsController {
   }
 
   show({ inertia, params }: HttpContext) {
+    inertia.encryptHistory()
+
     return inertia.render('admin/poems/show', {
       poem: async () => {
         // Global read: poems are anonymous public submissions moderated globally by the admin panel.

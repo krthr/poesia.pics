@@ -4,11 +4,17 @@ import limiter from '@adonisjs/limiter/services/main'
 import InvalidSetupLinkException from '#exceptions/invalid_setup_link_exception'
 import User from '#models/user'
 import PasskeySetupLinkService from '#services/passkey_setup_link_service'
+import { passkeySetupTokenValidator } from '#validators/passkey'
 
 export default class PasskeySetupChallengesController {
   @inject()
   async store({ params, request }: HttpContext, setupLinks: PasskeySetupLinkService) {
-    const verified = await setupLinks.verifyRequest(request, params.userId)
+    if (!request.hasValidSignature()) {
+      throw new InvalidSetupLinkException()
+    }
+
+    const { token } = await request.validateUsing(passkeySetupTokenValidator)
+    const verified = await setupLinks.verify(Number(params.userId), token)
     if (!verified) {
       throw new InvalidSetupLinkException()
     }

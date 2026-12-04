@@ -1,11 +1,10 @@
 import cache from '@adonisjs/cache/services/main'
 import string from '@adonisjs/core/helpers/string'
-import type { HttpContext } from '@adonisjs/core/http'
 import router from '@adonisjs/core/services/router'
 import { signedUrlFor } from '@adonisjs/core/services/url_builder'
 import User from '#models/user'
 import { permissions } from '#start/permissions'
-import type { SetupTokenRecord, VerifiedSetupRequest } from '#types/passkey_setup'
+import type { SetupTokenRecord, VerifiedSetupToken } from '#types/passkey_setup'
 
 const SETUP_CACHE_NAMESPACE = 'admin_passkey_setup'
 
@@ -40,17 +39,8 @@ export default class PasskeySetupLinkService {
     return { token, url }
   }
 
-  async verifyRequest(
-    request: HttpContext['request'],
-    rawUserId: unknown
-  ): Promise<VerifiedSetupRequest | null> {
-    if (!request.hasValidSignature()) {
-      return null
-    }
-
-    const userId = Number(rawUserId)
-    const token = typeof request.qs().token === 'string' ? request.qs().token : undefined
-    if (!Number.isInteger(userId) || !token) {
+  async verify(userId: number, token: string): Promise<VerifiedSetupToken | null> {
+    if (!Number.isInteger(userId)) {
       return null
     }
 

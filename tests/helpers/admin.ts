@@ -1,8 +1,49 @@
+import type { BrowserContext, Page } from 'playwright'
 import string from '@adonisjs/core/helpers/string'
 import { UserFactory } from '#database/factories/user_factory'
 import Role from '#models/role'
 import User from '#models/user'
 import type { PermissionKey } from '#start/permissions'
+
+export async function attachVirtualAuthenticator(
+  browserContext: BrowserContext,
+  page: Page,
+  options: { transport?: 'internal' | 'usb' } = {}
+) {
+  const cdp = await browserContext.newCDPSession(page)
+  await cdp.send('WebAuthn.enable')
+  const { authenticatorId } = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+    options: {
+      protocol: 'ctap2',
+      transport: options.transport ?? 'internal',
+      hasResidentKey: true,
+      hasUserVerification: true,
+      isUserVerified: true,
+      automaticPresenceSimulation: true,
+    },
+  })
+
+  return {
+    authenticatorId,
+    async addBackupDevice() {
+      const result = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+        options: {
+          protocol: 'ctap2',
+          transport: 'usb',
+          hasResidentKey: true,
+          hasUserVerification: true,
+          isUserVerified: true,
+          automaticPresenceSimulation: true,
+        },
+      })
+      return result.authenticatorId
+    },
+    async detach() {
+      await cdp.send('WebAuthn.removeVirtualAuthenticator', { authenticatorId }).catch(() => {})
+      await cdp.detach().catch(() => {})
+    },
+  }
+}
 
 export async function setupAdminUser(
   overrides: { email?: string; fullName?: string | null } = {}

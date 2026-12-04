@@ -1,4 +1,5 @@
-import { test } from '@japa/runner'
+import { DateTime } from 'luxon'
+import { freezeTime, test } from '@japa/runner'
 import ace from '@adonisjs/core/services/ace'
 import { urlFor } from '@adonisjs/core/services/url_builder'
 import cache from '@adonisjs/cache/services/main'
@@ -6,7 +7,12 @@ import drive from '@adonisjs/drive/services/main'
 import testUtils from '@adonisjs/core/services/test_utils'
 import AdminSetup from '#commands/admin_setup'
 import User from '#models/user'
-import { seedStoredPasskey, setupAdminUser, setupUserWithPermissions } from '#tests/helpers/admin'
+import {
+  attachVirtualAuthenticator,
+  seedStoredPasskey,
+  setupAdminUser,
+  setupUserWithPermissions,
+} from '#tests/helpers/admin'
 import { setupActivePoem, setupExpiredPoem } from '#tests/helpers/poem_fakes'
 
 test.group('Admin panel browser flows', (group) => {
@@ -44,7 +50,52 @@ test.group('Admin panel browser flows', (group) => {
     await page.assertNotVisible(page.getByRole('heading', { name: 'Editorial desk', exact: true }))
   })
 
-  test('renders overview stats and recent poems for an authorized admin', async ({
+  test('omits recentPoems from GET /admin and its partial reload when user lacks admin:poem.view', async ({
+    visit,
+    route,
+    browserContext,
+    assert,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const dashboardOnlyUser = await setupUserWithPermissions(['admin:panel.access'])
+    await setupActivePoem({ slug: 'secret0001', title: 'Hidden from dashboard-only user' })
+    await setupExpiredPoem({ slug: 'secret0002' })
+
+    await browserContext.loginAs(dashboardOnlyUser)
+
+    const page = await visit(route('admin.dashboard'))
+    await page.assertVisible(page.getByRole('heading', { name: 'Editorial desk', exact: true }))
+    await page.assertNotVisible(page.getByText('Hidden from dashboard-only user', { exact: true }))
+
+    const initialRes = await browserContext.request.get(route('admin.dashboard'))
+    assert.equal(initialRes.status(), 200)
+    const html = await initialRes.text()
+    const scriptMatch = html.match(
+      /<script[^>]*type="application\/json"[^>]*data-page="app"[^>]*>([\s\S]*?)<\/script>|<script[^>]*data-page="app"[^>]*type="application\/json"[^>]*>([\s\S]*?)<\/script>/
+    )
+    assert.isNotNull(scriptMatch)
+    const initialPage = JSON.parse((scriptMatch![1] || scriptMatch![2]).trim()) as {
+      version: string
+      props: { recentPoems: unknown[] }
+    }
+    assert.deepEqual(initialPage.props.recentPoems, [])
+
+    const partialRes = await browserContext.request.get(route('admin.dashboard'), {
+      headers: {
+        'X-Inertia': 'true',
+        'X-Inertia-Version': initialPage.version,
+        'X-Inertia-Partial-Component': 'admin/dashboard',
+        'X-Inertia-Partial-Data': 'recentPoems',
+      },
+    })
+    assert.equal(partialRes.status(), 200)
+    const partialJson = (await partialRes.json()) as { props: { recentPoems: unknown[] } }
+    assert.deepEqual(partialJson.props.recentPoems, [])
+  })
+
+  test('renders accurate overview stats, mood/locale breakdowns, and recent poems', async ({
     visit,
     route,
     browserContext,
@@ -52,21 +103,78 @@ test.group('Admin panel browser flows', (group) => {
     using fakeDisk = drive.fake('fs')
     void fakeDisk
 
+    const now = DateTime.fromISO('2026-12-03T12:00:00.000Z')
+    freezeTime(now.toJSDate())
+
     const admin = await setupAdminUser({ email: 'owner@poesia.pics' })
     await seedStoredPasskey(admin, { name: 'MacBook Pro' })
-    await setupActivePoem({ slug: 'livepoem01', title: 'Agua en calma', mood: 'nostalgic' })
-    await setupExpiredPoem({ slug: 'oldpoem001' })
+    await seedStoredPasskey(admin, { name: 'YubiKey', backedUp: false })
+
+    await setupActivePoem({
+      slug: 'livepoem01',
+      title: 'Agua en calma',
+      mood: 'nostalgic',
+      locale: 'es',
+      createdAt: now.minus({ hours: 2 }),
+      expiresAt: now.plus({ hours: 22 }),
+    })
+    await setupActivePoem({
+      slug: 'livepoem02',
+      title: 'Warm evening',
+      mood: 'romantic',
+      locale: 'en',
+      createdAt: now.minus({ hours: 5 }),
+      expiresAt: now.plus({ hours: 19 }),
+    })
+    const oldPoem = await setupExpiredPoem({
+      slug: 'oldpoem001',
+      mood: 'nostalgic',
+      locale: 'es',
+    })
+    oldPoem.createdAt = now.minus({ hours: 48 })
+    await oldPoem.save()
 
     await browserContext.loginAs(admin)
     const page = await visit(route('admin.dashboard'))
 
     await page.assertPath(route('admin.dashboard'))
     await page.assertVisible(page.getByRole('heading', { name: 'Editorial desk', exact: true }))
-    await page.assertVisible(page.getByText('Agua en calma', { exact: true }))
     await page.assertVisible(page.getByText('owner@poesia.pics', { exact: true }))
+    await page.assertVisible(page.getByText('Agua en calma', { exact: true }))
+
+    await page.assertTextContains('[data-testid="stat-active-poems"] strong', '2')
+    await page.assertTextContains('[data-testid="stat-poems-last-24h"] strong', '2')
+    await page.assertTextContains('[data-testid="stat-total-poems"] strong', '3')
+    await page.assertTextContains('[data-testid="stat-total-poems"]', '1 expired')
+    await page.assertTextContains('[data-testid="stat-passkeys"] strong', '2')
+
+    const nostalgicRow = page
+      .getByRole('listitem')
+      .filter({ has: page.getByText('Nostalgic', { exact: true }) })
+    await page.assertTextContains(nostalgicRow, '2')
+
+    const romanticRow = page
+      .getByRole('listitem')
+      .filter({ has: page.getByText('Romantic', { exact: true }) })
+    await page.assertTextContains(romanticRow, '1')
+
+    const sadRow = page
+      .getByRole('listitem')
+      .filter({ has: page.getByText('Sad', { exact: true }) })
+    await page.assertTextContains(sadRow, '0')
+
+    const spanishRow = page
+      .getByRole('listitem')
+      .filter({ has: page.getByText('Español', { exact: true }) })
+    await page.assertTextContains(spanishRow, '2')
+
+    const englishRow = page
+      .getByRole('listitem')
+      .filter({ has: page.getByText('English', { exact: true }) })
+    await page.assertTextContains(englishRow, '1')
   })
 
-  test('filters poems by status and search query, and clears search input on reset', async ({
+  test('filters poems by status, mood, and search query, and clears search input on reset', async ({
     visit,
     route,
     browserContext,
@@ -103,12 +211,78 @@ test.group('Admin panel browser flows', (group) => {
     await page.assertVisible(page.getByText('Luz de verano', { exact: true }))
   })
 
-  test('inspects a poem, expires it immediately, and deletes it permanently', async ({
+  test('filters poems by language on /admin/poems', async ({ visit, route, browserContext }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const admin = await setupAdminUser()
+    await setupActivePoem({ slug: 'espoem0001', title: 'Cielo de invierno', locale: 'es' })
+    await setupActivePoem({ slug: 'enpoem0001', title: 'Winter sky', locale: 'en' })
+
+    await browserContext.loginAs(admin)
+    const page = await visit(route('admin.poems.index'))
+
+    await page.assertElementsCount('[data-testid="admin-poem-row"]', 2)
+
+    await page.getByLabel('Language', { exact: true }).selectOption('en')
+    await page.assertQueryString({ locale: 'en' })
+    await page.assertElementsCount('[data-testid="admin-poem-row"]', 1)
+    await page.assertVisible(page.getByText('Winter sky', { exact: true }))
+    await page.assertNotVisible(page.getByText('Cielo de invierno', { exact: true }))
+  })
+
+  test('paginates poems with Next and Previous while preserving active filters', async ({
     visit,
     route,
     browserContext,
-    db,
   }) => {
+    using fakeDisk = drive.fake('fs')
+    void fakeDisk
+
+    const admin = await setupAdminUser()
+    const baseTime = DateTime.fromISO('2026-12-03T10:00:00.000Z')
+
+    for (let i = 1; i <= 22; i++) {
+      await setupActivePoem({
+        slug: `enpage${String(i).padStart(4, '0')}`,
+        title: `English poem ${i}`,
+        locale: 'en',
+        createdAt: baseTime.plus({ minutes: i }),
+        expiresAt: baseTime.plus({ hours: 24, minutes: i }),
+      })
+    }
+
+    await setupActivePoem({
+      slug: 'esother001',
+      title: 'Spanish poem excluded',
+      locale: 'es',
+      createdAt: baseTime.plus({ minutes: 30 }),
+      expiresAt: baseTime.plus({ hours: 24, minutes: 30 }),
+    })
+
+    await browserContext.loginAs(admin)
+    const page = await visit(route('admin.poems.index'))
+
+    await page.getByLabel('Language', { exact: true }).selectOption('en')
+    await page.assertQueryString({ locale: 'en' })
+    await page.assertElementsCount('[data-testid="admin-poem-row"]', 20)
+    await page.assertVisible(page.getByText('Page 1 of 2', { exact: true }))
+    await page.assertVisible(page.getByText('English poem 22', { exact: true }))
+
+    await page.getByRole('link', { name: 'Next', exact: true }).click()
+    await page.assertQueryString({ locale: 'en', page: '2' })
+    await page.assertElementsCount('[data-testid="admin-poem-row"]', 2)
+    await page.assertVisible(page.getByText('Page 2 of 2', { exact: true }))
+    await page.assertVisible(page.getByText('English poem 1', { exact: true }))
+    await page.assertNotVisible(page.getByText('Spanish poem excluded', { exact: true }))
+
+    await page.getByRole('link', { name: 'Previous', exact: true }).click()
+    await page.assertQueryString({ locale: 'en', page: '1' })
+    await page.assertElementsCount('[data-testid="admin-poem-row"]', 20)
+    await page.assertVisible(page.getByText('English poem 22', { exact: true }))
+  })
+
+  test('inspects a poem and expires it immediately', async ({ visit, route, browserContext }) => {
     using fakeDisk = drive.fake('fs')
 
     const admin = await setupAdminUser()
@@ -130,13 +304,39 @@ test.group('Admin panel browser flows', (group) => {
       page.getByText('Poem modpoem001 expired immediately.', { exact: true })
     )
     fakeDisk.assertMissing(photoKey)
+  })
+
+  test('permanently deletes an active poem and removes both its photo and cached OG image from Drive', async ({
+    visit,
+    route,
+    browserContext,
+    db,
+  }) => {
+    using fakeDisk = drive.fake('fs')
+
+    const admin = await setupAdminUser()
+    const poem = await setupActivePoem({
+      slug: 'delact0001',
+      title: 'Activo para borrar',
+    })
+    const photoKey = poem.photoKey!
+    const ogKey = poem.ogImageKey()
+    await drive.use().put(ogKey, Buffer.from('cached-og-bytes'), { contentType: 'image/jpeg' })
+
+    fakeDisk.assertExists(photoKey)
+    fakeDisk.assertExists(ogKey)
+
+    await browserContext.loginAs(admin)
+    const page = await visit(route('admin.poems.show', { id: poem.id }))
 
     await page.getByRole('button', { name: 'Delete poem', exact: true }).click()
     await page.getByRole('button', { name: 'Confirm permanent delete', exact: true }).click()
 
     await page.assertPath(route('admin.poems.index'))
-    await page.assertVisible(page.getByText('Poem modpoem001 deleted.', { exact: true }))
+    await page.assertVisible(page.getByText('Poem delact0001 deleted.', { exact: true }))
     await db.assertModelMissing(poem)
+    fakeDisk.assertMissing(photoKey)
+    fakeDisk.assertMissing(ogKey)
   })
 
   test('renames and removes passkeys while protecting the last remaining passkey', async ({
@@ -212,19 +412,90 @@ test.group('Admin panel browser flows', (group) => {
     )
   })
 
-  test('signs out an authenticated admin and returns to /admin/login', async ({
+  test('completes real WebAuthn passkey enrollment, consumes the setup link, adds a backup passkey, and signs back in', async ({
+    visit,
+    route,
+    browserContext,
+    assert,
+  }) => {
+    const command = await ace.create(AdminSetup, [
+      '--email=owner@poesia.pics',
+      '--name=Site Owner',
+      '--json',
+    ])
+    await command.exec()
+    command.assertSucceeded()
+
+    const { setupUrl, userId } = JSON.parse(command.logger.getLogs()[0].message) as {
+      setupUrl: string
+      userId: number
+    }
+    const parsed = new URL(setupUrl)
+    const localSetupUrl = `${parsed.pathname}${parsed.search}`
+
+    const page = await visit(localSetupUrl)
+    const authenticator = await attachVirtualAuthenticator(browserContext, page)
+
+    try {
+      await page.getByRole('button', { name: 'Register passkey', exact: true }).click()
+
+      await page.assertPath(route('admin.dashboard'))
+      await page.assertVisible(page.getByRole('heading', { name: 'Editorial desk', exact: true }))
+      await page.assertVisible(page.getByText('owner@poesia.pics', { exact: true }))
+
+      const admin = await User.findOrFail(userId)
+      const initialPasskeys = await User.passkeys.all(admin)
+      assert.equal(initialPasskeys.length, 1)
+
+      // Consumed one-time setup link cannot be reused
+      const reusedPage = await visit(localSetupUrl)
+      await reusedPage.assertVisible(
+        reusedPage.getByRole('heading', { name: 'Setup link expired', exact: true })
+      )
+
+      // Add a backup passkey on a second authenticator device
+      await page.getByRole('link', { name: 'Passkeys', exact: true }).click()
+      await page.assertPath(route('admin.passkeys.index'))
+      await page.assertElementsCount('[data-testid="passkey-row"]', 1)
+      await authenticator.addBackupDevice()
+
+      await page.getByRole('button', { name: 'Add passkey', exact: true }).click()
+      await page.assertElementsCount('[data-testid="passkey-row"]', 2)
+      const updatedPasskeys = await User.passkeys.all(admin)
+      assert.equal(updatedPasskeys.length, 2)
+
+      // Sign out and sign back in with the registered passkey
+      await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+      await page.assertPath(route('admin.login'))
+
+      await page.getByRole('button', { name: 'Sign in with passkey', exact: true }).click()
+      await page.assertPath(route('admin.dashboard'))
+      await page.assertVisible(page.getByRole('heading', { name: 'Editorial desk', exact: true }))
+    } finally {
+      await authenticator.detach()
+    }
+  })
+
+  test('signs out, clears Inertia history, and prevents Back from restoring private passkeys page', async ({
     visit,
     route,
     browserContext,
   }) => {
-    const admin = await setupAdminUser()
+    const admin = await setupAdminUser({ email: 'owner@poesia.pics' })
+    await seedStoredPasskey(admin, { name: 'Private Work MacBook' })
     await browserContext.loginAs(admin)
 
-    const page = await visit(route('admin.dashboard'))
-    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
+    const page = await visit(route('admin.passkeys.index'))
+    await page.assertVisible(page.getByText('Private Work MacBook', { exact: true }))
 
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click()
     await page.assertPath(route('admin.login'))
     await page.assertVisible(page.getByText('Signed out.', { exact: true }))
+
+    await page.goBack()
+    await page.assertPath(route('admin.login'))
+    await page.assertNotVisible(page.getByText('Private Work MacBook', { exact: true }))
+    await page.assertNotVisible(page.getByText('owner@poesia.pics', { exact: true }))
   })
 
   test('hides moderation buttons and enforces 403 on write routes for a read-only viewer role', async ({

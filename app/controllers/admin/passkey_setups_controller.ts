@@ -4,12 +4,24 @@ import { signedUrlFor } from '@adonisjs/core/services/url_builder'
 import InvalidSetupLinkException from '#exceptions/invalid_setup_link_exception'
 import PasskeySetupLinkService from '#services/passkey_setup_link_service'
 import UserTransformer from '#transformers/user_transformer'
-import { passkeyRegistrationValidator } from '#validators/passkey'
+import { passkeySetupRegistrationValidator, passkeySetupTokenValidator } from '#validators/passkey'
 
 export default class PasskeySetupsController {
   @inject()
   async create({ inertia, params, request }: HttpContext, setupLinks: PasskeySetupLinkService) {
-    const verified = await setupLinks.verifyRequest(request, params.userId)
+    inertia.encryptHistory()
+
+    if (!request.hasValidSignature()) {
+      return inertia.render('admin/setup', {
+        valid: false,
+        account: null,
+        challengeUrl: null,
+        registerUrl: null,
+      })
+    }
+
+    const { token } = await request.validateUsing(passkeySetupTokenValidator)
+    const verified = await setupLinks.verify(Number(params.userId), token)
     if (!verified) {
       return inertia.render('admin/setup', {
         valid: false,
@@ -19,7 +31,7 @@ export default class PasskeySetupsController {
       })
     }
 
-    const { user, token, remainingSeconds } = verified
+    const { user, remainingSeconds } = verified
     const expiresIn = `${remainingSeconds}s`
     const challengeUrl = signedUrlFor(
       'admin.setup.challenges.store',
@@ -52,12 +64,16 @@ export default class PasskeySetupsController {
     { auth, params, request, response, session }: HttpContext,
     setupLinks: PasskeySetupLinkService
   ) {
-    const verified = await setupLinks.verifyRequest(request, params.userId)
+    if (!request.hasValidSignature()) {
+      throw new InvalidSetupLinkException()
+    }
+
+    const payload = await request.validateUsing(passkeySetupRegistrationValidator)
+    const verified = await setupLinks.verify(Number(params.userId), payload.token)
     if (!verified) {
       throw new InvalidSetupLinkException()
     }
 
-    const payload = await request.validateUsing(passkeyRegistrationValidator)
     const passkey = await verified.user.registerPasskey(payload.response)
     await setupLinks.consume(verified.token)
 

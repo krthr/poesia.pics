@@ -5,7 +5,7 @@ export type SetupTokenRecord = {
   expiresAt: number
 }
 
-export type VerifiedSetupRequest = {
+export type VerifiedSetupToken = {
   user: User
   token: string
   remainingSeconds: number

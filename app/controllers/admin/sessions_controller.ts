@@ -23,8 +23,9 @@ export default class SessionsController {
     return response.redirect().toRoute('admin.dashboard')
   }
 
-  async destroy({ auth, response, session }: HttpContext) {
+  async destroy({ auth, inertia, response, session }: HttpContext) {
     await auth.use('web').logout()
+    inertia.clearHistory()
     session.flash('success', 'Signed out.')
     return response.redirect().toRoute('admin.login')
   }

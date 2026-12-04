@@ -46,25 +46,25 @@ defineProps<{
     </header>
 
     <section class="stats-grid" aria-label="Overview statistics">
-      <div class="stat-card">
+      <div class="stat-card" data-testid="stat-active-poems">
         <span class="stat-label">Active poems</span>
         <strong class="stat-value">{{ stats.activePoems }}</strong>
         <span class="stat-note">Currently live within their 24h window</span>
       </div>
 
-      <div class="stat-card">
+      <div class="stat-card" data-testid="stat-poems-last-24h">
         <span class="stat-label">Created in 24h</span>
         <strong class="stat-value">{{ stats.poemsLast24h }}</strong>
         <span class="stat-note">Recent poem generations</span>
       </div>
 
-      <div class="stat-card">
+      <div class="stat-card" data-testid="stat-total-poems">
         <span class="stat-label">Total poems</span>
         <strong class="stat-value">{{ stats.totalPoems }}</strong>
         <span class="stat-note">{{ stats.expiredPoems }} expired</span>
       </div>
 
-      <div class="stat-card">
+      <div class="stat-card" data-testid="stat-passkeys">
         <span class="stat-label">Passkeys</span>
         <strong class="stat-value">{{ stats.passkeysCount }}</strong>
         <span class="stat-note">Registered for this admin account</span>

@@ -15,7 +15,6 @@ export default class PasskeyTransformer extends BaseTransformer<Passkey> {
       identifier: String(passkey.identifier),
       name: passkey.name,
       backedUp: passkey.backedUp,
-      deviceType: passkey.deviceType,
       createdAt: {
         raw: createdAt.toISO() ?? '',
         formatted: i18n.formatDate(createdAt, {

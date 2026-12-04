@@ -6,6 +6,8 @@ import { passkeyNameValidator, passkeyRegistrationValidator } from '#validators/
 
 export default class PasskeysController {
   index({ auth, inertia }: HttpContext) {
+    inertia.encryptHistory()
+
     const user = auth.getUserOrFail()
 
     return inertia.render('admin/passkeys/index', {

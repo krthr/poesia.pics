@@ -197,33 +197,33 @@ export interface Registry {
       body: {}
       paramsTuple: [ParamValue]
       params: { userId: ParamValue }
-      query: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/passkey').passkeySetupTokenValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setups_controller').default['create']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setups_controller').default['create']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setups_controller').default['create']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setups_controller').default['create']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setups_controller').default['create']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'admin.setup.challenges.store': {
     methods: ["POST"]
     pattern: '/admin/setup/:userId/challenge'
     types: {
-      body: {}
+      body: ExtractBody<InferInput<(typeof import('#validators/passkey').passkeySetupTokenValidator)>>
       paramsTuple: [ParamValue]
       params: { userId: ParamValue }
-      query: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/passkey').passkeySetupTokenValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setup_challenges_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setup_challenges_controller').default['store']>>>
-      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setup_challenges_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setup_challenges_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setup_challenges_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'admin.setup.store': {
     methods: ["POST"]
     pattern: '/admin/setup/:userId/passkeys'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/passkey').passkeyRegistrationValidator)>>
+      body: ExtractBody<InferInput<(typeof import('#validators/passkey').passkeySetupRegistrationValidator)>>
       paramsTuple: [ParamValue]
       params: { userId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/passkey').passkeyRegistrationValidator)>>
+      query: ExtractQuery<InferInput<(typeof import('#validators/passkey').passkeySetupRegistrationValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setups_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setups_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
       rawResponse: ExtractRawResponse<Awaited<ReturnType<import('#controllers/admin/passkey_setups_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }

@@ -101,11 +101,10 @@ export default class PoemTransformer extends BaseTransformer<Poem> {
     const moodLabel = i18n.t(`moods.${moodId}.label`)
 
     return {
-      ...this.pick(poem, ['id', 'slug', 'mood', 'locale', 'model']),
+      ...this.pick(poem, ['id', 'slug', 'mood', 'locale']),
       title: poem.title,
       moodLabel,
       status: isExpired ? ('expired' as const) : ('active' as const),
-      hasPhoto: Boolean(poem.photoKey),
       createdAt: {
         raw: poem.createdAt.toISO() ?? '',
         formatted: i18n.formatDate(poem.createdAt, {
@@ -120,15 +119,6 @@ export default class PoemTransformer extends BaseTransformer<Poem> {
           timeStyle: 'short',
         }),
       },
-      expiredAt: poem.expiredAt
-        ? {
-            raw: poem.expiredAt.toISO() ?? '',
-            formatted: i18n.formatDate(poem.expiredAt, {
-              dateStyle: 'medium',
-              timeStyle: 'short',
-            }),
-          }
-        : null,
     }
   }
 
@@ -144,7 +134,16 @@ export default class PoemTransformer extends BaseTransformer<Poem> {
 
     return {
       ...base,
-      body: poem.body,
+      model: poem.model,
+      expiredAt: poem.expiredAt
+        ? {
+            raw: poem.expiredAt.toISO() ?? '',
+            formatted: ctx.i18n.formatDate(poem.expiredAt, {
+              dateStyle: 'medium',
+              timeStyle: 'short',
+            }),
+          }
+        : null,
       stanzas,
       photoUrl,
       photoWidth: poem.photoWidth,

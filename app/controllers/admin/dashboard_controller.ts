@@ -4,10 +4,13 @@ import db from '@adonisjs/lucid/services/db'
 import Poem from '#models/poem'
 import User from '#models/user'
 import { MOODS } from '#shared/moods'
+import { permissions } from '#start/permissions'
 import PoemTransformer from '#transformers/poem_transformer'
 
 export default class DashboardController {
   async handle({ auth, i18n, inertia }: HttpContext) {
+    inertia.encryptHistory()
+
     const user = auth.getUserOrFail()
     const now = DateTime.now()
     const nowSql = now.toSQL({ includeOffset: false })!
@@ -65,6 +68,11 @@ export default class DashboardController {
         }
       },
       recentPoems: async () => {
+        const access = await permissions.createAccessFor(user)
+        if (access.denies('admin:poem.view')) {
+          return []
+        }
+
         // Global read: poems are anonymous public submissions moderated globally by the admin panel.
         const poems = await Poem.query()
           .orderBy('created_at', 'desc')

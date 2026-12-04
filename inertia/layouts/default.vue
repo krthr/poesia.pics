@@ -72,7 +72,7 @@ const flash = computed<{ tone: 'error' | 'success'; message: string } | null>(()
 <style scoped>
 .flash-region {
   position: fixed;
-  top: 20px;
+  bottom: 24px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 60;
